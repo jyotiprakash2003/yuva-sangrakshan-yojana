@@ -160,11 +160,11 @@ CLI calls run hidden, with no terminal pop-ups. If a quota runs out, YSY tells y
    - **Apple silicon** (M1 and newer): `YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg`
    - **Intel**: `YuvaSangrakshanYojana-macOS-x64-v6.0.dmg`<br>
    Not sure? Apple menu → **About This Mac**.
-2. Open the DMG and drag the app into **Applications**.
+2. Open the DMG and drag **Yuva Sangrakshan Yojana** into **Applications**.
 3. Open it once. macOS says it can't verify the developer: click **Done**.
 4. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the message about the app. Confirm with your password. You only do this once per version.
 
-Prefer Terminal? `xattr -dr com.apple.quarantine "/Applications/YuvaSangrakshanYojana.app"`
+Prefer Terminal? `xattr -dr com.apple.quarantine "/Applications/Yuva Sangrakshan Yojana.app"`
 
 The Mac build is an **unsigned beta**. Please report what works and what doesn't: see the [macOS beta testing guide](docs/MAC_BETA_TESTING.md).
 
