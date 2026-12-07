@@ -24,6 +24,7 @@ import type {
   TailoredResume,
   BackgroundAutomationStatus,
 } from "./types";
+import type { LocationPresetOut, ScamCheckResult } from "./types"; // v6 India
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData =
@@ -423,5 +424,16 @@ export const api = {
     return request<{ ok: boolean }>("/api/auth/logout", {
       method: "POST",
     });
+  },
+
+  // v6 India
+  scamCheckJob(jobId: string): Promise<ScamCheckResult> {
+    return request<ScamCheckResult>(`/api/jobs/${encodeURIComponent(jobId)}/scam-check`, {
+      method: "POST",
+    });
+  },
+
+  getLocationPresets(): Promise<{ items: LocationPresetOut[] }> {
+    return request<{ items: LocationPresetOut[] }>("/api/india/location-presets");
   },
 };

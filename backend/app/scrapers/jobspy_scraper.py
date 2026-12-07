@@ -100,6 +100,224 @@ _INDIA_LOCATION_MARKERS = (
     "srinagar",
     "durgapur",
     "siliguri",
+    # v6 India: Odisha towns and districts (so a Berhampur/Balasore search isn't sent to the US)
+    "berhampur",
+    "brahmapur",
+    "balasore",
+    "baleswar",
+    "baripada",
+    "mayurbhanj",
+    "jharsuguda",
+    "angul",
+    "talcher",
+    "bhadrak",
+    "jajpur",
+    "kendrapara",
+    "paradip",
+    "paradeep",
+    "jagatsinghpur",
+    "koraput",
+    "jeypore",
+    "bargarh",
+    "bolangir",
+    "balangir",
+    "titlagarh",
+    "dhenkanal",
+    "keonjhar",
+    "kendujhar",
+    "barbil",
+    "rayagada",
+    "sundargarh",
+    "nayagarh",
+    "khordha",
+    "khurda",
+    "jatni",
+    "ganjam",
+    "gopalpur",
+    "kalahandi",
+    "bhawanipatna",
+    "nabarangpur",
+    "malkangiri",
+    "kandhamal",
+    "phulbani",
+    "boudh",
+    "subarnapur",
+    "sonepur",
+    "deogarh",
+    "gajapati",
+    "paralakhemundi",
+    "nuapada",
+    "rairangpur",
+    "burla",
+    "hirakud",
+    "choudwar",
+    "konark",
+    # v6 India: all states and union territories
+    "andhra pradesh",
+    "arunachal pradesh",
+    "assam",
+    "bihar",
+    "chhattisgarh",
+    "gujarat",
+    "haryana",
+    "himachal pradesh",
+    "jharkhand",
+    "karnataka",
+    "kerala",
+    "madhya pradesh",
+    "maharashtra",
+    "manipur",
+    "meghalaya",
+    "mizoram",
+    "nagaland",
+    "punjab",
+    "rajasthan",
+    "sikkim",
+    "tamil nadu",
+    "telangana",
+    "tripura",
+    "uttar pradesh",
+    "uttarakhand",
+    "west bengal",
+    "andaman",
+    "nicobar",
+    "dadra",
+    "nagar haveli",
+    "daman",
+    "kashmir",
+    "ladakh",
+    "lakshadweep",
+    "pondicherry",
+    # v6 India: common tier-2/3 cities and tech parks
+    "new delhi",
+    "greater noida",
+    "secunderabad",
+    "gachibowli",
+    "hitec city",
+    "madhapur",
+    "whitefield",
+    "electronic city",
+    "hinjewadi",
+    "pimpri",
+    "chinchwad",
+    "powai",
+    "andheri",
+    "kalyan",
+    "panvel",
+    "bhiwandi",
+    "manesar",
+    "bhiwadi",
+    "amritsar",
+    "ludhiana",
+    "jalandhar",
+    "patiala",
+    "bathinda",
+    "zirakpur",
+    "agra",
+    "meerut",
+    "aligarh",
+    "bareilly",
+    "gorakhpur",
+    "moradabad",
+    "saharanpur",
+    "jhansi",
+    "allahabad",
+    "gwalior",
+    "jabalpur",
+    "ujjain",
+    "bilaspur",
+    "korba",
+    "durg",
+    "bokaro",
+    "hazaribagh",
+    "gaya",
+    "muzaffarpur",
+    "bhagalpur",
+    "darbhanga",
+    "asansol",
+    "kharagpur",
+    "howrah",
+    "haldia",
+    "shillong",
+    "imphal",
+    "agartala",
+    "aizawl",
+    "kohima",
+    "itanagar",
+    "gangtok",
+    "dibrugarh",
+    "silchar",
+    "jorhat",
+    "tezpur",
+    "nellore",
+    "guntur",
+    "kakinada",
+    "rajahmundry",
+    "kurnool",
+    "anantapur",
+    "karimnagar",
+    "nizamabad",
+    "khammam",
+    "salem",
+    "erode",
+    "tiruppur",
+    "vellore",
+    "tirunelveli",
+    "thoothukudi",
+    "hosur",
+    "thanjavur",
+    "kanchipuram",
+    "sriperumbudur",
+    "belagavi",
+    "belgaum",
+    "dharwad",
+    "davangere",
+    "shivamogga",
+    "ballari",
+    "kalaburagi",
+    "gulbarga",
+    "udupi",
+    "manipal",
+    "thrissur",
+    "kollam",
+    "kannur",
+    "palakkad",
+    "kottayam",
+    "calicut",
+    "solapur",
+    "kolhapur",
+    "sangli",
+    "amravati",
+    "akola",
+    "nanded",
+    "jalgaon",
+    "latur",
+    "ahmednagar",
+    "satara",
+    "navsari",
+    "vapi",
+    "bharuch",
+    "jamnagar",
+    "bhavnagar",
+    "junagadh",
+    "gandhidham",
+    "mehsana",
+    "ajmer",
+    "bikaner",
+    "alwar",
+    "bhilwara",
+    "sikar",
+    "panipat",
+    "sonipat",
+    "karnal",
+    "ambala",
+    "hisar",
+    "rohtak",
+    "roorkee",
+    "rishikesh",
+    "haldwani",
+    "dharamshala",
+    "baddi",
 )
 
 # Whole-word match so short markers don't fire inside other names ("kota" in "Dakota", "hyd" in "Hyde Park")
@@ -129,6 +347,16 @@ _LOCATION_ALIAS_NORMALIZATION: dict[str, str] = {
     "bom": "Mumbai",
     "ccu": "Kolkata",
     "maa": "Chennai",
+    # v6 India: location presets ("Remote (India)" searches as Remote with country India)
+    "remote (india)": "Remote",
+    "remote india": "Remote",
+    "remote, india": "Remote",
+    "remote - india": "Remote",
+    "brahmapur": "Berhampur",
+    "baleswar": "Balasore",
+    "balangir": "Bolangir",
+    "kendujhar": "Keonjhar",
+    "paradeep": "Paradip",
 }
 
 
@@ -164,17 +392,63 @@ def _safe_bool(val: Any) -> bool | None:
     return None
 
 
-def _country_for_location(location: str) -> str:
-    low = location.lower()
+_INDIA_NAME_RE = re.compile(r"\b(?:india|bharat)\b")
+_USA_NAME_RE = re.compile(r"\b(?:usa|u\.s\.a?\.?|united states(?: of america)?)(?:\W|$)")
+_UK_RE = re.compile(r"\b(?:uk|u\.k\.|united kingdom|england|london|manchester|edinburgh)\b")
+_CANADA_RE = re.compile(r"\b(?:canada|toronto|vancouver|montreal|ottawa)\b")
+_GERMANY_RE = re.compile(r"\b(?:germany|deutschland|berlin|munich|hamburg)\b")
+_USA_RE = re.compile(
+    r"\b(?:usa|u\.s\.a?\.?|united states|new york|san francisco|seattle|austin|boston|chicago|"
+    r"los angeles|california|texas|washington dc|bay area)\b"
+)
+
+
+def _explicit_country(location: str) -> str | None:
+    """Country named or clearly implied by a location string, or None when it is unknown/'Remote'."""
+    low = (location or "").lower()
+    # Explicit country names win over city markers ("Salem, Oregon, United States" is not India)
+    if _INDIA_NAME_RE.search(low):
+        return "India"
+    if _USA_NAME_RE.search(low):
+        return "USA"
     if _INDIA_LOCATION_RE.search(low):
         return "India"
-    if "uk" in low or "london" in low or "united kingdom" in low:
+    if _UK_RE.search(low):
         return "UK"
-    if "canada" in low or "toronto" in low or "vancouver" in low:
+    if _CANADA_RE.search(low):
         return "Canada"
-    if "germany" in low or "berlin" in low:
+    if _GERMANY_RE.search(low):
         return "Germany"
-    return "USA"
+    if _USA_RE.search(low):
+        return "USA"
+    return None
+
+
+def default_country_for_locations(locations: list[str] | None) -> str | None:
+    """v6 India: the country a user's location list points to (first explicit match wins)."""
+    for loc in locations or []:
+        c = _explicit_country(str(loc or ""))
+        if c:
+            return c
+    return None
+
+
+def default_country_for_profile(profile: dict[str, Any] | None) -> str:
+    """v6 India: default country for 'Remote'/unknown searches, from the profile's preferred locations.
+
+    YSY targets Indian job seekers, so a profile with no recognisable location defaults to India.
+    """
+    locs = (profile or {}).get("preferred_locations") or []
+    return default_country_for_locations([str(x) for x in locs if x]) or "India"
+
+
+def _country_for_location(location: str, default_country: str | None = None) -> str:
+    """Resolve the Indeed/Glassdoor country for a search location.
+
+    'Remote' and unrecognised places fall back to ``default_country`` (from the user's profile),
+    and only to USA when nothing else is known.
+    """
+    return _explicit_country(location) or default_country or "USA"
 
 
 def _google_recency_phrase(hours_old: int) -> str:
@@ -194,6 +468,7 @@ def _scrape_single_site_sync(
     hours_old: int,
     results_wanted: int,
     job_type: str | None = None,
+    default_country: str | None = None,
 ) -> list[dict[str, Any]]:
     from jobspy import scrape_jobs  # imported lazily so module loads even if jobspy is absent
 
@@ -203,7 +478,7 @@ def _scrape_single_site_sync(
         "location": location,
         "results_wanted": results_wanted,
         "hours_old": hours_old,
-        "country_indeed": _country_for_location(location),
+        "country_indeed": _country_for_location(location, default_country),
         "verbose": 0,
     }
     if job_type == "internship":
@@ -213,6 +488,7 @@ def _scrape_single_site_sync(
         kind_word = "internship" if job_type == "internship" else "jobs"
         kwargs["google_search_term"] = f"{search_term} {kind_word} in {location} {recency}".strip()
     if site == "linkedin":
+        # Kept off on purpose: descriptions are filled later by enrich_linkedin_jobs() (bounded, see below)
         kwargs["linkedin_fetch_description"] = False
 
     df = scrape_jobs(**kwargs)
@@ -312,6 +588,150 @@ async def enrich_linkedin_applicants(
         await asyncio.gather(*[_enrich_one(j) for j in targets], return_exceptions=True)
 
 
+# ---------------------------------------------------------------------------
+# v6 India: LinkedIn descriptions (bug fix: LinkedIn jobs used to arrive with no description)
+#
+# Why not `linkedin_fetch_description=True` in JobSpy? JobSpy then fetches every result one by one
+# with built-in sleeps inside the scrape (minutes per query) and gets rate-limited quickly. Instead we
+# reuse the single guest-API request we already make for applicant counts: the same HTML carries the
+# full description. It runs after scraping, only for LinkedIn jobs we don't already have in the DB,
+# capped (default 40) and under a hard time budget (default 25s), and stops at the first HTTP 429.
+# ---------------------------------------------------------------------------
+
+LINKEDIN_DESCRIPTION_MAX_FETCHES = 40
+LINKEDIN_DESCRIPTION_TIME_BUDGET_SEC = 25.0
+_LI_DESC_START_RE = re.compile(r"<div[^>]*class=\"[^\"]*show-more-less-html__markup[^\"]*\"[^>]*>", re.IGNORECASE)
+_LI_DESC_END_RE = re.compile(r"</div>\s*(?:<button|</section>)", re.IGNORECASE)
+
+
+def parse_linkedin_description(html_text: str) -> str:
+    """Extract the job description HTML from a LinkedIn guest jobPosting page ('' if absent)."""
+    if not html_text:
+        return ""
+    m = _LI_DESC_START_RE.search(html_text)
+    if not m:
+        return ""
+    rest = html_text[m.end():]
+    end = _LI_DESC_END_RE.search(rest)
+    body = rest[: end.start()] if end else rest[:30000]
+    return body.strip()
+
+
+def _apply_description(job: dict[str, Any], desc_html: str) -> None:
+    """Attach a fetched description and re-derive the fields that depend on it."""
+    from .normalizer import (
+        extract_experience,
+        extract_salary,
+        infer_opportunity_type,
+        infer_seniority,
+        infer_work_mode,
+        strip_html,
+    )
+
+    clean = strip_html(desc_html)
+    if not clean:
+        return
+    job["description_raw"] = desc_html[:40000]
+    job["description_clean"] = clean[:20000]
+    if job.get("experience_min") is None and job.get("experience_max") is None:
+        lo, hi = extract_experience(clean, str(job.get("title") or ""))
+        job["experience_min"], job["experience_max"] = lo, hi
+        if (job.get("seniority") or "Unknown") == "Unknown":
+            job["seniority"] = infer_seniority(str(job.get("title") or ""), lo)
+    if (job.get("work_mode") or "Unknown") == "Unknown":
+        job["work_mode"] = infer_work_mode(str(job.get("title") or ""), str(job.get("location") or ""), clean)
+    if not job.get("salary_display"):
+        job["salary_display"] = extract_salary(description=clean)
+    if (job.get("opportunity_type") or "job") == "job":
+        job["opportunity_type"] = infer_opportunity_type(str(job.get("title") or ""), "", clean)
+
+
+async def enrich_linkedin_jobs(
+    jobs: list[dict[str, Any]],
+    *,
+    skip_hashes: set[str] | None = None,
+    max_fetches: int = LINKEDIN_DESCRIPTION_MAX_FETCHES,
+    time_budget_sec: float = LINKEDIN_DESCRIPTION_TIME_BUDGET_SEC,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, int]:
+    """Fill LinkedIn descriptions + applicant counts in-place with one guest request per job.
+
+    Returns {"descriptions": n, "applicants": n, "attempted": n}.
+    """
+    skip = skip_hashes or set()
+    targets = [
+        j
+        for j in jobs
+        if _LINKEDIN_JOB_ID_RE.search(str(j.get("apply_url") or ""))
+        and j.get("dedupe_hash") not in skip
+        and (not str(j.get("description_clean") or "").strip() or not j.get("applicants_display"))
+    ]
+    # Jobs missing a description first
+    targets.sort(key=lambda j: 0 if not str(j.get("description_clean") or "").strip() else 1)
+    targets = targets[: max(0, int(max_fetches))]
+    stats = {"descriptions": 0, "applicants": 0, "attempted": 0}
+    if not targets:
+        return stats
+
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
+    sem = asyncio.Semaphore(4)
+    rate_limited = asyncio.Event()
+
+    async def _one(c: httpx.AsyncClient, job: dict[str, Any]) -> None:
+        if rate_limited.is_set():
+            return
+        m = _LINKEDIN_JOB_ID_RE.search(str(job.get("apply_url") or ""))
+        if not m:
+            return
+        async with sem:
+            if rate_limited.is_set():
+                return
+            stats["attempted"] += 1
+            try:
+                resp = await c.get(
+                    f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{m.group(1)}", headers=headers
+                )
+            except Exception:
+                return
+            if resp.status_code == 429:
+                rate_limited.set()
+                return
+            if resp.status_code != 200:
+                return
+            text = resp.text
+            if not str(job.get("description_clean") or "").strip():
+                desc = parse_linkedin_description(text)
+                if desc:
+                    _apply_description(job, desc)
+                    stats["descriptions"] += 1
+            if not job.get("applicants_display"):
+                cnt, disp = extract_applicants_from_text(text)
+                if disp:
+                    job["applicants_count"] = cnt
+                    job["applicants_display"] = disp
+                    stats["applicants"] += 1
+
+    async def _run(c: httpx.AsyncClient) -> None:
+        tasks = [asyncio.create_task(_one(c, j)) for j in targets]
+        done, pending = await asyncio.wait(tasks, timeout=max(1.0, float(time_budget_sec)))
+        for t in pending:
+            t.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+
+    if client is not None:
+        await _run(client)
+    else:
+        async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as owned:
+            await _run(owned)
+    return stats
+
+
 async def scrape_jobspy_jobs(
     search_queries: list[str],
     locations: list[str],
@@ -319,6 +739,7 @@ async def scrape_jobspy_jobs(
     max_jobs_per_source: int = 30,
     sites: list[str] | None = None,
     opportunity_types: list[str] | None = None,
+    default_country: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int], list[str]]:
     """
     Scrape Layer 1 job boards via python-jobspy for full-time jobs and/or internships.
@@ -338,6 +759,8 @@ async def scrape_jobspy_jobs(
     target_sites = sites or list(DEFAULT_JOBSPY_SITES)
     queries = [q.strip() for q in search_queries if q and q.strip()][:3] or ["Software Engineer"]
     locs = [_normalize_search_location(loc) for loc in locations if loc and loc.strip()][:3] or ["Remote"]
+    # v6 India: 'Remote'/unknown locations use the user's country (from profile or the other search locations)
+    default_country = default_country or default_country_for_locations(list(locations or [])) or "India"
     enabled_types = [t for t in (opportunity_types or ["job", "internship"]) if t in ("job", "internship")]
     if not enabled_types:
         enabled_types = ["job", "internship"]
@@ -368,7 +791,7 @@ async def scrape_jobspy_jobs(
                 if len(site_jobs) >= max_jobs_per_source:
                     break
                 # Naukri only makes sense for India/Remote queries
-                if site == "naukri" and _country_for_location(loc) != "India" and "remote" not in loc.lower():
+                if site == "naukri" and _country_for_location(loc, default_country) != "India":
                     continue
                 async with semaphore:
                     try:
@@ -382,6 +805,7 @@ async def scrape_jobspy_jobs(
                                 hours_old,
                                 min(per_query_limit, max_jobs_per_source - len(site_jobs)),
                                 jt,
+                                default_country,
                             ),
                             timeout=45.0,
                         )

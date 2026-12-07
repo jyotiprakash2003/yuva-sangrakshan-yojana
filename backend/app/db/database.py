@@ -119,6 +119,15 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE jobs ADD COLUMN applicants_display TEXT NOT NULL DEFAULT ''"
             )
+        # v6 Scam shield: jobs.scam_risk / jobs.scam_flags_json (+ one-time Indian watchlist seeds)
+        if "scam_risk" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN scam_risk TEXT NOT NULL DEFAULT 'none'")
+        if "scam_flags_json" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN scam_flags_json TEXT NOT NULL DEFAULT '[]'")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_scam_risk ON jobs(scam_risk)")
+        from app.scrapers.india_watchlist import seed_indian_watchlist
+
+        seed_indian_watchlist(conn)
         # Idempotent v4 defaults for background mode, startup, and walkthrough
         for k, v in (
             ("run_in_background", "true"),
@@ -306,6 +315,9 @@ def serialize_job_row(row: sqlite3.Row | dict[str, Any], *, include_raw: bool = 
         "classified_at": normalize_utc_ts(r.get("classified_at")),
         "has_draft": bool(r.get("has_draft", False)),
         "has_tailored_resume": bool(r.get("has_tailored_resume", False)),
+        # v6 Scam shield
+        "scam_risk": r.get("scam_risk") or "none",
+        "scam_flags": _safe_json_loads(r.get("scam_flags_json"), []),
     }
     if include_raw:
         out["description_raw"] = r.get("description_raw") or ""

@@ -12,6 +12,8 @@ interface TagInputProps {
   quickPicks?: string[];
   resumeSuggestions?: string[];
   suggestionAliases?: Record<string, string[]>;
+  /** v6 India: one-click presets that add several values at once */
+  presets?: { id: string; label: string; values: string[] }[];
 }
 
 export function TagInput({
@@ -23,6 +25,7 @@ export function TagInput({
   quickPicks = [],
   resumeSuggestions = [],
   suggestionAliases = {},
+  presets = [],
 }: TagInputProps) {
   const [draft, setDraft] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -93,6 +96,19 @@ export function TagInput({
     }
     setDraft("");
     setHighlightedIdx(0);
+  }
+
+  // v6 India: add every value of a preset, skipping ones already present
+  function addPreset(presetValues: string[]) {
+    const next = [...values];
+    for (const v of presetValues) {
+      if (!next.some((x) => x.toLowerCase() === v.toLowerCase())) next.push(v);
+    }
+    if (next.length !== values.length) onChange(next);
+  }
+
+  function presetApplied(presetValues: string[]): boolean {
+    return presetValues.every((v) => values.some((x) => x.toLowerCase() === v.toLowerCase()));
   }
 
   function removeTag(idx: number) {
@@ -305,6 +321,33 @@ export function TagInput({
           </ul>
         )}
       </div>
+
+      {/* v6 India: location presets */}
+      {presets.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <span className="text-[11px] font-medium text-[#6B655D]">Presets:</span>
+          {presets.map((preset) => {
+            const applied = presetApplied(preset.values);
+            return (
+              <button
+                key={`preset-${preset.id}`}
+                type="button"
+                disabled={applied}
+                onClick={() => addPreset(preset.values)}
+                title={preset.values.join(", ")}
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                  applied
+                    ? "border-[#C9E8D4] bg-[#EAF6EE] text-[#1E7A44] cursor-default"
+                    : "border-[#EED9A4] bg-[#FDF6E3] text-[#9A6300] hover:bg-[#FAF0D1] cursor-pointer"
+                }`}
+              >
+                {applied ? <span aria-hidden>✓</span> : <Plus className="h-2.5 w-2.5" />}
+                <span>{preset.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Resume-derived clickable suggestions */}
       {unselectedResume.length > 0 && (

@@ -3,6 +3,7 @@
 import React from "react";
 import { isSafeHttpUrl, parseUtcDate } from "@/lib/format";
 import type { JobOut } from "@/lib/types";
+import { ScamBadge } from "@/components/jobs/ScamShield"; // v6 Scam shield
 
 interface JobsTableProps {
   jobs: JobOut[];
@@ -146,6 +147,7 @@ export function JobsTable({
                         Intern
                       </span>
                     )}
+                    <ScamBadge risk={job.scam_risk} flags={job.scam_flags} />
                   </div>
                   {job.normalized_role && job.normalized_role !== job.title && (
                     <div className="truncate text-[11.5px] text-[#6B655D]">

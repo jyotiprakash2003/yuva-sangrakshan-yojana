@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { isSafeHttpUrl } from "@/lib/format";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import type { JobDetail, JobDraft, TailoredResume } from "@/lib/types";
+import { ScamWarningPanel } from "@/components/jobs/ScamShield"; // v6 Scam shield
 import { useOffice } from "@/lib/office-context";
 
 export type DrawerTab = "overview" | "pa_sir" | "tailored_resume";
@@ -513,6 +514,8 @@ export function JobDrawer({
             </div>
           ) : !job ? null : tab === "overview" ? (
             <div className="space-y-5">
+              {/* v6 Scam shield */}
+              <ScamWarningPanel risk={job.scam_risk} flags={job.scam_flags} />
               {/* Vidhayak Ji Match Breakdown */}
               <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FAF9F5] p-4">
                 <div className="flex items-center justify-between gap-2">

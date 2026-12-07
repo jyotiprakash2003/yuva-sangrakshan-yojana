@@ -349,15 +349,54 @@ def is_safe_http_url(url: str | None) -> bool:
         return False
 
 
+# v6 India: city spellings that should dedupe together (Bangalore == Bengaluru, Gurgaon == Gurugram ...)
+_CITY_ALIASES = {
+    "bangalore": "bengaluru",
+    "blr": "bengaluru",
+    "bengaluru urban": "bengaluru",
+    "bhubaneshwar": "bhubaneswar",
+    "bbsr": "bhubaneswar",
+    "gurgaon": "gurugram",
+    "bombay": "mumbai",
+    "madras": "chennai",
+    "calcutta": "kolkata",
+    "new delhi": "delhi",
+    "vizag": "visakhapatnam",
+    "trivandrum": "thiruvananthapuram",
+    "cochin": "kochi",
+    "mysore": "mysuru",
+    "mangalore": "mangaluru",
+    "poona": "pune",
+    "brahmapur": "berhampur",
+    "baleswar": "balasore",
+    "balangir": "bolangir",
+}
+
+
+def normalize_city(location: str = "") -> str:
+    """First place-name of a location string, normalized ("Bangalore, Karnataka, India" -> "bengaluru")."""
+    first = clean_inline(location).split(",")[0].split("/")[0].split("|")[0]
+    first = re.sub(r"\((?:[^)]*)\)", " ", first)
+    first = re.sub(r"\b(?:hybrid|on-?site|remote|in office)\b", " ", first, flags=re.IGNORECASE)
+    tok = _norm_token(first)
+    return _CITY_ALIASES.get(tok, tok)[:40]
+
+
 def soft_dedupe_key(company: str, title: str, location: str = "", work_mode: str = "") -> tuple[str, str, str]:
-    """Secondary cross-source soft-dedupe key: (norm_company, norm_title, norm_work_mode_or_loc)."""
+    """Secondary cross-source soft-dedupe key: (norm_company, norm_title, loc_bucket).
+
+    v6 India: only Remote roles collapse across locations. Onsite/Hybrid/Unknown keep the
+    normalized city, so the same role in Bhubaneswar and Pune stays two separate openings.
+    """
     norm_company = _norm_token(company, strip_company_suffix=True)
     norm_title = _norm_token(title)
     wm = clean_inline(work_mode).lower()
-    if wm in ("remote", "hybrid", "onsite"):
-        loc_bucket = wm
+    if wm == "remote":
+        loc_bucket = "remote"
     else:
-        loc_bucket = _norm_token(location)[:40]
+        # Sources often disagree on Hybrid vs Onsite for the same posting, so the city alone is the bucket.
+        city = normalize_city(location)
+        loc_bucket = city or (wm if wm in ("hybrid", "onsite") else "")
     return (norm_company, norm_title, loc_bucket)
 
 

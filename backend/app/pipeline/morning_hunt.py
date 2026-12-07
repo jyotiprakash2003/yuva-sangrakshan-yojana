@@ -16,6 +16,8 @@ from app.events.bus import event_bus
 from app.scrapers.ats_scraper import scrape_ats_sources
 from app.scrapers.feed_scraper import scrape_feed_sources
 from app.scrapers.jobspy_scraper import enrich_linkedin_applicants, scrape_jobspy_jobs
+from app.scrapers import india_prefilter  # v6 India: pre-filter, ATS filter, scam shield storage
+from app.scrapers.jobspy_scraper import default_country_for_profile, enrich_linkedin_jobs  # v6 India
 from app.scrapers.normalizer import is_safe_http_url, soft_dedupe_key
 
 
@@ -229,6 +231,8 @@ async def _run_morning_hunt_impl(
     ask_me_created = 0
     source_counts: dict[str, int] = {}
     warnings: list[str] = []
+    india_notes: list[str] = []  # v6 India: informational hunt-log lines (never mark a run 'partial')
+    ats_filter_stats: dict[str, int] = {}  # v6 India
 
     try:
         # ── Step 1: Scraping ────────────────────────────────────────────────
@@ -270,6 +274,8 @@ async def _run_morning_hunt_impl(
                     watchlist_sources,
                     max_jobs_per_source=max_jobs_per_source,
                     hours_old=hours_old,
+                    profile=profile,  # v6 India: role/location filter for company boards
+                    filter_stats=ats_filter_stats,
                 ),
                 scrape_feed_sources(
                     watchlist_sources,
@@ -285,6 +291,7 @@ async def _run_morning_hunt_impl(
                         hours_old=hours_old,
                         max_jobs_per_source=max_jobs_per_source,
                         opportunity_types=opportunity_types,
+                        default_country=default_country_for_profile(profile),  # v6 India
                     )
                 )
 
@@ -332,9 +339,18 @@ async def _run_morning_hunt_impl(
             and (job.get("opportunity_type") or "job") in allowed_opp_types
         ]
         try:
-            await enrich_linkedin_applicants(all_scraped, max_fetches=25)
+            # v6 India: one bounded guest request per new LinkedIn job fills description + applicants
+            with _db_session() as conn:
+                known = india_prefilter.known_dedupe_hashes(conn, (j.get("dedupe_hash") for j in all_scraped))
+            await enrich_linkedin_jobs(all_scraped, skip_hashes=known)
         except Exception as exc:
             warnings.append(f"Applicant enrichment skipped: {exc}")
+        if ats_filter_stats:  # v6 India
+            india_notes.append(
+                "Company boards: skipped "
+                + ", ".join(f"{v} off-{k}" for k, v in sorted(ats_filter_stats.items()))
+                + " openings that don't fit your profile."
+            )
 
         # Record fetch timestamps & errors on watchlist_sources
         source_errors = {**ats_errors, **feed_errors}
@@ -453,6 +469,15 @@ async def _run_morning_hunt_impl(
 
         jobs_new = len(new_jobs)
 
+        # v6 Scam shield: store scam_risk / scam_flags for the new jobs
+        try:
+            with _db_session() as conn:
+                scam_counts = india_prefilter.store_scam_assessments(conn, new_jobs)
+            if scam_counts.get("high"):
+                india_notes.append(f"Scam shield: {scam_counts['high']} new job(s) look high-risk. Never pay to get a job.")
+        except Exception as exc:
+            india_notes.append(f"Scam shield skipped: {exc}")
+
         # ── Step 3: Classifying (Vidhayak Ji) ───────────────────────────────
         await _update_and_emit(
             run_id,
@@ -467,11 +492,28 @@ async def _run_morning_hunt_impl(
         )
 
         if new_jobs:
+            # v6 India: clear mismatches skip the LLM (deterministic low score); borderline ones get a note
+            llm_jobs, pf_skipped, pf_marks, pf_notes = india_prefilter.split_for_llm(new_jobs, profile)
+            india_notes.extend(pf_notes)
+            if pf_notes:
+                await _update_and_emit(
+                    run_id,
+                    status="running",
+                    current_step="classifying",
+                    jobs_found=jobs_found,
+                    jobs_new=jobs_new,
+                    duplicates_skipped=duplicates_skipped,
+                    ask_me_created=0,
+                    source_counts=source_counts,
+                    warnings=warnings + india_notes,
+                )
             classifications, cls_warnings = await classify_jobs_batch(
-                new_jobs,
+                llm_jobs,
                 profile,
                 skip_llm=skip_llm,
             )
+            india_prefilter.apply_marks(classifications, pf_marks)
+            classifications.extend(india_prefilter.skipped_classifications(pf_skipped, profile))
             warnings.extend(cls_warnings)
             jobs_by_id = {j["id"]: j for j in new_jobs}
             ask_me_created = apply_classifications_to_db(classifications, jobs_by_id)
@@ -497,6 +539,7 @@ async def _run_morning_hunt_impl(
         else:
             final_status = "completed"
             final_error = ""
+        warnings.extend(india_notes)  # v6 India: added after the status decision on purpose
 
         return await _update_and_emit(
             run_id,

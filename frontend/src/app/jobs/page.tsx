@@ -23,6 +23,7 @@ const DEFAULT_FILTERS: JobFilters = {
   opportunity_type: "all",
   low_competition: false,
   sort_by: "score",
+  hide_scams: false, // v6 Scam shield
 };
 
 function JobsLedgerContent() {
@@ -105,6 +106,7 @@ function JobsLedgerContent() {
         triage_bucket: f.triage_bucket !== "all" ? f.triage_bucket : undefined,
         opportunity_type: f.opportunity_type !== "all" ? f.opportunity_type : undefined,
         max_applicants: f.low_competition ? 50 : undefined,
+        scam: f.hide_scams ? "hide_high" : undefined, // v6 Scam shield
         sort_by: f.sort_by !== "score" ? f.sort_by : undefined,
         limit: PAGE_SIZE,
         offset: pageIndex * PAGE_SIZE,

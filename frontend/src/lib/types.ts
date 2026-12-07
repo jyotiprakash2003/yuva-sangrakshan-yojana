@@ -182,6 +182,25 @@ export interface JobOut {
   classified_at: string | null;
   has_draft: boolean;
   has_tailored_resume?: boolean;
+  // v6 Scam shield
+  scam_risk?: ScamRisk;
+  scam_flags?: string[];
+}
+
+// v6 India
+export type ScamRisk = "none" | "caution" | "high";
+
+export interface ScamCheckResult {
+  job_id: string;
+  scam_risk: ScamRisk;
+  scam_flags: string[];
+  note: string;
+}
+
+export interface LocationPresetOut {
+  id: string;
+  label: string;
+  expands_to: string[];
 }
 
 export interface TailoredResume {

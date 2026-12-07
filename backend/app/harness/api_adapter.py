@@ -50,6 +50,28 @@ def _strip_gemini_unsupported_schema_keys(node: Any) -> Any:
     return out
 
 
+def is_local_base_url(url: str | None) -> bool:
+    """v6 India: True for loopback / private-LAN / .local hosts (Ollama, LM Studio, llama.cpp server)."""
+    import ipaddress
+    from urllib.parse import urlparse
+
+    if not url:
+        return False
+    try:
+        host = (urlparse(url.strip()).hostname or "").lower().strip(".")
+    except Exception:
+        return False
+    if not host:
+        return False
+    if host in ("localhost", "host.docker.internal") or host.endswith(".local") or host.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local
+
+
 class DirectAPIAdapter(BaseCLIAdapter):
     """BYOK HTTPS API adapter implementing BaseCLIAdapter."""
 
@@ -69,6 +91,9 @@ class DirectAPIAdapter(BaseCLIAdapter):
         key = get_secret_value(self._secret_key_name())
         if key:
             return f"dpapi://{self._secret_key_name()}"
+        # v6 India: a local OpenAI-compatible server (Ollama / LM Studio) needs no API key
+        if self.provider_name == "openai_api" and is_local_base_url(get_secret_value("openai_base_url")):
+            return "local://openai-compatible"
         return None
 
     def get_version(self) -> str:
@@ -78,12 +103,14 @@ class DirectAPIAdapter(BaseCLIAdapter):
         return list(API_PRESET_MODELS[self.provider_name])
 
     def get_status(self, refresh: bool = False) -> dict[str, Any]:
-        configured = self.resolve_binary() is not None
+        resolved = self.resolve_binary()
+        configured = resolved is not None
+        is_local = resolved == "local://openai-compatible"  # v6 India: Ollama / LM Studio without a key
         return {
             "provider": self.provider_name,
             "installed": configured,
-            "binary_path": "Encrypted Windows DPAPI Key" if configured else "",
-            "version": "BYOK Key Saved" if configured else "",
+            "binary_path": ("Local OpenAI-compatible server" if is_local else "Encrypted Windows DPAPI Key") if configured else "",
+            "version": ("Local server (no key needed)" if is_local else "BYOK Key Saved") if configured else "",
             "models": self.list_models(refresh=refresh),
             "error": "" if configured else f"Add your {self.provider_name.replace('_', ' ').title()} key in Settings to enable.",
         }
@@ -96,6 +123,8 @@ class DirectAPIAdapter(BaseCLIAdapter):
         timeout_sec: int = 180,
     ) -> CLIInvocationResult:
         api_key = get_secret_value(self._secret_key_name())
+        if not api_key and self.provider_name == "openai_api" and is_local_base_url(get_secret_value("openai_base_url")):
+            api_key = "ollama"  # v6 India: local servers ignore the key, but the header must be present
         if not api_key:
             return CLIInvocationResult(
                 ok=False,

@@ -265,6 +265,21 @@ def _validate_public_http_url(url: str) -> str:
     return cleaned
 
 
+def _validate_llm_base_url(url: str) -> str:
+    """v6 India: validate an OpenAI-compatible base URL (http/https only; localhost/LAN allowed for Ollama)."""
+    cleaned = url.strip().rstrip("/")
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise HTTPException(
+            status_code=400,
+            detail="Base URL must be a valid http:// or https:// URL, e.g. https://api.openai.com/v1 "
+            "or http://localhost:11434/v1 for Ollama.",
+        )
+    if parsed.username or parsed.password:
+        raise HTTPException(status_code=400, detail="Base URL must not contain a username or password.")
+    return cleaned
+
+
 def _validate_watchlist_fields(company_name: str, ats_type: str, board_slug_or_url: str) -> tuple[str, str]:
     c_name = company_name.strip()
     slug_or_url = board_slug_or_url.strip()
@@ -725,7 +740,8 @@ async def patch_secrets(body: SecretsPatchRequest) -> dict[str, Any]:
     if body.openai_base_url is not None:
         base_url = body.openai_base_url.strip()
         if base_url:
-            _validate_public_http_url(base_url)
+            # v6 India: Ollama / LM Studio run on localhost or the LAN, so allow private hosts here
+            base_url = _validate_llm_base_url(base_url)
         updates["openai_base_url"] = base_url
     return await asyncio.to_thread(update_secrets, updates)
 
@@ -1216,6 +1232,7 @@ async def list_jobs(
     triage_bucket: str = Query("all"),
     opportunity_type: str = Query("all"),
     max_applicants: int | None = Query(None, ge=1, le=10000),
+    scam: str = Query("all"),  # v6 Scam shield: all | hide_high | risky
     sort_by: str = Query("score"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -1280,6 +1297,13 @@ async def list_jobs(
     if max_applicants is not None:
         clauses.append("j.applicants_count IS NOT NULL AND j.applicants_count <= ?")
         params.append(int(max_applicants))
+
+    # v6 Scam shield filter
+    scam_mode = (scam or "all").strip().lower()
+    if scam_mode == "hide_high":
+        clauses.append("COALESCE(j.scam_risk, 'none') != 'high'")
+    elif scam_mode == "risky":
+        clauses.append("COALESCE(j.scam_risk, 'none') IN ('caution', 'high')")
 
     sb = (sort_by or "score").strip().lower()
     if sb == "newest":

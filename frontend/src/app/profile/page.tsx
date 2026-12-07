@@ -8,6 +8,7 @@ import {
   EXCLUDED_KEYWORD_SUGGESTIONS,
   extractResumeSuggestions,
   LOCATION_ALIASES,
+  LOCATION_PRESETS,
   LOCATION_QUICK_PICKS,
   LOCATION_SUGGESTIONS,
   ROLE_QUICK_PICKS,
@@ -281,6 +282,7 @@ export default function ProfilePage() {
                 suggestions={LOCATION_SUGGESTIONS}
                 quickPicks={LOCATION_QUICK_PICKS}
                 suggestionAliases={LOCATION_ALIASES}
+                presets={LOCATION_PRESETS}
                 placeholder="Bhubaneswar (BBSR), Bengaluru, Remote…"
               />
               <TagInput
