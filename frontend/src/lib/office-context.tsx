@@ -85,6 +85,7 @@ export interface OfficeContextValue {
   sseConnected: boolean;
   activeHunt: HuntRun | null;
   huntTriggering: boolean;
+  huntStopping: boolean;
   lastHuntError: string | null;
   chatOpen: boolean;
   setChatOpen: (open: boolean) => void;
@@ -94,6 +95,7 @@ export interface OfficeContextValue {
   chatSending: boolean;
   sendChat: (message: string, jobId?: string | null) => Promise<void>;
   triggerMorningHunt: () => Promise<void>;
+  stopMorningHunt: () => Promise<void>;
   refreshSummary: () => Promise<void>;
   refreshHarness: (force?: boolean) => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -130,6 +132,7 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
   const [sseConnected, setSseConnected] = useState(false);
   const [activeHunt, setActiveHunt] = useState<HuntRun | null>(null);
   const [huntTriggering, setHuntTriggering] = useState(false);
+  const [huntStopping, setHuntStopping] = useState(false);
   const [lastHuntError, setLastHuntError] = useState<string | null>(null);
 
   const [chatOpen, setChatOpen] = useState(false);
@@ -484,6 +487,20 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshSummary]);
 
+  const stopMorningHunt = useCallback(async () => {
+    setHuntStopping(true);
+    setLastHuntError(null);
+    try {
+      const run = await api.stopMorningHunt(activeHunt?.status === "running" ? activeHunt.id : null);
+      setActiveHunt(run);
+      await refreshSummary();
+    } catch (err) {
+      setLastHuntError(err instanceof Error ? err.message : "Could not stop the hunt");
+    } finally {
+      setHuntStopping(false);
+    }
+  }, [activeHunt, refreshSummary]);
+
   const sendChat = useCallback(
     async (message: string, jobId?: string | null) => {
       const trimmed = message.trim();
@@ -627,6 +644,8 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
         sseConnected,
         activeHunt,
         huntTriggering,
+        huntStopping,
+        stopMorningHunt,
         lastHuntError,
         chatOpen,
         setChatOpen,

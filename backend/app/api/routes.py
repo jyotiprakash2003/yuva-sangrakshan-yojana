@@ -971,6 +971,58 @@ async def delete_watchlist_source(item_id: int) -> dict[str, bool]:
 # ---------------------------------------------------------------------------
 
 
+class HuntStopRequest(BaseModel):
+    run_id: str | None = None
+
+
+@router.post("/hunt/stop", dependencies=[Depends(require_auth)])
+async def stop_morning_hunt(body: HuntStopRequest | None = Body(default=None)) -> dict[str, Any]:
+    """Stop the running Morning Hunt. Jobs already saved are kept; the run is marked 'stopped'."""
+    from app.harness import hunt_control
+    from app.pipeline.morning_hunt import _finalize_stopped
+    from app.platform.headless_lock import is_headless_hunt_running
+
+    def _running_row(run_id: str | None) -> sqlite3.Row | None:
+        conn = get_connection()
+        try:
+            if run_id:
+                return conn.execute(
+                    "SELECT * FROM hunt_runs WHERE id = ? AND status = 'running'", (run_id,)
+                ).fetchone()
+            return conn.execute(
+                "SELECT * FROM hunt_runs WHERE status = 'running' ORDER BY started_at DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            conn.close()
+
+    row = _running_row(body.run_id if body else None)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="No Morning Hunt is running right now.")
+    run_id = str(row["id"])
+
+    in_this_process = hunt_control.request_stop(run_id)
+    # In-process hunts stop within a moment; a headless (Windows Task) hunt notices within ~1.5 s.
+    for _ in range(40):
+        await asyncio.sleep(0.25)
+        if _running_row(run_id) is None:
+            break
+    else:
+        if not in_this_process and not is_headless_hunt_running():
+            # Nothing is actually running it (left over from a crash): close it out directly.
+            await _finalize_stopped(run_id)
+            if get_setting(hunt_control.STOP_SETTING_KEY, "") == run_id:
+                set_setting(hunt_control.STOP_SETTING_KEY, "")
+
+    conn = get_connection()
+    try:
+        final = conn.execute("SELECT * FROM hunt_runs WHERE id = ?", (run_id,)).fetchone()
+    finally:
+        conn.close()
+    out = serialize_hunt_run_row(final) or {"id": run_id}
+    out["stopping"] = out.get("status") == "running"
+    return out
+
+
 async def _execute_hunt_safe(
     run_id: str,
     trigger_type: str,

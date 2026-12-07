@@ -196,7 +196,7 @@ def _merge_counts(target: dict[str, int], addition: dict[str, int]) -> None:
         target[key] = target.get(key, 0) + int(val)
 
 
-async def run_morning_hunt(
+async def _run_morning_hunt_impl(
     run_id: str,
     trigger_type: str = "manual",
     hours_old: int = 24,
@@ -528,3 +528,78 @@ async def run_morning_hunt(
             error_message=err_text,
             mark_finished=True,
         )
+
+
+async def _finalize_stopped(run_id: str) -> dict[str, Any]:
+    """Mark a user-stopped hunt. Jobs saved before the stop are kept."""
+    from app.harness.hunt_control import STOPPED_MESSAGE, STOPPED_STEP
+
+    with _db_session() as conn:
+        conn.execute(
+            """
+            UPDATE hunt_runs
+            SET status = CASE WHEN jobs_new > 0 THEN 'partial' ELSE 'failed' END,
+                current_step = ?,
+                error_message = ?,
+                finished_at = datetime('now')
+            WHERE id = ? AND status = 'running'
+            """,
+            (STOPPED_STEP, STOPPED_MESSAGE, run_id),
+        )
+        row = conn.execute("SELECT * FROM hunt_runs WHERE id = ?", (run_id,)).fetchone()
+    try:
+        await _set_collector_status("sleeping", "")
+    except Exception:
+        pass
+    out = _row_to_hunt_run_out(row) if row is not None else {"id": run_id, "status": "failed"}
+    await event_bus.publish(
+        "hunt_progress",
+        {
+            "run_id": run_id,
+            "status": out.get("status", "failed"),
+            "current_step": STOPPED_STEP,
+            "jobs_found": out.get("jobs_found", 0),
+            "jobs_new": out.get("jobs_new", 0),
+            "duplicates_skipped": out.get("duplicates_skipped", 0),
+            "ask_me_created": out.get("ask_me_created", 0),
+            "warnings": out.get("warnings", []),
+            "error_message": STOPPED_MESSAGE,
+        },
+    )
+    return out
+
+
+async def run_morning_hunt(
+    run_id: str,
+    trigger_type: str = "manual",
+    hours_old: int = 24,
+    skip_jobspy: bool = False,
+    skip_llm: bool = False,
+    max_jobs_per_source: int = 30,
+) -> dict[str, Any]:
+    """Run the Morning Hunt pipeline; it can be stopped any time via hunt_control.request_stop()."""
+    from app.harness import hunt_control
+
+    task = asyncio.current_task()
+    token = hunt_control.register_hunt(run_id, task)
+    watcher = asyncio.create_task(hunt_control.watch_for_stop(run_id), name=f"hunt-stop-watch-{run_id}")
+    try:
+        return await _run_morning_hunt_impl(
+            run_id=run_id,
+            trigger_type=trigger_type,
+            hours_old=hours_old,
+            skip_jobspy=skip_jobspy,
+            skip_llm=skip_llm,
+            max_jobs_per_source=max_jobs_per_source,
+        )
+    except asyncio.CancelledError:
+        if not hunt_control.is_stop_requested(run_id):
+            raise  # app shutdown etc. -> let cancellation propagate
+        # User asked to stop: swallow this cancellation so the caller (API task / scheduler loop) carries on
+        if task is not None:
+            while task.uncancel() > 0:
+                pass
+        return await _finalize_stopped(run_id)
+    finally:
+        watcher.cancel()
+        hunt_control.unregister_hunt(run_id, token)

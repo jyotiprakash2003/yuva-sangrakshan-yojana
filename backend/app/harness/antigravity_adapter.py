@@ -12,6 +12,7 @@ from typing import Any
 
 from app.config import DATA_DIR
 from app.db.database import get_setting, set_setting
+from app.harness.hunt_control import run_tracked
 from app.harness.base import (
     BaseCLIAdapter,
     CLIInvocationResult,
@@ -273,10 +274,9 @@ class AntigravityAdapter(BaseCLIAdapter):
 
         cmd = _fit_prompt_to_cmdline(base_cmd, prompt)
 
-        return subprocess.run(
+        return run_tracked(
             cmd,
             cwd=str(sandbox_cwd),
-            capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",

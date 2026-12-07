@@ -13,6 +13,6 @@ window.YSY_DOWNLOAD = {
   portableZipUrl: "./downloads/YuvaSangrakshanYojana-Windows-v5.0.zip",
   installerSizeLabel: "45.30 MB",
   portableZipSizeLabel: "57.11 MB",
-  sha256: "165F95925D343E0097B02E6F15CE6FFF8861374F9103E5C85308CF9517FB15C5",
+  sha256: "1892DAFBD28D9AE439DF2C162277C9FB3BDE0C32E5578CFEEFE0F8DE70375052",
   osRequirement: "Windows 10 / 11 (64-bit)"
 };

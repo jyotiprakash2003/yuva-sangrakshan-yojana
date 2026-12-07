@@ -344,6 +344,35 @@ def main() -> int:
 
                 threading.Thread(target=_do, daemon=True).start()
 
+            def _stop_hunt_from_tray(_icon: object, _item: object) -> None:
+                def _do() -> None:
+                    try:
+                        import httpx
+
+                        token = get_or_create_service_token()
+                        httpx.post(
+                            f"http://127.0.0.1:{port}/api/hunt/stop",
+                            json={},
+                            headers={"X-YSY-Service-Token": token},
+                            timeout=20.0,
+                        )
+                    except Exception:
+                        logging.getLogger(__name__).exception("Tray hunt stop failed")
+
+                threading.Thread(target=_do, daemon=True).start()
+
+            def _hunt_is_running(_item: object) -> bool:
+                try:
+                    from app.db.database import get_connection
+
+                    conn = get_connection()
+                    try:
+                        return conn.execute("SELECT 1 FROM hunt_runs WHERE status = 'running' LIMIT 1").fetchone() is not None
+                    finally:
+                        conn.close()
+                except Exception:
+                    return False
+
             def _quit_app(_icon: object, _item: object) -> None:
                 state["force_quit"] = True
                 try:
@@ -358,6 +387,7 @@ def main() -> int:
                 menu=pystray.Menu(
                     pystray.MenuItem("Open Office", _open_app, default=True),
                     pystray.MenuItem("Run Morning Hunt Now", _trigger_hunt_from_tray),
+                    pystray.MenuItem("Stop Running Hunt", _stop_hunt_from_tray, enabled=_hunt_is_running),
                     pystray.Menu.SEPARATOR,
                     pystray.MenuItem("Quit Completely", _quit_app),
                 ),

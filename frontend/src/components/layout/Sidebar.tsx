@@ -11,6 +11,7 @@ import {
   Inbox,
   Loader2,
   Play,
+  Square,
   Settings,
   SlidersHorizontal,
   User,
@@ -341,6 +342,8 @@ export function Sidebar() {
     userProfile,
     authUser,
     activeHunt,
+    huntStopping,
+    stopMorningHunt,
     huntTriggering,
     triggerMorningHunt,
   } = useOffice();
@@ -443,11 +446,12 @@ export function Sidebar() {
 
       {/* Primary Morning Hunt CTA */}
       <div className="px-3 pt-3 pb-2">
+        <div className="flex items-stretch gap-1.5">
         <button
           type="button"
           onClick={() => void handleRunHunt()}
           disabled={isHuntRunning}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-[#E6A82E] hover:bg-[#D4961F] text-[#1C1917] font-semibold text-[13px] px-3 py-2 border border-[#D4961F] transition-colors disabled:opacity-75 cursor-pointer"
+          className="min-w-0 flex-1 inline-flex items-center justify-center gap-2 rounded-[8px] bg-[#E6A82E] hover:bg-[#D4961F] text-[#1C1917] font-semibold text-[13px] px-3 py-2 border border-[#D4961F] transition-colors disabled:opacity-75 cursor-pointer"
         >
           {isHuntRunning ? (
             <>
@@ -465,6 +469,24 @@ export function Sidebar() {
             </>
           )}
         </button>
+        {activeHunt?.status === "running" && (
+          <button
+            type="button"
+            onClick={() => void stopMorningHunt()}
+            disabled={huntStopping}
+            title="Stop this hunt (jobs found so far are kept)"
+            aria-label="Stop the running hunt"
+            className="shrink-0 inline-flex items-center justify-center gap-1 rounded-[8px] border border-[#F3C6C6] bg-[#FDECEC] px-2.5 text-[12px] font-semibold text-[#B42318] hover:bg-[#F9DADA] disabled:opacity-60 cursor-pointer"
+          >
+            {huntStopping ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Square className="w-3 h-3 fill-current" />
+            )}
+            <span>{huntStopping ? "Stopping" : "Stop"}</span>
+          </button>
+        )}
+        </div>
         {huntNotice && (
           <p className="mt-1.5 text-[11px] text-[#B42318] bg-[#FDECEC] border border-[#F6C8C5] rounded-[6px] px-2 py-1">
             {huntNotice}

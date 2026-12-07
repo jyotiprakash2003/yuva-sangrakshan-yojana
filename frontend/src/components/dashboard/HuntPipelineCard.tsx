@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { parseUtcDate } from "@/lib/format";
 import type { HuntRun } from "@/lib/types";
+import { useOffice } from "@/lib/office-context";
 
 interface HuntPipelineCardProps {
   latestHunt: HuntRun | null;
@@ -45,7 +46,9 @@ export function HuntPipelineCard({
   const [starting, setStarting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const { stopMorningHunt, huntStopping } = useOffice();
   const isRunning = latestHunt?.status === "running";
+  const wasStopped = latestHunt?.current_step === "stopped";
   const isBusy = isRunning || starting || triggering;
   const currentStepIdx = latestHunt
     ? getStepIndex(latestHunt.current_step, latestHunt.status)
@@ -85,7 +88,9 @@ export function HuntPipelineCard({
             <span
               className="rounded-full px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase"
               style={
-                latestHunt.status === "running"
+                wasStopped
+                  ? { backgroundColor: "#F1EFEA", color: "#6B655D" }
+                  : latestHunt.status === "running"
                   ? { backgroundColor: "#EAF6EE", color: "#1E7A44" }
                   : latestHunt.status === "failed"
                   ? { backgroundColor: "#FDECEC", color: "#B42318" }
@@ -94,7 +99,7 @@ export function HuntPipelineCard({
                   : { backgroundColor: "#F1EFEA", color: "#6B655D" }
               }
             >
-              {latestHunt.status}
+              {wasStopped ? "stopped" : latestHunt.status}
             </span>
           ) : (
             <span className="font-mono text-[11px] text-[#9A9389]">No runs yet</span>
@@ -110,7 +115,7 @@ export function HuntPipelineCard({
                 latestHunt.status === "partial" ||
                 idx < currentStepIdx);
             const isCurrent = isRunning && idx === currentStepIdx;
-            const isFailed = latestHunt?.status === "failed" && idx === currentStepIdx;
+            const isFailed = latestHunt?.status === "failed" && !wasStopped && idx === currentStepIdx;
 
             return (
               <li key={step.key} className="flex items-start gap-2.5">
@@ -193,6 +198,17 @@ export function HuntPipelineCard({
           >
             History
           </Link>
+          {isRunning && (
+            <button
+              type="button"
+              onClick={() => void stopMorningHunt()}
+              disabled={huntStopping}
+              title="Stop this hunt (jobs found so far are kept)"
+              className="rounded-[8px] border border-[#F3C6C6] bg-[#FDECEC] px-3 py-1.5 text-[12.5px] font-semibold text-[#B42318] hover:bg-[#F9DADA] disabled:opacity-60"
+            >
+              {huntStopping ? "Stopping…" : "Stop Hunt"}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleTrigger}

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from app.db.database import get_setting, set_setting
+from app.harness.hunt_control import run_tracked
 from app.harness.base import (
     BaseCLIAdapter,
     CLIInvocationResult,
@@ -152,10 +153,9 @@ class ClaudeCodeAdapter(BaseCLIAdapter):
             compact_schema = json.dumps(schema_obj, separators=(",", ":"))
             cmd.extend(["--json-schema", compact_schema])
 
-        return subprocess.run(
+        return run_tracked(
             cmd,
             input=prompt,
-            capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",

@@ -216,6 +216,13 @@ export const api = {
     });
   },
 
+  stopMorningHunt(runId?: string | null): Promise<HuntRun & { stopping?: boolean }> {
+    return request<HuntRun & { stopping?: boolean }>("/api/hunt/stop", {
+      method: "POST",
+      body: JSON.stringify({ run_id: runId ?? null }),
+    });
+  },
+
   runMorningHunt(payload?: {
     trigger_type?: string;
     hours_old?: number;

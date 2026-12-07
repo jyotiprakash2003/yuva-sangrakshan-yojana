@@ -41,6 +41,7 @@ hiddenimports = [
     "app.platform.windows_startup",
     "app.platform.headless_lock",
     "app.harness.model_selection",
+    "app.harness.hunt_control",
     "clr",
     "multipart",
     "python_multipart",

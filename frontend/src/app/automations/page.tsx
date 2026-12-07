@@ -28,7 +28,7 @@ function statusPillStyle(status: string): React.CSSProperties {
 }
 
 export default function AutomationsPage() {
-  const { activeHunt, huntTriggering, triggerMorningHunt } = useOffice();
+  const { activeHunt, huntTriggering, triggerMorningHunt, stopMorningHunt, huntStopping } = useOffice();
 
   const [taskStatus, setTaskStatus] = useState<AutomationTaskStatus | null>(null);
   const [taskStatusError, setTaskStatusError] = useState<string | null>(null);
@@ -173,14 +173,34 @@ export default function AutomationsPage() {
             Daily hunt at {formatScheduleTime(scheduleTime)}, the optional Windows Task, and the complete Morning Hunt run ledger.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleRunNow}
-          disabled={isRunning}
-          className="rounded-[8px] bg-[#E6A82E] px-4 py-2 text-[13px] font-semibold text-[#1C1917] hover:bg-[#D4961F] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isRunning ? "Morning Hunt Running…" : "Run Morning Hunt Now"}
-        </button>
+        <div className="flex items-center gap-2">
+          {(activeHunt?.status === "running" || runs[0]?.status === "running") && (
+            <button
+              type="button"
+              disabled={huntStopping}
+              onClick={async () => {
+                await stopMorningHunt();
+                try {
+                  setRuns(await api.getHuntRuns());
+                } catch {
+                  // table refreshes on the next live update anyway
+                }
+              }}
+              title="Stop this hunt (jobs found so far are kept)"
+              className="rounded-[8px] border border-[#F3C6C6] bg-[#FDECEC] px-4 py-2 text-[13px] font-semibold text-[#B42318] hover:bg-[#F9DADA] disabled:opacity-60"
+            >
+              {huntStopping ? "Stopping…" : "Stop Hunt"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleRunNow}
+            disabled={isRunning}
+            className="rounded-[8px] bg-[#E6A82E] px-4 py-2 text-[13px] font-semibold text-[#1C1917] hover:bg-[#D4961F] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isRunning ? "Morning Hunt Running…" : "Run Morning Hunt Now"}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -448,9 +468,9 @@ export default function AutomationsPage() {
                       <td className="px-3 py-3">
                         <span
                           className="rounded-full px-2 py-0.5 font-mono text-[11px] font-medium uppercase"
-                          style={statusPillStyle(run.status)}
+                          style={statusPillStyle(run.current_step === "stopped" ? "stopped" : run.status)}
                         >
-                          {run.status}
+                          {run.current_step === "stopped" ? "stopped" : run.status}
                         </span>
                       </td>
                       <td className="px-3 py-3 font-mono text-[11.5px] text-[#6B655D]">
