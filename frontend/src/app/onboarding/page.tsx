@@ -8,14 +8,16 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
+  KeyRound,
   Loader2,
   Moon,
+  RefreshCw,
   Sparkles,
   Sun,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useOffice } from "@/lib/office-context";
-import type { UserProfile } from "@/lib/types";
+import type { SecretsStatus, UserProfile } from "@/lib/types";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
 import { TagInput } from "@/components/profile/TagInput";
@@ -24,7 +26,16 @@ const WORK_MODE_OPTIONS = ["Remote", "Hybrid", "Onsite"];
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { theme, toggleTheme, authUser, authLoading, harnessStatus, completeOnboarding } = useOffice();
+  const {
+    theme,
+    toggleTheme,
+    authUser,
+    authLoading,
+    harnessStatus,
+    refreshHarness,
+    refreshSummary,
+    completeOnboarding,
+  } = useOffice();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -36,6 +47,17 @@ export default function OnboardingPage() {
     text: string;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [secretsStatus, setSecretsStatus] = useState<SecretsStatus | null>(null);
+  const [apiProvider, setApiProvider] = useState<"gemini_api" | "openai_api" | "anthropic_api">(
+    "gemini_api"
+  );
+  const [apiKeyInput, setApiKeyInput] = useState("");
+  const [openaiBaseUrlInput, setOpenaiBaseUrlInput] = useState("https://api.openai.com/v1");
+  const [showByokSetup, setShowByokSetup] = useState(false);
+  const [redetectingClis, setRedetectingClis] = useState(false);
+  const [connectingByok, setConnectingByok] = useState(false);
+  const [byokMsg, setByokMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [profile, setProfile] = useState<UserProfile>({
     id: 1,
@@ -88,7 +110,7 @@ export default function OnboardingPage() {
     };
   }, [authUser]);
 
-  // Probe existing 8:00 AM Windows Task status when entering Step 3
+  // Probe existing 8:00 AM Windows Task status & saved secrets when entering Step 3
   useEffect(() => {
     if (step !== 3 || !authUser) return;
     let mounted = true;
@@ -107,10 +129,92 @@ export default function OnboardingPage() {
       .catch(() => {
         // Ignore probe errors silently until user clicks register
       });
+    api
+      .getSecretsStatus()
+      .then((sec) => {
+        if (!mounted) return;
+        setSecretsStatus(sec);
+        if (sec.openai_base_url) setOpenaiBaseUrlInput(sec.openai_base_url);
+      })
+      .catch(() => {
+        // Ignore secrets probe failure
+      });
     return () => {
       mounted = false;
     };
   }, [step, authUser]);
+
+  const handleRedetectClis = async () => {
+    setRedetectingClis(true);
+    setByokMsg(null);
+    try {
+      await refreshHarness(true);
+    } catch {
+      // ignore
+    } finally {
+      setRedetectingClis(false);
+    }
+  };
+
+  const selectedKeyAlreadySaved =
+    (apiProvider === "gemini_api" && Boolean(secretsStatus?.gemini_api_key_set)) ||
+    (apiProvider === "openai_api" && Boolean(secretsStatus?.openai_api_key_set)) ||
+    (apiProvider === "anthropic_api" && Boolean(secretsStatus?.anthropic_api_key_set));
+
+  const handleConnectByok = async () => {
+    const trimmedKey = apiKeyInput.trim();
+    if (!trimmedKey && !selectedKeyAlreadySaved) {
+      setByokMsg({
+        ok: false,
+        text: "Please paste an API key first to connect your 3 office agents.",
+      });
+      return;
+    }
+    setConnectingByok(true);
+    setByokMsg(null);
+    try {
+      if (trimmedKey || apiProvider === "openai_api") {
+        const secretsPayload: {
+          gemini_api_key?: string;
+          openai_api_key?: string;
+          anthropic_api_key?: string;
+          openai_base_url?: string;
+        } = {};
+        if (apiProvider === "gemini_api" && trimmedKey) {
+          secretsPayload.gemini_api_key = trimmedKey;
+        } else if (apiProvider === "openai_api") {
+          if (trimmedKey) secretsPayload.openai_api_key = trimmedKey;
+          secretsPayload.openai_base_url =
+            openaiBaseUrlInput.trim() || "https://api.openai.com/v1";
+        } else if (apiProvider === "anthropic_api" && trimmedKey) {
+          secretsPayload.anthropic_api_key = trimmedKey;
+        }
+        const updatedSec = await api.updateSecrets(secretsPayload);
+        setSecretsStatus(updatedSec);
+        setApiKeyInput("");
+      }
+
+      await api.switchAllAgentsProvider({ cli_provider: apiProvider });
+      await Promise.all([refreshHarness(false), refreshSummary()]);
+      const label =
+        apiProvider === "gemini_api"
+          ? "Gemini API"
+          : apiProvider === "openai_api"
+          ? "OpenAI / Compatible API"
+          : "Anthropic API";
+      setByokMsg({
+        ok: true,
+        text: `Key encrypted locally (DPAPI) and all 3 agents connected to ${label}!`,
+      });
+    } catch (err) {
+      setByokMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : "Failed to save key and connect agents.",
+      });
+    } finally {
+      setConnectingByok(false);
+    }
+  };
 
   const toggleWorkMode = (mode: string) => {
     setProfile((prev) => {
@@ -441,18 +545,35 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Step 3: CLI Readiness & 8:00 AM Schedule */}
-        {step === 3 && (
+        {/* Step 3: CLI Readiness, Quick BYOK API Setup & 8:00 AM Schedule */}
+        {step === 3 && (() => {
+          const anyCliReady = Boolean(
+            harnessStatus?.antigravity.installed || harnessStatus?.claude_code.installed
+          );
+          const byokExpanded = !anyCliReady || showByokSetup;
+
+          return (
           <div className="space-y-4">
             <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#9A6300]" />
-                <h2 className="text-[15px] font-semibold text-[#1C1917]">
-                  Local AI CLI Status
-                </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#9A6300]" />
+                  <h2 className="text-[15px] font-semibold text-[#1C1917]">
+                    Local AI CLI Status
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleRedetectClis()}
+                  disabled={redetectingClis}
+                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] hover:bg-[#EFECE5] px-2.5 py-1 text-[12px] font-medium text-[#1C1917] disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${redetectingClis ? "animate-spin" : ""}`} />
+                  <span>{redetectingClis ? "Checking..." : "Re-detect CLIs"}</span>
+                </button>
               </div>
               <p className="text-[12.5px] text-[#6B655D]">
-                Your 3 office helpers can use your local AI CLIs (<code className="font-mono">agy</code> / <code className="font-mono">claude</code>) OR your own Gemini / OpenAI / Anthropic API key configured under Settings.
+                Your 3 office helpers can use local AI CLIs (<code className="font-mono">agy</code> / <code className="font-mono">claude</code>) OR your own Gemini / OpenAI / Anthropic API key encrypted on this Windows PC.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 flex items-center justify-between">
@@ -501,6 +622,164 @@ export default function OnboardingPage() {
               </div>
             </div>
 
+            {/* Quick BYOK API Key Setup */}
+            <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-[#9A6300]" />
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-[#1C1917]">
+                      Quick API Key Setup (No CLI Needed)
+                    </h2>
+                    <p className="text-[12px] text-[#6B655D]">
+                      {!anyCliReady
+                        ? "No local CLI detected — paste a Gemini, OpenAI, or Anthropic key below to activate your 3 office agents right away."
+                        : "Prefer using an API key instead of a local CLI? Save one below and connect all 3 agents in one click."}
+                    </p>
+                  </div>
+                </div>
+                {anyCliReady && (
+                  <button
+                    type="button"
+                    onClick={() => setShowByokSetup((v) => !v)}
+                    className="rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] hover:bg-[#EFECE5] px-2.5 py-1 text-[12px] font-medium text-[#1C1917] cursor-pointer"
+                  >
+                    {byokExpanded ? "Hide" : "Use API Key Instead"}
+                  </button>
+                )}
+              </div>
+
+              {byokExpanded && (
+                <div className="space-y-3 pt-1 border-t border-[#ECE8E0]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
+                    {(
+                      [
+                        {
+                          id: "gemini_api" as const,
+                          label: "Gemini API (Free tier)",
+                          saved: Boolean(secretsStatus?.gemini_api_key_set),
+                        },
+                        {
+                          id: "openai_api" as const,
+                          label: "OpenAI / OpenRouter",
+                          saved: Boolean(secretsStatus?.openai_api_key_set),
+                        },
+                        {
+                          id: "anthropic_api" as const,
+                          label: "Anthropic",
+                          saved: Boolean(secretsStatus?.anthropic_api_key_set),
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active = apiProvider === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setApiProvider(opt.id);
+                            setByokMsg(null);
+                          }}
+                          className={`rounded-[8px] border px-3 py-2 text-left text-[12px] font-medium transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#FDF6E3] border-[#E6A82E] text-[#1C1917]"
+                              : "bg-[#FAF9F5] border-[#E3DFD6] text-[#6B655D] hover:text-[#1C1917]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span>{opt.label}</span>
+                            {opt.saved && (
+                              <span className="rounded-full bg-[#EAF6EE] px-1.5 py-0.5 text-[10px] font-semibold text-[#1E7A44]">
+                                Saved
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className={apiProvider === "openai_api" ? "" : "sm:col-span-2"}>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1">
+                        {apiProvider === "gemini_api"
+                          ? "Gemini API Key"
+                          : apiProvider === "openai_api"
+                          ? "OpenAI / OpenRouter API Key"
+                          : "Anthropic API Key"}
+                      </label>
+                      <input
+                        type="password"
+                        value={apiKeyInput}
+                        onChange={(e) => setApiKeyInput(e.target.value)}
+                        placeholder={
+                          selectedKeyAlreadySaved
+                            ? "•••••••••••• (already saved — leave blank to reuse)"
+                            : apiProvider === "gemini_api"
+                            ? "AIza..."
+                            : apiProvider === "openai_api"
+                            ? "sk-..."
+                            : "sk-ant-..."
+                        }
+                        className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-2 font-mono text-[12.5px] text-[#1C1917] focus:outline-none focus:border-[#E6A82E]"
+                      />
+                    </div>
+
+                    {apiProvider === "openai_api" && (
+                      <div>
+                        <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1">
+                          OpenAI-Compatible Base URL
+                        </label>
+                        <input
+                          type="url"
+                          value={openaiBaseUrlInput}
+                          onChange={(e) => setOpenaiBaseUrlInput(e.target.value)}
+                          placeholder="https://api.openai.com/v1"
+                          className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-2 font-mono text-[12.5px] text-[#1C1917] focus:outline-none focus:border-[#E6A82E]"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleConnectByok()}
+                      disabled={connectingByok}
+                      className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#E6A82E] hover:bg-[#D4961F] text-[#1C1917] font-semibold text-[12.5px] px-4 py-2 border border-[#D4961F] disabled:opacity-60 cursor-pointer"
+                    >
+                      {connectingByok ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <KeyRound className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {!apiKeyInput.trim() && selectedKeyAlreadySaved
+                          ? "Connect All 3 Agents to Saved Key"
+                          : "Save Key & Connect All 3 Agents"}
+                      </span>
+                    </button>
+                    <p className="text-[11.5px] text-[#6B655D]">
+                      Install Antigravity CLI or Claude Code later? Switch all 3 agents to CLIs in one click under{" "}
+                      <span className="font-medium text-[#1C1917]">Settings</span>.
+                    </p>
+                  </div>
+
+                  {byokMsg && (
+                    <div
+                      className={`text-[12px] rounded-[7px] px-3 py-1.5 border ${
+                        byokMsg.ok
+                          ? "text-[#1E7A44] bg-[#EAF6EE] border-[#C9E8D4]"
+                          : "text-[#B42318] bg-[#FDECEC] border-[#F6C8C5]"
+                      }`}
+                    >
+                      {byokMsg.text}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -545,7 +824,8 @@ export default function OnboardingPage() {
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* Footer navigation */}
         <div className="flex items-center justify-between pt-2">

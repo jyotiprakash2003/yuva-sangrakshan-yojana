@@ -103,6 +103,19 @@ export const api = {
     });
   },
 
+  switchAllAgentsProvider(payload: {
+    cli_provider: CLIProvider;
+    model_id?: string;
+  }): Promise<{ ok: boolean; cli_provider: CLIProvider; agents: AgentOut[] }> {
+    return request<{ ok: boolean; cli_provider: CLIProvider; agents: AgentOut[] }>(
+      "/api/agents/switch-provider",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
   pingAgent(agentId: AgentId): Promise<PingResult> {
     return request<PingResult>(`/api/agents/${encodeURIComponent(agentId)}/ping`, {
       method: "POST",

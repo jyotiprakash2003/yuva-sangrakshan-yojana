@@ -114,6 +114,11 @@ class AgentPatchRequest(BaseModel):
     model_id: str | None = None
 
 
+class SwitchAllAgentsProviderRequest(BaseModel):
+    cli_provider: Literal["antigravity", "claude_code", "gemini_api", "openai_api", "anthropic_api"]
+    model_id: str | None = None
+
+
 class SecretsPatchRequest(BaseModel):
     gemini_api_key: str | None = None
     openai_api_key: str | None = None
@@ -464,9 +469,123 @@ async def get_dashboard_summary() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _recommended_models_for_provider(provider: str, provider_status: dict[str, Any]) -> dict[str, str]:
+    """Return sensible default model IDs per office agent for a given provider."""
+    detected_ids = [
+        str(m.get("id", "")).strip()
+        for m in (provider_status.get("models") or [])
+        if isinstance(m, dict) and str(m.get("id", "")).strip()
+    ]
+    if provider == "antigravity":
+        strong = (
+            "gemini-4-neon-medium"
+            if (not detected_ids or "gemini-4-neon-medium" in detected_ids)
+            else detected_ids[0]
+        )
+        fast = (
+            "gemini-4-carbon-low"
+            if (not detected_ids or "gemini-4-carbon-low" in detected_ids)
+            else detected_ids[0]
+        )
+        return {"vidhayak_ji": strong, "collector_sahab": fast, "pa_sir": strong}
+    if provider == "claude_code":
+        return {"vidhayak_ji": "sonnet", "collector_sahab": "haiku", "pa_sir": "sonnet"}
+    if provider == "gemini_api":
+        return {
+            "vidhayak_ji": "gemini-2.5-flash",
+            "collector_sahab": "gemini-2.5-flash",
+            "pa_sir": "gemini-2.5-flash",
+        }
+    if provider == "openai_api":
+        return {
+            "vidhayak_ji": "gpt-4o-mini",
+            "collector_sahab": "gpt-4o-mini",
+            "pa_sir": "gpt-4o-mini",
+        }
+    if provider == "anthropic_api":
+        return {
+            "vidhayak_ji": "claude-sonnet-4-5",
+            "collector_sahab": "claude-haiku-4-5",
+            "pa_sir": "claude-sonnet-4-5",
+        }
+    fallback = detected_ids[0] if detected_ids else "default"
+    return {"vidhayak_ji": fallback, "collector_sahab": fallback, "pa_sir": fallback}
+
+
 @router.get("/agents", dependencies=[Depends(require_auth)])
 async def list_agents() -> list[dict[str, Any]]:
     return get_all_agents()
+
+
+@router.post("/agents/switch-provider", dependencies=[Depends(require_auth)])
+async def switch_all_agents_provider(body: SwitchAllAgentsProviderRequest) -> dict[str, Any]:
+    """Switch all 3 office agents at once to an installed local CLI or configured BYOK API provider."""
+    status_map = await asyncio.to_thread(harness_manager.get_status, True)
+    provider_status = status_map.get(body.cli_provider) or {}
+    if not provider_status.get("installed"):
+        if body.cli_provider == "antigravity":
+            raise HTTPException(
+                status_code=400,
+                detail="Antigravity CLI (agy) is not detected on this PC yet. Install it or set its binary path below, then click Re-detect CLIs.",
+            )
+        if body.cli_provider == "claude_code":
+            raise HTTPException(
+                status_code=400,
+                detail="Claude Code (claude) is not detected on this PC yet. Install it or set its binary path below, then click Re-detect CLIs.",
+            )
+        raise HTTPException(
+            status_code=400,
+            detail=f"No API key is saved for {body.cli_provider} yet. Save an API key first.",
+        )
+
+    if body.model_id is not None and body.model_id.strip():
+        trimmed_model = body.model_id.strip()
+        if not _MODEL_ID_RE.fullmatch(trimmed_model):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid model_id. Must start with alphanumeric and contain only letters, digits, '.', '_', ':', '/', '-'.",
+            )
+        target_models = {
+            "vidhayak_ji": trimmed_model,
+            "collector_sahab": trimmed_model,
+            "pa_sir": trimmed_model,
+        }
+    else:
+        target_models = _recommended_models_for_provider(body.cli_provider, provider_status)
+
+    conn = get_connection()
+    try:
+        with conn:
+            for agent_id in ("vidhayak_ji", "collector_sahab", "pa_sir"):
+                conn.execute(
+                    """
+                    UPDATE agents
+                    SET cli_provider = ?, model_id = ?, last_error = '', updated_at = datetime('now')
+                    WHERE id = ?
+                    """,
+                    (body.cli_provider, target_models[agent_id], agent_id),
+                )
+    finally:
+        conn.close()
+
+    updated_agents = get_all_agents()
+    for updated in updated_agents:
+        await event_bus.publish(
+            "agent_status",
+            {
+                "agent_id": updated["id"],
+                "status": updated["status"],
+                "current_task": updated["current_task"],
+                "last_error": updated["last_error"],
+                "cli_provider": updated["cli_provider"],
+                "model_id": updated["model_id"],
+            },
+        )
+    return {
+        "ok": True,
+        "cli_provider": body.cli_provider,
+        "agents": updated_agents,
+    }
 
 
 @router.patch("/agents/{agent_id}", dependencies=[Depends(require_auth)])
@@ -592,28 +711,6 @@ async def patch_settings(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
         set_setting(key, clean_val)
     all_settings = get_all_settings()
     return {k: v for k, v in all_settings.items() if k in ALLOWED_SETTINGS_KEYS}
-
-
-@router.get("/secrets/status", dependencies=[Depends(require_auth)])
-async def secrets_status() -> dict[str, Any]:
-    return await asyncio.to_thread(get_secrets_status)
-
-
-@router.patch("/secrets", dependencies=[Depends(require_auth)])
-async def patch_secrets(body: SecretsPatchRequest) -> dict[str, Any]:
-    updates: dict[str, str | None] = {}
-    if body.gemini_api_key is not None:
-        updates["gemini_api_key"] = body.gemini_api_key
-    if body.openai_api_key is not None:
-        updates["openai_api_key"] = body.openai_api_key
-    if body.anthropic_api_key is not None:
-        updates["anthropic_api_key"] = body.anthropic_api_key
-    if body.openai_base_url is not None:
-        base_url = body.openai_base_url.strip()
-        if base_url:
-            _validate_public_http_url(base_url)
-        updates["openai_base_url"] = base_url
-    return await asyncio.to_thread(update_secrets, updates)
 
 
 # ---------------------------------------------------------------------------

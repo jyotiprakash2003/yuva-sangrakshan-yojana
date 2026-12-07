@@ -14,6 +14,11 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={localappdata}\Programs\YuvaSangrakshanYojana
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+CloseApplications=yes
+RestartApplications=no
+UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist
 OutputBaseFilename=YuvaSangrakshanYojana-Setup-v1.0
 SetupIconFile=..\desktop\ysy-logo.ico
@@ -31,8 +36,61 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\dist\YuvaSangrakshanYojana\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\_internal\desktop\ysy-logo.ico"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\_internal\desktop\ysy-logo.ico"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function HasWebView2(): Boolean;
+var
+  Ver: string;
+begin
+  Result := False;
+  if RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Ver) and (Ver <> '') then
+    Result := True
+  else if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Ver) and (Ver <> '') then
+    Result := True
+  else if RegQueryStringValue(HKCU, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Ver) and (Ver <> '') then
+    Result := True;
+end;
+
+function InitializeSetup(): Boolean;
+var
+  ErrCode: Integer;
+begin
+  Result := True;
+  if (not WizardSilent()) and (not HasWebView2()) then
+  begin
+    if MsgBox(
+      'Microsoft Edge WebView2 Runtime was not detected on this PC. ' +
+      'Yuva Sangrakshan Yojana needs WebView2 to display its desktop window.' + #13#10 + #13#10 +
+      'Would you like to open Microsoft''s official WebView2 download page while continuing installation?',
+      mbConfirmation, MB_YESNO) = IDYES then
+    begin
+      ShellExec('open', 'https://developer.microsoft.com/en-us/microsoft-edge/webview2/', '', '', SW_SHOWNORMAL, ewNoWait, ErrCode);
+    end;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  DataDir: string;
+begin
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent()) then
+  begin
+    DataDir := ExpandConstant('{localappdata}\YuvaSangrakshanYojana');
+    if DirExists(DataDir) then
+    begin
+      if MsgBox(
+        'Do you also want to delete your saved profile, resume, jobs database, and encrypted API keys in:' + #13#10 +
+        DataDir + #13#10 + #13#10 +
+        'Choose No (recommended) to keep your data for future installs.',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
+        DelTree(DataDir, True, True, True);
+      end;
+    end;
+  end;
+end;

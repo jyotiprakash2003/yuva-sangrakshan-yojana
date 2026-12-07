@@ -98,6 +98,10 @@ export default function SettingsPage() {
   const [savingSecrets, setSavingSecrets] = useState(false);
   const [secretsMsg, setSecretsMsg] = useState<string | null>(null);
 
+  const [switchingProvider, setSwitchingProvider] = useState<CLIProvider | null>(null);
+  const [switchMsg, setSwitchMsg] = useState<string | null>(null);
+  const [switchErr, setSwitchErr] = useState<string | null>(null);
+
   const syncAgentForms = useCallback((list: AgentOut[]) => {
     setAgents(list);
     setAgentForms((prev) => {
@@ -394,8 +398,58 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleSwitchAll(provider: CLIProvider) {
+    setSwitchingProvider(provider);
+    setSwitchMsg(null);
+    setSwitchErr(null);
+    setError(null);
+    try {
+      const res = await api.switchAllAgentsProvider({ cli_provider: provider });
+      const emptyDirty = new Set<string>();
+      dirtyAgentsRef.current = emptyDirty;
+      setDirtyAgents(emptyDirty);
+      setAgentErrors({});
+      setSavedAgentMsg({});
+      syncAgentForms(res.agents);
+      const labels: Record<CLIProvider, string> = {
+        antigravity: "Antigravity CLI (agy)",
+        claude_code: "Claude Code (claude)",
+        gemini_api: "Gemini API (BYOK)",
+        openai_api: "OpenAI / Compatible API (BYOK)",
+        anthropic_api: "Anthropic API (BYOK)",
+      };
+      setSwitchMsg(`All 3 agents switched to ${labels[provider]}.`);
+      await Promise.all([refreshSummary(), refreshHarness(false)]);
+    } catch (err) {
+      setSwitchErr(err instanceof Error ? err.message : "Failed to switch all agents");
+    } finally {
+      setSwitchingProvider(null);
+    }
+  }
+
   const agyProvider = harness?.antigravity;
   const claudeProvider = harness?.claude_code;
+
+  const uniqueProviders = Array.from(new Set(agents.map((a) => a.cli_provider)));
+  const providerDisplayNames: Record<CLIProvider, string> = {
+    antigravity: "Antigravity CLI (agy)",
+    claude_code: "Claude Code (claude)",
+    gemini_api: "Gemini API (BYOK)",
+    openai_api: "OpenAI / Compatible API (BYOK)",
+    anthropic_api: "Anthropic API (BYOK)",
+  };
+  const currentModeSummary =
+    agents.length === 0
+      ? "Loading agents…"
+      : uniqueProviders.length === 1
+      ? `All 3 agents → ${providerDisplayNames[uniqueProviders[0]] ?? uniqueProviders[0]}`
+      : "Custom per-agent mix";
+
+  const hasSavedApiKeys = Boolean(
+    secretsStatus?.gemini_api_key_set ||
+      secretsStatus?.openai_api_key_set ||
+      secretsStatus?.anthropic_api_key_set
+  );
 
   return (
     <div className="mx-auto max-w-[1240px] space-y-5">
@@ -666,6 +720,124 @@ export default function SettingsPage() {
           );
         })}
       </div>
+
+      {/* Quick Switch: API Keys <-> Local CLIs */}
+      <section className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#ECE8E0] pb-3">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#1C1917]">
+              Quick Switch: API Keys &harr; Local CLIs
+            </h2>
+            <p className="text-[12px] text-[#6B655D] mt-0.5">
+              Downloaded Antigravity CLI (<code className="font-mono">agy</code>) or Claude Code (<code className="font-mono">claude</code>) later? Re-detect your CLIs and switch all 3 agents in one click. Your saved API keys stay encrypted locally if you switch back.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-[#E3DFD6] bg-[#FAF9F5] px-2.5 py-1 text-[11.5px] font-medium text-[#1C1917]">
+              {currentModeSummary}
+            </span>
+            <button
+              type="button"
+              disabled={refreshingModels}
+              onClick={handleRefreshModels}
+              className="rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-1.5 text-[12px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:opacity-50 cursor-pointer"
+            >
+              {refreshingModels ? "Re-detecting…" : "Re-detect CLIs"}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={!agyProvider?.installed || switchingProvider !== null}
+            onClick={() => void handleSwitchAll("antigravity")}
+            className={`rounded-[8px] px-3.5 py-2 text-[12.5px] font-semibold border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              agyProvider?.installed
+                ? "bg-[#E6A82E] border-[#D4961F] text-[#1C1917] hover:bg-[#D4961F]"
+                : "bg-[#FAF9F5] border-[#E3DFD6] text-[#6B655D]"
+            }`}
+          >
+            {switchingProvider === "antigravity"
+              ? "Switching…"
+              : agyProvider?.installed
+              ? "Switch All → Antigravity CLI (agy)"
+              : "Antigravity CLI (agy) — Not installed yet"}
+          </button>
+
+          <button
+            type="button"
+            disabled={!claudeProvider?.installed || switchingProvider !== null}
+            onClick={() => void handleSwitchAll("claude_code")}
+            className={`rounded-[8px] px-3.5 py-2 text-[12.5px] font-semibold border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              claudeProvider?.installed
+                ? "bg-[#E6A82E] border-[#D4961F] text-[#1C1917] hover:bg-[#D4961F]"
+                : "bg-[#FAF9F5] border-[#E3DFD6] text-[#6B655D]"
+            }`}
+          >
+            {switchingProvider === "claude_code"
+              ? "Switching…"
+              : claudeProvider?.installed
+              ? "Switch All → Claude Code (claude)"
+              : "Claude Code (claude) — Not installed yet"}
+          </button>
+        </div>
+
+        {hasSavedApiKeys && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11.5px] font-medium text-[#6B655D]">
+              Saved API Keys:
+            </span>
+            {secretsStatus?.gemini_api_key_set && (
+              <button
+                type="button"
+                disabled={switchingProvider !== null}
+                onClick={() => void handleSwitchAll("gemini_api")}
+                className="rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] px-2.5 py-1 text-[12px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:opacity-50 cursor-pointer"
+              >
+                {switchingProvider === "gemini_api"
+                  ? "Switching…"
+                  : "Switch All → Gemini API"}
+              </button>
+            )}
+            {secretsStatus?.openai_api_key_set && (
+              <button
+                type="button"
+                disabled={switchingProvider !== null}
+                onClick={() => void handleSwitchAll("openai_api")}
+                className="rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] px-2.5 py-1 text-[12px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:opacity-50 cursor-pointer"
+              >
+                {switchingProvider === "openai_api"
+                  ? "Switching…"
+                  : "Switch All → OpenAI API"}
+              </button>
+            )}
+            {secretsStatus?.anthropic_api_key_set && (
+              <button
+                type="button"
+                disabled={switchingProvider !== null}
+                onClick={() => void handleSwitchAll("anthropic_api")}
+                className="rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] px-2.5 py-1 text-[12px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:opacity-50 cursor-pointer"
+              >
+                {switchingProvider === "anthropic_api"
+                  ? "Switching…"
+                  : "Switch All → Anthropic API"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {switchMsg && (
+          <div className="rounded-[8px] border border-[#C9E8D4] bg-[#EAF6EE] px-3 py-1.5 text-[12px] font-medium text-[#1E7A44]">
+            {switchMsg}
+          </div>
+        )}
+        {switchErr && (
+          <div className="rounded-[8px] border border-[#F3C6C6] bg-[#FDECEC] px-3 py-1.5 text-[12px] text-[#B42318]">
+            {switchErr}
+          </div>
+        )}
+      </section>
 
       {/* Per-agent Model Assignment Cards */}
       <section className="space-y-3">

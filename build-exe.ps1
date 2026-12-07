@@ -65,12 +65,27 @@ if (-not $SkipZip) {
     Write-Host "  -> Built ZIP: $ZipPath" -ForegroundColor Green
 }
 
-$Iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+$SetupPath = Join-Path $DistDir "YuvaSangrakshanYojana-Setup-v1.0.exe"
+$IsccCandidates = @(
+    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+    "C:\Program Files\Inno Setup 6\ISCC.exe",
+    (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe")
+)
+$Iscc = $IsccCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+if (-not $Iscc) {
+    $Cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($Cmd) { $Iscc = $Cmd.Source }
+}
+
 $IssFile = Join-Path $Root "installer\ysy-setup.iss"
-if ((Test-Path -LiteralPath $Iscc) -and (Test-Path -LiteralPath $IssFile)) {
+if ($Iscc -and (Test-Path -LiteralPath $IssFile)) {
     Write-Host "[4/4] Compiling Inno Setup installer..."
     & $Iscc $IssFile
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+    if (Test-Path -LiteralPath $SetupPath) {
+        $SizeMb = [math]::Round((Get-Item -LiteralPath $SetupPath).Length / 1MB, 2)
+        Write-Host "  -> Built Setup.exe: $SetupPath ($SizeMb MB)" -ForegroundColor Green
+    }
 } else {
     Write-Host "[4/4] Inno Setup not installed — installer script ready at $IssFile" -ForegroundColor DarkYellow
 }
