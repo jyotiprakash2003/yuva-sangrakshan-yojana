@@ -88,6 +88,19 @@ def build_resume_docx_bytes(
     style.font.name = "Calibri"
     style.font.size = Pt(10.5)
     style.font.color.rgb = RGBColor(0x1C, 0x19, 0x17)
+    # v6 India: DOCX is already Unicode; also name a complex-script font that covers Devanagari + Odia
+    # (Nirmala UI ships with Windows) so Word doesn't pick a font without those glyphs.
+    try:
+        from docx.oxml.ns import qn
+
+        rpr = style.element.get_or_add_rPr()
+        rfonts = rpr.find(qn("w:rFonts"))
+        if rfonts is None:
+            rfonts = rpr.makeelement(qn("w:rFonts"), {})
+            rpr.append(rfonts)
+        rfonts.set(qn("w:cs"), "Nirmala UI")
+    except Exception:
+        pass
 
     title_name = (full_name or "").strip()
     if title_name and not resume_markdown.lstrip().startswith("# "):
@@ -195,6 +208,22 @@ def build_resume_pdf_bytes(
     resume_markdown: str,
 ) -> bytes:
     """Build a clean, multi-page ATS-readable PDF (Type1 Helvetica) with zero external dependencies."""
+    # v6 India: prefer the Unicode writer (embedded Noto fonts: Latin + Devanagari + Odia) so Hindi/Odia
+    # text no longer becomes "?". Falls back to the Latin-1 writer below if fpdf2/fonts are unavailable.
+    try:
+        from app.agents.resume_pdf_unicode import build_unicode_resume_pdf
+
+        unicode_pdf = build_unicode_resume_pdf(
+            full_name=full_name,
+            target_role=target_role,
+            company=company,
+            tailored_summary=tailored_summary,
+            resume_markdown=resume_markdown,
+        )
+        if unicode_pdf:
+            return unicode_pdf
+    except Exception:
+        pass
     page_w = 595.0  # A4
     page_h = 842.0
     margin_x = 46.0

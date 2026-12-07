@@ -98,6 +98,19 @@ async def _startup_model_sync() -> None:
         )
 
 
+async def _startup_scam_backfill() -> None:
+    """v6 Scam shield: assess jobs saved before v6 (or by other paths) once, off the startup path."""
+    from app.scrapers.india_prefilter import backfill_scam_risk
+
+    await asyncio.sleep(2)
+    try:
+        n = await asyncio.to_thread(backfill_scam_risk)
+        if n:
+            logger.info("Scam shield backfill assessed %d job(s)", n)
+    except Exception:
+        logger.exception("Scam shield backfill failed")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_db()
@@ -106,10 +119,12 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     event_bus.set_loop(asyncio.get_running_loop())
     start_background_scheduler()
     model_sync_task = asyncio.create_task(_startup_model_sync(), name="ysy_model_sync")
+    scam_backfill_task = asyncio.create_task(_startup_scam_backfill(), name="ysy_scam_backfill")  # v6 Scam shield
     try:
         yield
     finally:
         model_sync_task.cancel()
+        scam_backfill_task.cancel()
         await stop_background_scheduler()
         event_bus.shutdown()
 
@@ -136,6 +151,9 @@ app.add_middleware(
 app.include_router(api_router)
 from app.api.mcp_routes import router as mcp_router  # noqa: E402  # v6 MCP: settings + connect endpoints
 app.include_router(mcp_router)  # v6 MCP
+from app.api.india_routes import router as india_router  # noqa: E402  v6 India: scam shield + location presets
+
+app.include_router(india_router)
 
 
 @app.get("/", include_in_schema=False)

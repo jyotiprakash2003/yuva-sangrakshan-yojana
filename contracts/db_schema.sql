@@ -212,6 +212,13 @@ INSERT OR IGNORE INTO watchlist_sources (company_name, ats_type, board_slug_or_u
 ('We Work Remotely', 'rss', 'https://weworkremotely.com/remote-jobs.rss', 1),
 ('Remotive Remote Jobs', 'remotive', 'https://remotive.com/api/remote-jobs?limit=25', 1);
 
+-- v6 Scam shield (india worker): columns are added by init_db() migrations so existing databases upgrade:
+--   jobs.scam_risk TEXT NOT NULL DEFAULT 'none'      -- 'none' | 'caution' | 'high'
+--   jobs.scam_flags_json TEXT NOT NULL DEFAULT '[]'  -- short human-readable reasons
+--   INDEX idx_jobs_scam_risk ON jobs(scam_risk)
+-- v6 India watchlist: Indian employers on Greenhouse/Lever boards are appended once per database by
+--   app/scrapers/india_watchlist.py (INSERT OR IGNORE, so no duplicates and a removed row is not re-added).
+
 INSERT OR IGNORE INTO app_settings (key, value) VALUES
 ('schedule_time', '08:00'),
 ('default_hours_old', '24'),

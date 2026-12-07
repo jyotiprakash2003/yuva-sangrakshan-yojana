@@ -785,6 +785,14 @@ export default function SettingsPage() {
             placeholder="https://api.openai.com/v1"
             className="w-full max-w-[460px] rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-1.5 font-mono text-[12px] text-[#1C1917] focus:border-[#E6A82E] focus:bg-[#FFFFFF] focus:outline-none"
           />
+          {/* v6 India: local model servers are allowed */}
+          <p className="mt-1 text-[11px] text-[#6B655D]">
+            OpenAI: <code className="font-mono">https://api.openai.com/v1</code> · OpenRouter:{" "}
+            <code className="font-mono">https://openrouter.ai/api/v1</code> · Ollama (offline):{" "}
+            <code className="font-mono">http://localhost:11434/v1</code> · LM Studio:{" "}
+            <code className="font-mono">http://localhost:1234/v1</code>. Local servers need no API key; set
+            each agent&apos;s model to a custom id such as <code className="font-mono">llama3.2</code>.
+          </p>
         </div>
       </form>
 

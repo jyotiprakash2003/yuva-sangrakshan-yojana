@@ -11,3 +11,5 @@ python-multipart>=0.0.12
 jsonschema>=4.23.0
 pythonnet>=3.0.3; sys_platform == "win32"
 mcp>=2.3,<3
+fpdf2>=2.8.0
+uharfbuzz>=0.39.0

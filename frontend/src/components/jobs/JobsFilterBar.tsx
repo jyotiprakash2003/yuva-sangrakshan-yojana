@@ -14,6 +14,7 @@ export interface JobFilters {
   opportunity_type: string;
   low_competition: boolean;
   sort_by: "score" | "newest" | "applicants_asc";
+  hide_scams?: boolean; // v6 Scam shield: hide high-risk postings
 }
 
 interface JobsFilterBarProps {
@@ -252,6 +253,20 @@ export function JobsFilterBar({ filters, onChange, onReset, total }: JobsFilterB
             title="Show roles with fewer than 50 disclosed applicants"
           >
             Low competition (&lt; 50)
+          </button>
+
+          {/* v6 Scam shield */}
+          <button
+            type="button"
+            onClick={() => patch({ hide_scams: !filters.hide_scams })}
+            className={`rounded-[7px] border px-2.5 py-1 text-[12px] font-medium cursor-pointer ${
+              filters.hide_scams
+                ? "border-[#F6C8C5] bg-[#FDECEC] text-[#B42318]"
+                : "border-[#E3DFD6] bg-[#FAF9F5] text-[#6B655D] hover:bg-[#EFECE5]"
+            }`}
+            title="Hide postings the Scam shield marks as high risk (pay-to-join, task schemes, Telegram-only…)"
+          >
+            Hide likely scams
           </button>
 
           <select

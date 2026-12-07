@@ -23,6 +23,7 @@ import {
   EXCLUDED_KEYWORD_SUGGESTIONS,
   extractResumeSuggestions,
   LOCATION_ALIASES,
+  LOCATION_PRESETS,
   LOCATION_QUICK_PICKS,
   LOCATION_SUGGESTIONS,
   ROLE_QUICK_PICKS,
@@ -198,9 +199,13 @@ export default function OnboardingPage() {
     }
   };
 
+  // v6 India: Ollama / LM Studio on localhost or the LAN need no API key
+  const isLocalBaseUrl = /^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/i.test(
+    openaiBaseUrlInput.trim(),
+  );
   const selectedKeyAlreadySaved =
     (apiProvider === "gemini_api" && Boolean(secretsStatus?.gemini_api_key_set)) ||
-    (apiProvider === "openai_api" && Boolean(secretsStatus?.openai_api_key_set)) ||
+    (apiProvider === "openai_api" && (Boolean(secretsStatus?.openai_api_key_set) || isLocalBaseUrl)) ||
     (apiProvider === "anthropic_api" && Boolean(secretsStatus?.anthropic_api_key_set));
 
   const handleConnectByok = async () => {
@@ -657,6 +662,7 @@ export default function OnboardingPage() {
               suggestions={LOCATION_SUGGESTIONS}
               quickPicks={LOCATION_QUICK_PICKS}
               suggestionAliases={LOCATION_ALIASES}
+              presets={LOCATION_PRESETS}
               placeholder="Type a city (e.g. BBSR, Bhubaneswar, Bengaluru) or Remote…"
             />
 
@@ -910,7 +916,7 @@ export default function OnboardingPage() {
                         {apiProvider === "gemini_api"
                           ? "Gemini API Key"
                           : apiProvider === "openai_api"
-                          ? "OpenAI / OpenRouter API Key"
+                          ? "OpenAI / OpenRouter API Key (blank for Ollama)"
                           : "Anthropic API Key"}
                       </label>
                       <input
@@ -942,6 +948,10 @@ export default function OnboardingPage() {
                           placeholder="https://api.openai.com/v1"
                           className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-2 font-mono text-[12.5px] text-[#1C1917] focus:outline-none focus:border-[#E6A82E]"
                         />
+                        <p className="mt-1 text-[11px] text-[#6B655D]">
+                          Ollama: <code className="font-mono">http://localhost:11434/v1</code> · LM Studio:{" "}
+                          <code className="font-mono">http://localhost:1234/v1</code> (no key needed).
+                        </p>
                       </div>
                     )}
                   </div>

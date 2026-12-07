@@ -241,6 +241,27 @@ export const LOCATION_SUGGESTIONS: string[] = [
   "Cuttack",
   "Rourkela",
   "Odisha",
+  // v6 India: more Odisha towns
+  "Berhampur",
+  "Sambalpur",
+  "Balasore",
+  "Puri",
+  "Baripada",
+  "Jharsuguda",
+  "Angul",
+  "Bhadrak",
+  "Jajpur",
+  "Kendrapara",
+  "Paradip",
+  "Koraput",
+  "Jeypore",
+  "Bargarh",
+  "Bolangir",
+  "Dhenkanal",
+  "Keonjhar",
+  "Rayagada",
+  "Sundargarh",
+  "Talcher",
   "Kolkata",
   "Howrah",
   "Durgapur",
@@ -325,6 +346,11 @@ export const LOCATION_ALIASES: Record<string, string[]> = {
   Cuttack: ["ctc"],
   Rourkela: ["rkl"],
   Odisha: ["orissa"],
+  Berhampur: ["brahmapur", "behrampur"], // v6 India
+  Balasore: ["baleswar"],
+  Bolangir: ["balangir"],
+  Keonjhar: ["kendujhar"],
+  Paradip: ["paradeep"],
   Bengaluru: ["blr", "bangalore", "banglore"],
   Hyderabad: ["hyd", "cyberabad"],
   Pune: ["pnq", "poona"],
@@ -363,6 +389,28 @@ export const LOCATION_ALIASES: Record<string, string[]> = {
   Singapore: ["sg", "sgp"],
   Dubai: ["dxb"],
 };
+
+// v6 India: one-click location presets (each adds several locations)
+export interface LocationPreset {
+  id: string;
+  label: string;
+  values: string[];
+}
+
+export const LOCATION_PRESETS: LocationPreset[] = [
+  { id: "bhubaneswar", label: "Bhubaneswar", values: ["Bhubaneswar"] },
+  {
+    id: "all_odisha",
+    label: "All Odisha",
+    values: ["Odisha", "Bhubaneswar", "Cuttack", "Rourkela", "Berhampur", "Sambalpur", "Balasore"],
+  },
+  { id: "remote_india", label: "Remote (India)", values: ["Remote (India)"] },
+  {
+    id: "tech_hubs",
+    label: "Bengaluru + Hyderabad + Pune (tech hubs)",
+    values: ["Bengaluru", "Hyderabad", "Pune"],
+  },
+];
 
 export const LOCATION_QUICK_PICKS: string[] = [
   "Remote",

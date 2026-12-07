@@ -229,9 +229,14 @@ async def scrape_ats_sources(
     sources: list[dict[str, Any]],
     max_jobs_per_source: int = 30,
     hours_old: int = 24,
+    profile: dict[str, Any] | None = None,
+    filter_stats: dict[str, int] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int], list[str], dict[int, str]]:
     """
     Fetch jobs from enabled Greenhouse, Lever, and Ashby watchlist sources.
+
+    v6 India: when ``profile`` is given, company boards (which list every opening worldwide) are
+    filtered to roles/locations that fit the profile; drop counts go into ``filter_stats``.
 
     Returns (normalized_jobs, source_counts, warnings, errors_by_source_id).
     """
@@ -259,16 +264,27 @@ async def scrape_ats_sources(
             ats_type = str(src.get("ats_type", "")).lower()
             company = str(src.get("company_name", "")).strip()
             slug = str(src.get("board_slug_or_url", "")).strip()
+            # v6 India: with a profile filter, fetch the whole board first and cap after filtering
+            limit = 100_000 if profile else max_jobs_per_source
             async with semaphore:
                 try:
                     if ats_type == "greenhouse":
-                        jobs = await _fetch_greenhouse(client, company, slug, max_jobs_per_source, hours_old)
+                        jobs = await _fetch_greenhouse(client, company, slug, limit, hours_old)
                     elif ats_type == "lever":
-                        jobs = await _fetch_lever(client, company, slug, max_jobs_per_source, hours_old)
+                        jobs = await _fetch_lever(client, company, slug, limit, hours_old)
                     elif ats_type == "ashby":
-                        jobs = await _fetch_ashby(client, company, slug, max_jobs_per_source, hours_old)
+                        jobs = await _fetch_ashby(client, company, slug, limit, hours_old)
                     else:
                         return src, [], f"Unsupported ATS type: {ats_type}"
+                    if profile:
+                        # v6 India: role/location filter (filter the full board, then cap per source)
+                        from .india_prefilter import filter_ats_jobs
+
+                        jobs, dropped = filter_ats_jobs(jobs, profile)
+                        jobs = _select_recent_jobs(jobs, max_jobs=max_jobs_per_source, hours_old=hours_old)
+                        if filter_stats is not None:
+                            for k, v in dropped.items():
+                                filter_stats[k] = filter_stats.get(k, 0) + v
                     return src, jobs, ""
                 except Exception as exc:
                     return src, [], f"ATS [{ats_type}:{company or slug}] failed: {exc}"

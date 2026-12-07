@@ -12,6 +12,8 @@ datas = [
     (str(FRONTEND_OUT), "frontend_out"),
     (str(CONTRACTS), "contracts"),
     (str(ICON_FILE), "desktop"),
+    # v6 India: Noto fonts (OFL) for Unicode (Hindi/Odia) resume PDF export
+    (str(BACKEND / "app" / "assets" / "fonts"), "app/assets/fonts"),
 ]
 binaries = []
 hiddenimports = [
@@ -34,6 +36,11 @@ hiddenimports = [
     "app.agents.vidhayak_ji",
     "app.agents.pa_sir",
     "app.agents.resume_export",
+    "app.agents.resume_pdf_unicode",
+    "app.scrapers.scam_shield",
+    "app.scrapers.india_prefilter",
+    "app.scrapers.india_watchlist",
+    "app.api.india_routes",
     "app.pipeline.morning_hunt",
     "app.pipeline.scheduler",
     "app.platform",
@@ -61,7 +68,7 @@ hiddenimports = [
     "opentelemetry.context.contextvars_context",
 ]
 
-for pkg in ("uvicorn", "fastapi", "starlette", "webview", "jobspy", "tls_client", "curl_cffi", "bs4", "lxml"):
+for pkg in ("uvicorn", "fastapi", "starlette", "webview", "jobspy", "tls_client", "curl_cffi", "bs4", "lxml", "fpdf", "uharfbuzz", "fontTools"):
     try:
         d, b, h = collect_all(pkg)
         datas += d
