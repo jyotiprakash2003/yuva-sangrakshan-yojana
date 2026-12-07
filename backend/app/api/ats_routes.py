@@ -85,6 +85,13 @@ async def paste_job(body: PasteJobRequest = Body(...)) -> dict[str, Any]:
             if override:
                 fields[key] = override
         job, _dup = await asyncio.to_thread(service.create_pasted_job, fields)
+        # v6 India: scam-check pasted jobs right away instead of waiting for the startup backfill
+        if job.get("id"):
+            from app.scrapers.india_prefilter import assess_and_store_job
+
+            assessed = await asyncio.to_thread(assess_and_store_job, job["id"])
+            if assessed:
+                job["scam_risk"], job["scam_flags"] = assessed
         return job
     except PasteError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
