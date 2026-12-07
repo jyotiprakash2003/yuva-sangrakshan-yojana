@@ -36,9 +36,11 @@ def _resolve_data_dir() -> Path:
     if override:
         return Path(override)
     if IS_FROZEN or os.environ.get("YSY_DESKTOP_MODE", "") == "1":
-        local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
-        base = Path(local_app_data) if local_app_data else (Path.home() / "AppData" / "Local")
-        return base / "YuvaSangrakshanYojana" / "data"
+        # Windows: %LOCALAPPDATA%\YuvaSangrakshanYojana\data (unchanged);
+        # macOS: ~/Library/Application Support/YuvaSangrakshanYojana/data
+        from app.platform.paths import default_data_dir
+
+        return default_data_dir()
     return BACKEND_DIR / "data"
 
 

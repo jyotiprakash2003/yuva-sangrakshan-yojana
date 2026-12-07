@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { formatScheduleTime, parseUtcDate } from "@/lib/format";
 import { useOffice } from "@/lib/office-context";
 import type { AutomationTaskStatus, BackgroundAutomationStatus, HuntRun } from "@/lib/types";
+import { platformApi, usePlatformInfo } from "@/lib/platform";
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -29,6 +30,13 @@ function statusPillStyle(status: string): React.CSSProperties {
 
 export default function AutomationsPage() {
   const { activeHunt, huntTriggering, triggerMorningHunt, stopMorningHunt, huntStopping } = useOffice();
+  // v6 mac: OS-aware labels (Windows copy is the default) + morning digest toggle
+  const plat = usePlatformInfo();
+  const isMac = plat.platform === "macos";
+  const taskNoun = isMac ? "macOS LaunchAgent" : "Windows Scheduled Task";
+  const [digestOn, setDigestOn] = useState<boolean | null>(null);
+  const [digestMsg, setDigestMsg] = useState<string | null>(null);
+  const [unregistering, setUnregistering] = useState(false);
 
   const [taskStatus, setTaskStatus] = useState<AutomationTaskStatus | null>(null);
   const [taskStatusError, setTaskStatusError] = useState<string | null>(null);
@@ -60,7 +68,7 @@ export default function AutomationsPage() {
       setTaskStatusError(
         statusRes.reason instanceof Error
           ? statusRes.reason.message
-          : "Could not query Windows Task Scheduler status"
+          : "Could not query the daily scheduled task status"
       );
     }
 
@@ -88,6 +96,48 @@ export default function AutomationsPage() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    platformApi
+      .getNotifications()
+      .then((r) => setDigestOn(r.digest_notifications_enabled))
+      .catch(() => setDigestOn(true));
+  }, []);
+
+  async function handleDigestToggle(enabled: boolean) {
+    setDigestMsg(null);
+    try {
+      const r = await platformApi.setNotifications(enabled);
+      setDigestOn(r.digest_notifications_enabled);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to update notification setting");
+    }
+  }
+
+  async function handleTestNotification() {
+    setDigestMsg(null);
+    try {
+      const r = await platformApi.sendTestNotification();
+      setDigestMsg(r.sent ? "Test notification sent. Didn't see it? Check your notification settings." : "Notifications are not available on this system.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to send a test notification");
+    }
+  }
+
+  async function handleUnregisterTask() {
+    setUnregistering(true);
+    setTaskMsg(null);
+    setError(null);
+    try {
+      await platformApi.unregisterTask();
+      setTaskStatus(await api.getTaskStatus());
+      setTaskMsg(`${taskNoun} removed. The in-app schedule still runs while the office is open.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Failed to remove the ${taskNoun}`);
+    } finally {
+      setUnregistering(false);
+    }
+  }
 
   // Refresh run table when activeHunt transitions or live counts update
   useEffect(() => {
@@ -133,10 +183,10 @@ export default function AutomationsPage() {
       const updated = await api.registerTask(scheduleTime);
       setTaskStatus(updated);
       setTaskMsg(
-        `Windows Scheduled Task "${updated.task_name}" updated for ${formatScheduleTime(scheduleTime)}.`
+        `${taskNoun} "${updated.task_name}" updated for ${formatScheduleTime(scheduleTime)}.`
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to register Windows Scheduled Task");
+      setError(e instanceof Error ? e.message : `Failed to register ${taskNoun}`);
     } finally {
       setRegistering(false);
     }
@@ -170,7 +220,7 @@ export default function AutomationsPage() {
             Automations
           </h1>
           <p className="text-[12.5px] text-[#6B655D]">
-            Daily hunt at {formatScheduleTime(scheduleTime)}, the optional Windows Task, and the complete Morning Hunt run ledger.
+            Daily hunt at {formatScheduleTime(scheduleTime)}, the optional {plat.task_label}, and the complete Morning Hunt run ledger.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -217,7 +267,7 @@ export default function AutomationsPage() {
               Background Office &amp; Auto-Startup
             </h2>
             <p className="text-[12px] text-[#6B655D]">
-              Runs quietly in the system tray when closed and automatically starts your daily hunt on schedule.
+              Runs quietly in the {plat.tray_label} when closed and automatically starts your daily hunt on schedule.
             </p>
           </div>
           <span
@@ -247,7 +297,7 @@ export default function AutomationsPage() {
             <div>
               <div className="font-semibold">Keep running when closed</div>
               <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
-                Hides to the system tray instead of shutting down when you click X.
+                Hides to the {plat.tray_label} instead of shutting down when you {isMac ? "close the window" : "click X"}.
               </div>
             </div>
           </label>
@@ -263,9 +313,11 @@ export default function AutomationsPage() {
               className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
             />
             <div>
-              <div className="font-semibold">Start on Windows boot</div>
+              <div className="font-semibold">{isMac ? plat.startup_label : "Start on Windows boot"}</div>
               <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
-                Starts silently in tray on login (controllable in Task Manager → Startup apps).
+                {isMac
+                  ? `Starts quietly in the menu bar when you log in. ${plat.startup_hint}`
+                  : "Starts silently in tray on login (controllable in Task Manager → Startup apps)."}
               </div>
               {bgStatus?.startup?.task_manager_disabled && (
                 <div className="mt-1 rounded bg-[#FEF3DC] px-2 py-0.5 text-[11px] font-medium text-[#9A6300]">
@@ -296,15 +348,48 @@ export default function AutomationsPage() {
         </div>
       </section>
 
+      {/* v6 digest: Morning digest notification */}
+      <section className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex cursor-pointer items-start gap-2.5 text-[12.5px] text-[#1C1917]">
+            <input
+              type="checkbox"
+              disabled={digestOn === null}
+              checked={digestOn ?? true}
+              onChange={(e) => void handleDigestToggle(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+            />
+            <div>
+              <div className="text-[15px] font-semibold">Morning digest notification</div>
+              <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
+                After each Morning Hunt that finds new jobs, show a desktop notification: &ldquo;N new matches today&rdquo; with your top 5 by fit score.
+              </div>
+            </div>
+          </label>
+          <button
+            type="button"
+            onClick={() => void handleTestNotification()}
+            className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-2.5 py-1 text-[12px] font-medium text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917]"
+          >
+            Send test notification
+          </button>
+        </div>
+        {digestMsg && (
+          <div className="mt-3 rounded-[8px] border border-[#C5E8D1] bg-[#EAF6EE] px-3 py-2 text-[12.5px] text-[#1E7A44]">
+            {digestMsg}
+          </div>
+        )}
+      </section>
+
       {/* Windows Task Scheduler Card */}
       <section className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE8E0] pb-3">
           <div>
             <h2 className="text-[15px] font-semibold text-[#1C1917]">
-              Windows Task Scheduler ({formatScheduleTime(scheduleTime)})
+              {plat.scheduler_label} ({formatScheduleTime(scheduleTime)})
             </h2>
             <p className="text-[12px] text-[#6B655D]">
-              Runs the headless Morning Hunt script locally every morning at your chosen time.
+              Runs the headless Morning Hunt {isMac ? "even when the office is closed" : "script locally"} every morning at your chosen time.
             </p>
           </div>
           <span
@@ -391,14 +476,24 @@ export default function AutomationsPage() {
             >
               {registering
                 ? "Updating Task…"
-                : `Install / Update Windows Task (${formatScheduleTime(scheduleTime)})`}
+                : `Install / Update ${plat.task_label} (${formatScheduleTime(scheduleTime)})`}
             </button>
+            {taskStatus?.registered && (
+              <button
+                type="button"
+                disabled={unregistering || registering}
+                onClick={() => void handleUnregisterTask()}
+                className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-2 text-[12.5px] font-medium text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917] disabled:opacity-50"
+              >
+                {unregistering ? "Removing…" : "Remove"}
+              </button>
+            )}
           </div>
         </div>
 
         {taskStatus?.script_path && (
           <p className="mt-3 font-mono text-[11px] text-[#9A9389]">
-            Script: {taskStatus.script_path}
+            {isMac ? "LaunchAgent" : "Script"}: {taskStatus.script_path}
           </p>
         )}
 

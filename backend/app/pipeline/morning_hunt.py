@@ -603,3 +603,6 @@ async def run_morning_hunt(
     finally:
         watcher.cancel()
         hunt_control.unregister_hunt(run_id, token)
+        from app.platform.digest import notify_hunt_digest  # v6 digest: "N new matches today" notification
+
+        notify_hunt_digest(run_id)  # v6 digest: never raises; no-op unless the hunt saved new jobs

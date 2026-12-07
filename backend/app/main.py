@@ -134,6 +134,9 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+from app.api.platform_routes import router as platform_router  # noqa: E402  v6 mac/platform: OS info, digest toggle, unregister task
+
+app.include_router(platform_router)  # v6 mac/platform
 
 
 @app.get("/", include_in_schema=False)

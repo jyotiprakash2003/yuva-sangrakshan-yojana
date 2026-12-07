@@ -1,0 +1,12 @@
+# Desktop shell + packaging dependencies (on top of backend/requirements.txt).
+# Used by the macOS release workflow; the Windows build venv has the same packages.
+-r ../backend/requirements.txt
+pywebview>=6.2,<7
+pystray>=0.19.5,<0.20
+Pillow>=11.0
+pyinstaller>=6.11
+# pywebview pulls the pyobjc frameworks it needs on macOS; pystray's macOS backend also uses these
+pyobjc-core>=10.3; sys_platform == "darwin"
+pyobjc-framework-Cocoa>=10.3; sys_platform == "darwin"
+pyobjc-framework-WebKit>=10.3; sys_platform == "darwin"
+pyobjc-framework-Quartz>=10.3; sys_platform == "darwin"

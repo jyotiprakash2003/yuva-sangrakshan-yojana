@@ -1,4 +1,8 @@
-"""Native Windows Task Scheduler helpers using Schedule.Service COM (zero terminal flashes)."""
+"""Daily scheduled hunt.
+
+Windows: Task Scheduler via Schedule.Service COM (zero terminal flashes).
+macOS: delegated to ``macos_tasks`` (LaunchAgent with StartCalendarInterval). Public names are unchanged.
+"""
 
 from __future__ import annotations
 
@@ -59,6 +63,10 @@ def _format_com_dt(val: Any) -> str:
 
 def query_scheduled_task_status() -> dict[str, Any]:
     """Query status of the daily morning hunt task without flashing any terminal."""
+    if sys.platform == "darwin":
+        from app.platform.macos_tasks import query_scheduled_task_status as _mac_status
+
+        return _mac_status()
     script_path = sys.executable if IS_FROZEN else str(SCRIPTS_DIR / "register_8am_task.ps1")
     result: dict[str, Any] = {
         "task_name": SCHEDULED_TASK_NAME,
@@ -67,6 +75,7 @@ def query_scheduled_task_status() -> dict[str, Any]:
         "last_run_time": "",
         "state": "Not Registered",
         "script_path": script_path,
+        "platform": "windows" if sys.platform == "win32" else "linux",
     }
     if sys.platform != "win32":
         result["state"] = "Windows Only"
@@ -178,6 +187,10 @@ def _build_task_xml(exe_path: str, arguments: str, working_dir: str, schedule_ti
 
 def register_daily_scheduled_task(schedule_time: str) -> dict[str, Any]:
     """Register or update the daily Windows Scheduled Task cleanly via COM (with hidden fallback)."""
+    if sys.platform == "darwin":
+        from app.platform.macos_tasks import register_daily_scheduled_task as _mac_register
+
+        return _mac_register(schedule_time)
     if sys.platform != "win32":
         raise RuntimeError("Windows Task Scheduler is only available on Windows.")
 
@@ -257,3 +270,45 @@ def register_daily_scheduled_task(schedule_time: str) -> dict[str, Any]:
         raise RuntimeError(f"Failed to register Windows Scheduled Task: {err[:500]}")
 
     return query_scheduled_task_status()
+
+
+def unregister_daily_scheduled_task() -> dict[str, Any]:
+    """v6: remove the daily hunt task (Windows Task Scheduler entry / macOS LaunchAgent)."""
+    if sys.platform == "darwin":
+        from app.platform.macos_tasks import unregister_daily_scheduled_task as _mac_unregister
+
+        return _mac_unregister()
+    if sys.platform != "win32":
+        return query_scheduled_task_status()
+
+    try:
+        folder, bf, System = _com_task_service()
+        folder.GetType().InvokeMember(
+            "DeleteTask",
+            bf.InvokeMethod,
+            None,
+            folder,
+            System.Array[System.Object]([SCHEDULED_TASK_NAME, 0]),
+        )
+        return query_scheduled_task_status()
+    except Exception as com_exc:
+        msg = str(com_exc)
+        if "0x80070002" in msg or "cannot find the file" in msg.lower():
+            return query_scheduled_task_status()
+        logger.warning("COM DeleteTask fallback to schtasks: %s", com_exc)
+
+    proc = subprocess.run(
+        ["schtasks.exe", "/Delete", "/TN", SCHEDULED_TASK_NAME, "/F"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+        env=build_utf8_env(),
+        **hidden_subprocess_kwargs(),
+    )
+    status = query_scheduled_task_status()
+    if proc.returncode != 0 and status.get("registered"):
+        err = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
+        raise RuntimeError(f"Failed to remove Windows Scheduled Task: {err[:500]}")
+    return status
