@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ATSJobRequirements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["must_have", "nice_to_have", "min_years", "education", "certifications", "title"],
+  "properties": {
+    "must_have": { "type": "array", "items": { "type": "string" } },
+    "nice_to_have": { "type": "array", "items": { "type": "string" } },
+    "min_years": { "type": ["number", "null"] },
+    "education": { "type": ["string", "null"] },
+    "certifications": { "type": "array", "items": { "type": "string" } },
+    "title": { "type": "string" }
+  }
+}

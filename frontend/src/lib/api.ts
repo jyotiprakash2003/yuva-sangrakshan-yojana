@@ -25,6 +25,8 @@ import type {
   BackgroundAutomationStatus,
 } from "./types";
 import type { LocationPresetOut, ScamCheckResult } from "./types"; // v6 India
+// v6 ATS
+import type { AtsReadiness, JobFit, PasteJobRequest, PastedJob } from "./types-ats";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData =
@@ -435,6 +437,30 @@ export const api = {
 
   getLocationPresets(): Promise<{ items: LocationPresetOut[] }> {
     return request<{ items: LocationPresetOut[] }>("/api/india/location-presets");
+  },
+
+  // v6 ATS
+  getAtsReadiness(): Promise<AtsReadiness> {
+    return request<AtsReadiness>("/api/ats/readiness");
+  },
+
+  recomputeAtsReadiness(): Promise<AtsReadiness> {
+    return request<AtsReadiness>("/api/ats/readiness", { method: "POST" });
+  },
+
+  getJobFit(jobId: string): Promise<JobFit> {
+    return request<JobFit>(`/api/jobs/${encodeURIComponent(jobId)}/fit`);
+  },
+
+  runDeepJobFit(jobId: string): Promise<JobFit> {
+    return request<JobFit>(`/api/jobs/${encodeURIComponent(jobId)}/fit`, { method: "POST" });
+  },
+
+  pasteJob(payload: PasteJobRequest): Promise<PastedJob> {
+    return request<PastedJob>("/api/jobs/paste", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 };
 

@@ -7,6 +7,7 @@ import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import type { JobDetail, JobDraft, TailoredResume } from "@/lib/types";
 import { ScamWarningPanel } from "@/components/jobs/ScamShield"; // v6 Scam shield
 import { useOffice } from "@/lib/office-context";
+import { JobFitPanel } from "@/components/ats/JobFitPanel"; // v6 ats
 
 export type DrawerTab = "overview" | "pa_sir" | "tailored_resume";
 
@@ -17,6 +18,7 @@ interface JobDrawerProps {
   onStatusChanged?: (jobId: string, status: "new" | "saved" | "applied" | "dismissed") => void;
   onDraftGenerated?: (jobId: string) => void;
   onResumeTailored?: (jobId: string) => void;
+  onFitScore?: (jobId: string, score: number) => void; // v6 ats
 }
 
 function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
@@ -90,6 +92,7 @@ export function JobDrawer({
   onStatusChanged,
   onDraftGenerated,
   onResumeTailored,
+  onFitScore,
 }: JobDrawerProps) {
   const { userProfile } = useOffice();
   const [tab, setTab] = useState<DrawerTab>(initialTab);
@@ -516,6 +519,16 @@ export function JobDrawer({
             <div className="space-y-5">
               {/* v6 Scam shield */}
               <ScamWarningPanel risk={job.scam_risk} flags={job.scam_flags} />
+              {/* v6 ats: Job Fit + tailor -> re-score */}
+              <JobFitPanel
+                jobId={job.id}
+                tailoring={tailoring}
+                tailorError={tailorError}
+                onTailor={handleTailorResume}
+                onOpenTailored={() => setTab("tailored_resume")}
+                onFitScore={onFitScore}
+              />
+
               {/* Vidhayak Ji Match Breakdown */}
               <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FAF9F5] p-4">
                 <div className="flex items-center justify-between gap-2">

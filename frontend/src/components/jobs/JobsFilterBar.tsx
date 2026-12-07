@@ -13,8 +13,8 @@ export interface JobFilters {
   triage_bucket: string;
   opportunity_type: string;
   low_competition: boolean;
-  sort_by: "score" | "newest" | "applicants_asc";
   hide_scams?: boolean; // v6 Scam shield: hide high-risk postings
+  sort_by: "score" | "newest" | "applicants_asc" | "fit"; // v6 ats: "fit"
 }
 
 interface JobsFilterBarProps {
@@ -274,12 +274,13 @@ export function JobsFilterBar({ filters, onChange, onReset, total }: JobsFilterB
             value={filters.sort_by}
             onChange={(e) =>
               patch({
-                sort_by: e.target.value as "score" | "newest" | "applicants_asc",
+                sort_by: e.target.value as JobFilters["sort_by"],
               })
             }
             className="rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] px-2.5 py-1 text-[12px] text-[#1C1917] focus:border-[#E6A82E] focus:outline-none"
           >
             <option value="score">Sort: Best Match</option>
+            <option value="fit">Sort: Best Job Fit</option>
             <option value="newest">Sort: Newest</option>
             <option value="applicants_asc">Sort: Fewest Applicants</option>
           </select>

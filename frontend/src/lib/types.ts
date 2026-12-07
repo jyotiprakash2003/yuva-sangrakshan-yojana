@@ -185,6 +185,7 @@ export interface JobOut {
   // v6 Scam shield
   scam_risk?: ScamRisk;
   scam_flags?: string[];
+  fit_score?: number | null; // v6 ats: quick Job Fit 0-100 (null until computed)
 }
 
 // v6 India

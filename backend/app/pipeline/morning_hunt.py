@@ -529,6 +529,12 @@ async def _run_morning_hunt_impl(
                     {"count": ask_me_created, "pending_total": pending_total},
                 )
 
+        # v6 ats: quick Job Fit (deterministic, no LLM) for the newly saved + classified jobs
+        if new_jobs:
+            from app.ats.service import ensure_fit_scores
+
+            await asyncio.to_thread(ensure_fit_scores, [j["id"] for j in new_jobs])
+
         # ── Step 4: Ready ───────────────────────────────────────────────────
         if warnings and jobs_found > 0:
             final_status = "partial"

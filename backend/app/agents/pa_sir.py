@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import sqlite3
@@ -761,6 +762,13 @@ async def handle_chat_message(
         # Never guess: tailoring the wrong job would overwrite that job's saved (maybe hand-edited) resume.
         tailor_needs_job = tailored_job_row is None
 
+    # v6 ats: "what's my ATS score" / "how well do I fit the X job" get a deterministic answer (no LLM)
+    ats_reply = ""
+    if target_agent_id == "pa_sir" and not tailor_intent:
+        from app.ats.chat import build_ats_reply
+
+        ats_reply = await asyncio.to_thread(build_ats_reply, clean_msg, context_jobs, job_id) or ""
+
     jobs_context: list[dict[str, Any]] = []
     for idx, r in enumerate(context_jobs):
         item_ctx: dict[str, Any] = {
@@ -809,7 +817,9 @@ async def handle_chat_message(
     )
 
     reply_text = ""
-    if tailor_intent and tailored_job_row is not None:
+    if ats_reply:  # v6 ats
+        reply_text = ats_reply
+    elif tailor_intent and tailored_job_row is not None:
         try:
             tr = await tailor_resume_for_job(str(tailored_job_row["id"]), custom_instruction=clean_msg)
             changes_md = "\n".join(f"- {c}" for c in (tr.get("key_changes") or [])[:5])
