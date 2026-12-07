@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Yuva Sangrakshan Yojana — Know your ATS score before you apply · Windows &amp; macOS (Beta)</title>
-  <meta name="description" content="Free, open-source desktop job-hunt assistant for Indian freshers. ATS Readiness and Job Fit scores you can actually fix, resume tailoring, a daily Morning Hunt, a scam shield, and your job hunt inside Claude via MCP. Windows 10/11 and macOS (Beta).">
+  <title>Yuva Sangrakshan Yojana — Free AI job finder for Indian freshers · Windows &amp; macOS (Beta)</title>
+  <meta name="description" content="Free, open-source desktop job finder for Indian freshers. Every morning it searches job boards and company career pages, ranks each job and internship against your resume, flags scams, scores your resume (ATS Readiness and Job Fit) and tailors it for the jobs you pick.">
   <link rel="icon" type="image/png" href="./assets/avatars/ysy-logo.png">
 
   <!-- Anti-flash theme + OS initialization (app.js repeats the OS detection with ?os= override support) -->
@@ -52,7 +52,8 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#ats">ATS Score</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#ats">Job Fit &amp; ATS</a>
         <a href="#mcp">Inside Claude</a>
         <a href="#whats-new">What&apos;s New</a>
         <a href="#ai-privacy">Privacy</a>
@@ -125,10 +126,11 @@
     <!-- Mobile Navigation Drawer -->
     <div id="mobile-drawer" class="mobile-drawer">
       <nav class="mobile-drawer-links" aria-label="Mobile navigation">
-        <a href="#ats">ATS Score</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#meet-your-office">Your Office</a>
+        <a href="#ats">Job Fit &amp; ATS</a>
         <a href="#mcp">Inside Claude</a>
         <a href="#whats-new">What&apos;s New</a>
-        <a href="#meet-your-office">Your Office</a>
         <a href="#ai-privacy">AI &amp; Privacy</a>
         <a href="#install-guide">Install</a>
         <a href="#faq">FAQ</a>
@@ -143,7 +145,7 @@
   </header>
 
   <main id="top">
-    <!-- Hero: ATS score story -->
+    <!-- Hero: the job finder -->
     <section class="hero">
       <div class="container">
         <div class="hero-grid">
@@ -158,11 +160,11 @@
             </div>
 
             <h1 class="hero-title">
-              Know your ATS score <span class="hero-title-accent">before</span> you hit Apply.
+              Wake up to jobs that <span class="hero-title-accent">actually</span> fit you.
             </h1>
 
             <p class="hero-subtitle">
-              Yuva Sangrakshan Yojana is a free desktop job-hunt office for Indian freshers. It finds jobs and internships every morning, shows how well your resume fits each one out of 100, explains every point, and tailors your resume using only your real experience.
+              Yuva Sangrakshan Yojana is a free desktop job finder for Indian freshers. Every morning it searches job boards, company career pages and remote feeds, ranks every job and internship against your resume, flags scams, and tailors your resume for the ones you pick.
             </p>
 
             <!-- OS-aware download block -->
@@ -215,59 +217,46 @@
             </div>
           </div>
 
-          <!-- Visual: Job Fit score card (HTML/CSS mock, example data) -->
+          <!-- Visual: Morning Hunt results card (HTML/CSS mock, example data) -->
           <div class="hero-visual">
-            <div class="ats-card" role="img" aria-label="Example Job Fit card: score goes from 58 to 84 after tailoring the resume">
+            <div class="ats-card hunt-card" role="img" aria-label="Example Morning Hunt result: new jobs ranked by fit, with one scam flagged">
               <div class="ats-card-head">
                 <div>
-                  <div class="ats-eyebrow">Job Fit</div>
-                  <div class="ats-job">Junior Data Analyst</div>
-                  <div class="ats-company">Konark Analytics · Bhubaneswar · Fresher</div>
+                  <div class="ats-eyebrow">Morning Hunt · today, 8:00 AM</div>
+                  <div class="ats-job">34 new jobs and internships for you</div>
+                  <div class="ats-company">Bhubaneswar · All Odisha · Remote (India) · 12 skipped (needed 5+ years)</div>
                 </div>
                 <span class="badge ats-example">Example</span>
               </div>
 
-              <div class="ats-scores">
-                <div class="ats-ring ats-ring--before" style="--val: 58;">
-                  <div class="ats-ring-inner">
-                    <span class="ats-ring-num tabular">58</span>
-                    <span class="ats-ring-label">Before</span>
-                  </div>
-                </div>
-                <div class="ats-arrow" aria-hidden="true">
-                  <svg width="34" height="16" viewBox="0 0 34 16" fill="none"><path d="M1 8h29m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span class="ats-arrow-label">Tailor resume</span>
-                </div>
-                <div class="ats-ring ats-ring--after" style="--val: 84;">
-                  <div class="ats-ring-inner">
-                    <span class="ats-ring-num tabular">84</span>
-                    <span class="ats-ring-label">After</span>
-                  </div>
-                </div>
-                <span class="ats-delta tabular">+26</span>
-              </div>
+              <ul class="hunt-list">
+                <li class="hunt-row">
+                  <div><div class="hunt-role">Associate Software Engineer (Python)</div><div class="hunt-meta">Kalinga Analytics · Bhubaneswar · Hybrid · 38 applicants</div></div>
+                  <span class="fit-pill fit-pill--hi tabular" title="Job Fit">87</span>
+                </li>
+                <li class="hunt-row">
+                  <div><div class="hunt-role">Junior Data Analyst</div><div class="hunt-meta">Konark Analytics · Bhubaneswar · Onsite · 61 applicants</div></div>
+                  <span class="fit-pill fit-pill--hi tabular" title="Job Fit">84</span>
+                </li>
+                <li class="hunt-row">
+                  <div><div class="hunt-role">Full Stack Developer <span class="hunt-tag">Intern</span></div><div class="hunt-meta">Cuttack Commerce · Cuttack · Hybrid · 42 applicants</div></div>
+                  <span class="fit-pill fit-pill--hi tabular" title="Job Fit">79</span>
+                </li>
+                <li class="hunt-row">
+                  <div><div class="hunt-role">Graduate Engineer Trainee</div><div class="hunt-meta">Mahanadi Digital · Pune · Onsite · 210 applicants</div></div>
+                  <span class="fit-pill fit-pill--mid tabular" title="Job Fit">71</span>
+                </li>
+                <li class="hunt-row hunt-row--scam">
+                  <div><div class="hunt-role">Data Entry Executive</div><div class="hunt-meta">Asks for a &ldquo;refundable registration fee&rdquo; · Telegram only</div></div>
+                  <span class="scam-badge">Scam risk</span>
+                </li>
+              </ul>
 
-              <div class="ats-bars">
-                <div class="ats-bar"><span>Must-have skills</span><span class="ats-track"><i style="width: 85%;"></i></span><span class="tabular">34/40</span></div>
-                <div class="ats-bar"><span>Nice-to-have</span><span class="ats-track"><i style="width: 73%;"></i></span><span class="tabular">11/15</span></div>
-                <div class="ats-bar"><span>Experience fit</span><span class="ats-track"><i style="width: 87%;"></i></span><span class="tabular">13/15</span></div>
-                <div class="ats-bar"><span>Title alignment</span><span class="ats-track"><i style="width: 90%;"></i></span><span class="tabular">9/10</span></div>
-                <div class="ats-bar"><span>Education</span><span class="ats-track"><i style="width: 80%;"></i></span><span class="tabular">8/10</span></div>
-                <div class="ats-bar"><span>Parseability</span><span class="ats-track"><i style="width: 90%;"></i></span><span class="tabular">9/10</span></div>
+              <div class="hunt-foot">
+                <span class="kw kw--ok">Tailor my resume</span>
+                <span class="kw">Draft cover letter</span>
+                <span class="kw">Cold email &amp; LinkedIn DM</span>
               </div>
-
-              <div class="ats-kw">
-                <span class="kw kw--ok">SQL</span>
-                <span class="kw kw--ok">Python</span>
-                <span class="kw kw--ok">Excel</span>
-                <span class="kw kw--ok">Power BI</span>
-                <span class="kw kw--miss">Tableau <em>nice</em></span>
-                <span class="kw kw--miss">Statistics <em>must</em></span>
-              </div>
-
-              <p class="ats-tip">
-                <strong>Tip:</strong> If you have used Tableau in a project or course, add it to your Skills section. Never add skills you don&apos;t have.
-              </p>
             </div>
           </div>
         </div>
@@ -333,232 +322,6 @@
             <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
             <span>Your data stays on your computer</span>
           </span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ATS Readiness + Job Fit -->
-    <section id="ats" class="section section--tinted">
-      <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">New in v6 · ATS Readiness &amp; Job Fit</span>
-          <h2 class="section-title">A score you can see through, and fix.</h2>
-          <p class="section-lead">
-            There is no single official &ldquo;ATS score&rdquo;. So instead of a mystery number, every point here maps to a check you can read and act on. The same resume and the same job always give the same score.
-          </p>
-        </div>
-
-        <div class="ats-grid">
-          <article class="card ats-readiness">
-            <div class="ats-readiness-head">
-              <div class="ats-ring ats-ring--after ats-ring--sm" style="--val: 76;">
-                <div class="ats-ring-inner">
-                  <span class="ats-ring-num tabular">76</span>
-                </div>
-              </div>
-              <div>
-                <h3 class="card-title" style="margin-bottom: 4px;">ATS Readiness</h3>
-                <p class="card-text">Your resume on its own, out of 100. Can a hiring system read it, and is it complete?</p>
-              </div>
-            </div>
-            <div class="ats-bars">
-              <div class="ats-bar"><span>Parseability</span><span class="ats-track"><i style="width: 80%;"></i></span><span class="tabular">24/30</span></div>
-              <div class="ats-bar"><span>Structure</span><span class="ats-track"><i style="width: 85%;"></i></span><span class="tabular">17/20</span></div>
-              <div class="ats-bar"><span>Content quality</span><span class="ats-track"><i style="width: 67%;"></i></span><span class="tabular">20/30</span></div>
-              <div class="ats-bar"><span>Completeness</span><span class="ats-track"><i style="width: 75%;"></i></span><span class="tabular">15/20</span></div>
-            </div>
-            <ul class="check-list">
-              <li class="is-pass">Standard section headings found (Education, Projects, Skills)</li>
-              <li class="is-fail">Two-column layout: some text may be read out of order</li>
-              <li class="is-fail">3 of 9 bullets don&apos;t start with an action verb</li>
-              <li class="is-fail">LinkedIn URL is missing from the resume body</li>
-            </ul>
-          </article>
-
-          <article class="card ats-view">
-            <div class="ats-view-head">
-              <h3 class="card-title" style="margin: 0;">ATS View</h3>
-              <span class="tag">plain text</span>
-            </div>
-            <p class="card-text">This is what an applicant tracking system reads from your file. If something is missing here, a recruiter&apos;s search won&apos;t find it.</p>
-            <pre class="ats-view-text" aria-label="Example of extracted resume text">DEMO USER
-Bhubaneswar, Odisha · demo.user@example.com
-
-EDUCATION
-B.Tech, Computer Science · 2026 · CGPA 8.1
-
-PROJECTS
-Built a bus-route finder for Bhubaneswar
-in React and Flask; 1,200 monthly users.
-
-SKILLS
-Python, SQL, Excel, Power BI, Git</pre>
-          </article>
-
-          <article class="card ats-points">
-            <h3 class="card-title">How Job Fit is scored</h3>
-            <ul class="helper-list">
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Must-have and nice-to-have skills</strong> from the job post, with synonyms handled (React, React.js and ReactJS count as one).</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Experience fit</strong>: a fresher isn&apos;t pushed towards &ldquo;3+ years&rdquo; roles.</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Works without AI.</strong> The quick score needs no model quota. <em>Deep check</em> uses AI only to read the job&apos;s requirements; the number itself is calculated, not guessed.</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>No fake skills.</strong> Tips say &ldquo;if you have this experience, add it&rdquo;, and keyword stuffing lowers your score.</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Tailor, then re-score.</strong> Tailor your resume for a job and see the before and after.</span></li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- MCP: Your job hunt, inside Claude -->
-    <section id="mcp" class="section">
-      <div class="container">
-        <div class="mcp-grid">
-          <div class="mcp-copy">
-            <span class="eyebrow">New in v6 · MCP server</span>
-            <h2 class="section-title">Your job hunt, inside Claude.</h2>
-            <p class="section-lead">
-              YSY now works as an MCP server. Ask Claude Code, Claude Desktop, Antigravity or Cursor about your jobs, your applications and your ATS score, in plain language.
-            </p>
-            <ul class="helper-list" style="margin-top: 20px;">
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>One-click connect</strong> for Claude Code and Antigravity in <strong>Settings &#8594; Use YSY inside Claude (MCP)</strong>, plus a copyable config for Claude Desktop and Cursor.</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Read-only by default.</strong> Actions like tailoring a resume, updating an application or starting a hunt stay off until you switch on <strong>Allow changes</strong>.</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Local connection.</strong> Claude talks to the YSY app on your computer; there&apos;s no YSY server in between.</span></li>
-            </ul>
-          </div>
-
-          <div class="terminal" role="img" aria-label="Example terminal session using YSY from Claude Code">
-            <div class="terminal-bar">
-              <span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span>
-              <span class="terminal-title">PowerShell</span>
-            </div>
-            <pre class="terminal-body"><span class="t-dim"># Or just click "Connect" in YSY Settings</span>
-<span class="t-prompt">&gt;</span> claude mcp add --scope user ysy -- "$env:LOCALAPPDATA\Programs\YuvaSangrakshanYojana\YuvaSangrakshanYojana.exe" --mcp
-<span class="t-ok">Added stdio MCP server ysy</span>
-
-<span class="t-prompt">&gt;</span> claude
-<span class="t-user">You:</span> Which of today's jobs fit me best? Skip anything risky.
-
-<span class="t-tool">&#9679; ysy.search_jobs</span><span class="t-dim">(min_fit: 75, limit: 5)</span>
-<span class="t-tool">&#9679; ysy.get_job_fit</span><span class="t-dim">(job_id: 412)</span>
-
-<span class="t-claude">Claude:</span> Three strong matches today. The Konark
-Analytics data role fits best (84/100); you're only
-missing Tableau, which is a nice-to-have. I left out one
-listing that the scam shield flagged for asking a fee.</pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- What's new in v6 -->
-    <section id="whats-new" class="section section--tinted">
-      <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">What&apos;s new in v6</span>
-          <h2 class="section-title">Built for how freshers in India actually find jobs.</h2>
-          <p class="section-lead">
-            Job links arrive on WhatsApp, fake &ldquo;registration fee&rdquo; offers are everywhere, and half of the listings want five years of experience. v6 handles all three.
-          </p>
-        </div>
-
-        <div class="feature-grid">
-          <!-- Scam shield -->
-          <article class="card feature-card">
-            <div class="feature-visual">
-              <div class="scam-panel">
-                <div class="scam-head"><span class="scam-badge">High risk</span><span>Data Entry Executive · Work from home</span></div>
-                <ul>
-                  <li>Asks for a &ldquo;refundable&rdquo; registration fee of &#8377;1,999</li>
-                  <li>Contact only on Telegram</li>
-                  <li>&ldquo;No interview, direct joining&rdquo;</li>
-                </ul>
-                <div class="scam-foot">Never pay to get a job.</div>
-              </div>
-            </div>
-            <h3 class="card-title">Scam shield</h3>
-            <p class="card-text">Every job is checked for common fraud signs: fees or deposits, Telegram or WhatsApp-only contact, free-mail recruiters claiming to be big companies, and &ldquo;earn &#8377;50,000 a week from home&rdquo; promises. Risky jobs get a clear warning with the reasons, and you can hide them.</p>
-          </article>
-
-          <!-- Paste any job -->
-          <article class="card feature-card">
-            <div class="feature-visual">
-              <div class="paste-mock">
-                <div class="paste-tabs"><span class="is-active">Link</span><span>Text</span></div>
-                <div class="paste-input mono">Hiring freshers! Junior Developer, Bhubaneswar. Skills: Java, SQL&hellip;</div>
-                <div class="paste-foot"><span class="tag">From a WhatsApp forward</span><span class="btn btn--primary btn--sm" aria-hidden="true">Add job</span></div>
-              </div>
-            </div>
-            <h3 class="card-title">Paste any job</h3>
-            <p class="card-text">Found a job on a careers page, in a WhatsApp group or in an email? Paste the link or the text. It lands in your Jobs Ledger with a Job Fit score, ready to tailor your resume for.</p>
-          </article>
-
-          <!-- Morning digest -->
-          <article class="card feature-card">
-            <div class="feature-visual">
-              <div class="notif-mock">
-                <img class="pixel-art" src="./assets/avatars/ysy-logo.png" alt="" width="28" height="28">
-                <div>
-                  <div class="notif-title">7 new matches today</div>
-                  <div class="notif-body">Junior Data Analyst &middot; 84 &nbsp;|&nbsp; Python Intern &middot; 79 &nbsp;|&nbsp; Support Engineer &middot; 74 &hellip;</div>
-                </div>
-              </div>
-            </div>
-            <h3 class="card-title">Morning digest</h3>
-            <p class="card-text">When the daily hunt finds new jobs, a desktop notification shows the top five by fit. It works whether the app window is open or the hunt ran in the background. You can turn it off in Settings.</p>
-          </article>
-
-          <!-- India relevance pack -->
-          <article class="card feature-card">
-            <div class="feature-visual">
-              <div class="india-mock">
-                <div class="india-chips">
-                  <span class="kw kw--ok">Bhubaneswar</span>
-                  <span class="kw kw--ok">All Odisha</span>
-                  <span class="kw">Remote (India)</span>
-                  <span class="kw">Bengaluru + Hyderabad + Pune</span>
-                </div>
-                <div class="india-log mono">Skipped 34 jobs needing 5+ years</div>
-              </div>
-            </div>
-            <h3 class="card-title">India relevance pack</h3>
-            <p class="card-text">Location presets for Bhubaneswar, all of Odisha, Remote (India) and the big tech hubs. Jobs that clearly need far more experience than you have are skipped before AI scoring, which saves your quota, and borderline ones are kept and marked instead. New installs also get Indian employers in the company watchlist.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- macOS Beta -->
-    <section id="mac-beta" class="section">
-      <div class="container">
-        <div class="mac-grid">
-          <div>
-            <span class="eyebrow">New in v6 · macOS Beta</span>
-            <h2 class="section-title">Now on Mac, in beta.</h2>
-            <p class="section-lead">
-              Builds for Apple silicon (M1 and newer) and Intel Macs, with the same daily hunt, background mode, start at login and notifications as on Windows. It&apos;s an unsigned beta, so macOS asks you to allow it once.
-            </p>
-            <div class="hero-cta-row" style="margin-top: 22px;">
-              <a class="btn btn--primary" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg" data-download-mac-arm>
-                Apple silicon DMG<span data-hide-if-empty>&nbsp;<span class="mono tabular btn-meta" data-ysy="macArmSize"></span></span>
-              </a>
-              <a class="btn btn--secondary" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-x64-v6.0.dmg" data-download-mac-x64>
-                Intel DMG<span data-hide-if-empty>&nbsp;<span class="mono tabular btn-meta" data-ysy="macX64Size"></span></span>
-              </a>
-            </div>
-            <p class="dl-note">
-              Not sure which? Apple menu &#8594; <strong>About This Mac</strong>: &ldquo;Apple M&hellip;&rdquo; means Apple silicon, &ldquo;Intel&rdquo; means Intel.
-              Found a bug? <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/blob/main/docs/MAC_BETA_TESTING.md" target="_blank" rel="noopener noreferrer">Read the beta testing guide</a>.
-            </p>
-          </div>
-
-          <ol class="mac-steps">
-            <li><strong>Open the DMG</strong> and drag <em>Yuva Sangrakshan Yojana</em> into <em>Applications</em>.</li>
-            <li><strong>Open the app once.</strong> macOS says it can&apos;t verify the developer. Click <strong>Done</strong> (not Move to Trash).</li>
-            <li>Open <strong>System Settings &#8594; Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong> next to the YSY message. Confirm with your password.</li>
-            <li>The app opens. You only do this once per version.
-              <span class="mac-alt">Prefer Terminal? <code>xattr -dr com.apple.quarantine "/Applications/Yuva Sangrakshan Yojana.app"</code></span>
-            </li>
-          </ol>
         </div>
       </div>
     </section>
@@ -824,6 +587,287 @@ listing that the scam shield flagged for asking a fee.</pre>
               <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Answers &ldquo;what&apos;s my ATS score?&rdquo; right in chat</span></li>
             </ul>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ATS Readiness + Job Fit -->
+    <section id="ats" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">New in v6 · Job Fit &amp; ATS Readiness</span>
+          <h2 class="section-title">Know which jobs fit, and fix your resume for them.</h2>
+          <p class="section-lead">
+            There is no single official &ldquo;ATS score&rdquo;. So instead of a mystery number, every point here maps to a check you can read and act on. The same resume and the same job always give the same score.
+          </p>
+        </div>
+
+        <div class="ats-feature">
+          <div class="ats-card ats-card--feature" role="img" aria-label="Example Job Fit card: score goes from 58 to 84 after tailoring the resume">
+            <div class="ats-card-head">
+              <div>
+                <div class="ats-eyebrow">Job Fit</div>
+                <div class="ats-job">Junior Data Analyst</div>
+                <div class="ats-company">Konark Analytics · Bhubaneswar · Fresher</div>
+              </div>
+              <span class="badge ats-example">Example</span>
+            </div>
+
+            <div class="ats-scores">
+              <div class="ats-ring ats-ring--before" style="--val: 58;">
+                <div class="ats-ring-inner">
+                  <span class="ats-ring-num tabular">58</span>
+                  <span class="ats-ring-label">Before</span>
+                </div>
+              </div>
+              <div class="ats-arrow" aria-hidden="true">
+                <svg width="34" height="16" viewBox="0 0 34 16" fill="none"><path d="M1 8h29m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="ats-arrow-label">Tailor resume</span>
+              </div>
+              <div class="ats-ring ats-ring--after" style="--val: 84;">
+                <div class="ats-ring-inner">
+                  <span class="ats-ring-num tabular">84</span>
+                  <span class="ats-ring-label">After</span>
+                </div>
+              </div>
+              <span class="ats-delta tabular">+26</span>
+            </div>
+
+            <div class="ats-bars">
+              <div class="ats-bar"><span>Must-have skills</span><span class="ats-track"><i style="width: 85%;"></i></span><span class="tabular">34/40</span></div>
+              <div class="ats-bar"><span>Nice-to-have</span><span class="ats-track"><i style="width: 73%;"></i></span><span class="tabular">11/15</span></div>
+              <div class="ats-bar"><span>Experience fit</span><span class="ats-track"><i style="width: 87%;"></i></span><span class="tabular">13/15</span></div>
+              <div class="ats-bar"><span>Title alignment</span><span class="ats-track"><i style="width: 90%;"></i></span><span class="tabular">9/10</span></div>
+              <div class="ats-bar"><span>Education</span><span class="ats-track"><i style="width: 80%;"></i></span><span class="tabular">8/10</span></div>
+              <div class="ats-bar"><span>Parseability</span><span class="ats-track"><i style="width: 90%;"></i></span><span class="tabular">9/10</span></div>
+            </div>
+
+            <div class="ats-kw">
+              <span class="kw kw--ok">SQL</span>
+              <span class="kw kw--ok">Python</span>
+              <span class="kw kw--ok">Excel</span>
+              <span class="kw kw--ok">Power BI</span>
+              <span class="kw kw--miss">Tableau <em>nice</em></span>
+              <span class="kw kw--miss">Statistics <em>must</em></span>
+            </div>
+
+            <p class="ats-tip">
+              <strong>Tip:</strong> If you have used Tableau in a project or course, add it to your Skills section. Never add skills you don&apos;t have.
+            </p>
+          </div>
+        </div>
+
+        <div class="ats-grid">
+          <article class="card ats-readiness">
+            <div class="ats-readiness-head">
+              <div class="ats-ring ats-ring--after ats-ring--sm" style="--val: 76;">
+                <div class="ats-ring-inner">
+                  <span class="ats-ring-num tabular">76</span>
+                </div>
+              </div>
+              <div>
+                <h3 class="card-title" style="margin-bottom: 4px;">ATS Readiness</h3>
+                <p class="card-text">Your resume on its own, out of 100. Can a hiring system read it, and is it complete?</p>
+              </div>
+            </div>
+            <div class="ats-bars">
+              <div class="ats-bar"><span>Parseability</span><span class="ats-track"><i style="width: 80%;"></i></span><span class="tabular">24/30</span></div>
+              <div class="ats-bar"><span>Structure</span><span class="ats-track"><i style="width: 85%;"></i></span><span class="tabular">17/20</span></div>
+              <div class="ats-bar"><span>Content quality</span><span class="ats-track"><i style="width: 67%;"></i></span><span class="tabular">20/30</span></div>
+              <div class="ats-bar"><span>Completeness</span><span class="ats-track"><i style="width: 75%;"></i></span><span class="tabular">15/20</span></div>
+            </div>
+            <ul class="check-list">
+              <li class="is-pass">Standard section headings found (Education, Projects, Skills)</li>
+              <li class="is-fail">Two-column layout: some text may be read out of order</li>
+              <li class="is-fail">3 of 9 bullets don&apos;t start with an action verb</li>
+              <li class="is-fail">LinkedIn URL is missing from the resume body</li>
+            </ul>
+          </article>
+
+          <article class="card ats-view">
+            <div class="ats-view-head">
+              <h3 class="card-title" style="margin: 0;">ATS View</h3>
+              <span class="tag">plain text</span>
+            </div>
+            <p class="card-text">This is what an applicant tracking system reads from your file. If something is missing here, a recruiter&apos;s search won&apos;t find it.</p>
+            <pre class="ats-view-text" aria-label="Example of extracted resume text">DEMO USER
+Bhubaneswar, Odisha · demo.user@example.com
+
+EDUCATION
+B.Tech, Computer Science · 2026 · CGPA 8.1
+
+PROJECTS
+Built a bus-route finder for Bhubaneswar
+in React and Flask; 1,200 monthly users.
+
+SKILLS
+Python, SQL, Excel, Power BI, Git</pre>
+          </article>
+
+          <article class="card ats-points">
+            <h3 class="card-title">How Job Fit is scored</h3>
+            <ul class="helper-list">
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Must-have and nice-to-have skills</strong> from the job post, with synonyms handled (React, React.js and ReactJS count as one).</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Experience fit</strong>: a fresher isn&apos;t pushed towards &ldquo;3+ years&rdquo; roles.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Works without AI.</strong> The quick score needs no model quota. <em>Deep check</em> uses AI only to read the job&apos;s requirements; the number itself is calculated, not guessed.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>No fake skills.</strong> Tips say &ldquo;if you have this experience, add it&rdquo;, and keyword stuffing lowers your score.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Tailor, then re-score.</strong> Tailor your resume for a job and see the before and after.</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- MCP: Your job hunt, inside Claude -->
+    <section id="mcp" class="section">
+      <div class="container">
+        <div class="mcp-grid">
+          <div class="mcp-copy">
+            <span class="eyebrow">New in v6 · MCP server</span>
+            <h2 class="section-title">Your job hunt, inside Claude.</h2>
+            <p class="section-lead">
+              YSY now works as an MCP server. Ask Claude Code, Claude Desktop, Antigravity or Cursor about your jobs, your applications and your ATS score, in plain language.
+            </p>
+            <ul class="helper-list" style="margin-top: 20px;">
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>One-click connect</strong> for Claude Code and Antigravity in <strong>Settings &#8594; Use YSY inside Claude (MCP)</strong>, plus a copyable config for Claude Desktop and Cursor.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Read-only by default.</strong> Actions like tailoring a resume, updating an application or starting a hunt stay off until you switch on <strong>Allow changes</strong>.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Local connection.</strong> Claude talks to the YSY app on your computer; there&apos;s no YSY server in between.</span></li>
+            </ul>
+          </div>
+
+          <div class="terminal" role="img" aria-label="Example terminal session using YSY from Claude Code">
+            <div class="terminal-bar">
+              <span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span>
+              <span class="terminal-title">PowerShell</span>
+            </div>
+            <pre class="terminal-body"><span class="t-dim"># Or just click "Connect" in YSY Settings</span>
+<span class="t-prompt">&gt;</span> claude mcp add --scope user ysy -- "$env:LOCALAPPDATA\Programs\YuvaSangrakshanYojana\YuvaSangrakshanYojana.exe" --mcp
+<span class="t-ok">Added stdio MCP server ysy</span>
+
+<span class="t-prompt">&gt;</span> claude
+<span class="t-user">You:</span> Which of today's jobs fit me best? Skip anything risky.
+
+<span class="t-tool">&#9679; ysy.search_jobs</span><span class="t-dim">(min_fit: 75, limit: 5)</span>
+<span class="t-tool">&#9679; ysy.get_job_fit</span><span class="t-dim">(job_id: 412)</span>
+
+<span class="t-claude">Claude:</span> Three strong matches today. The Konark
+Analytics data role fits best (84/100); you're only
+missing Tableau, which is a nice-to-have. I left out one
+listing that the scam shield flagged for asking a fee.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What's new in v6 -->
+    <section id="whats-new" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">What&apos;s new in v6</span>
+          <h2 class="section-title">Built for how freshers in India actually find jobs.</h2>
+          <p class="section-lead">
+            Job links arrive on WhatsApp, fake &ldquo;registration fee&rdquo; offers are everywhere, and half of the listings want five years of experience. v6 handles all three.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <!-- Scam shield -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="scam-panel">
+                <div class="scam-head"><span class="scam-badge">High risk</span><span>Data Entry Executive · Work from home</span></div>
+                <ul>
+                  <li>Asks for a &ldquo;refundable&rdquo; registration fee of &#8377;1,999</li>
+                  <li>Contact only on Telegram</li>
+                  <li>&ldquo;No interview, direct joining&rdquo;</li>
+                </ul>
+                <div class="scam-foot">Never pay to get a job.</div>
+              </div>
+            </div>
+            <h3 class="card-title">Scam shield</h3>
+            <p class="card-text">Every job is checked for common fraud signs: fees or deposits, Telegram or WhatsApp-only contact, free-mail recruiters claiming to be big companies, and &ldquo;earn &#8377;50,000 a week from home&rdquo; promises. Risky jobs get a clear warning with the reasons, and you can hide them.</p>
+          </article>
+
+          <!-- Paste any job -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="paste-mock">
+                <div class="paste-tabs"><span class="is-active">Link</span><span>Text</span></div>
+                <div class="paste-input mono">Hiring freshers! Junior Developer, Bhubaneswar. Skills: Java, SQL&hellip;</div>
+                <div class="paste-foot"><span class="tag">From a WhatsApp forward</span><span class="btn btn--primary btn--sm" aria-hidden="true">Add job</span></div>
+              </div>
+            </div>
+            <h3 class="card-title">Paste any job</h3>
+            <p class="card-text">Found a job on a careers page, in a WhatsApp group or in an email? Paste the link or the text. It lands in your Jobs Ledger with a Job Fit score, ready to tailor your resume for.</p>
+          </article>
+
+          <!-- Morning digest -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="notif-mock">
+                <img class="pixel-art" src="./assets/avatars/ysy-logo.png" alt="" width="28" height="28">
+                <div>
+                  <div class="notif-title">7 new matches today</div>
+                  <div class="notif-body">Junior Data Analyst &middot; 84 &nbsp;|&nbsp; Python Intern &middot; 79 &nbsp;|&nbsp; Support Engineer &middot; 74 &hellip;</div>
+                </div>
+              </div>
+            </div>
+            <h3 class="card-title">Morning digest</h3>
+            <p class="card-text">When the daily hunt finds new jobs, a desktop notification shows the top five by fit. It works whether the app window is open or the hunt ran in the background. You can turn it off in Settings.</p>
+          </article>
+
+          <!-- India relevance pack -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="india-mock">
+                <div class="india-chips">
+                  <span class="kw kw--ok">Bhubaneswar</span>
+                  <span class="kw kw--ok">All Odisha</span>
+                  <span class="kw">Remote (India)</span>
+                  <span class="kw">Bengaluru + Hyderabad + Pune</span>
+                </div>
+                <div class="india-log mono">Skipped 34 jobs needing 5+ years</div>
+              </div>
+            </div>
+            <h3 class="card-title">India relevance pack</h3>
+            <p class="card-text">Location presets for Bhubaneswar, all of Odisha, Remote (India) and the big tech hubs. Jobs that clearly need far more experience than you have are skipped before AI scoring, which saves your quota, and borderline ones are kept and marked instead. New installs also get Indian employers in the company watchlist.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- macOS Beta -->
+    <section id="mac-beta" class="section">
+      <div class="container">
+        <div class="mac-grid">
+          <div>
+            <span class="eyebrow">New in v6 · macOS Beta</span>
+            <h2 class="section-title">Now on Mac, in beta.</h2>
+            <p class="section-lead">
+              Builds for Apple silicon (M1 and newer) and Intel Macs, with the same daily hunt, background mode, start at login and notifications as on Windows. It&apos;s an unsigned beta, so macOS asks you to allow it once.
+            </p>
+            <div class="hero-cta-row" style="margin-top: 22px;">
+              <a class="btn btn--primary" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg" data-download-mac-arm>
+                Apple silicon DMG<span data-hide-if-empty>&nbsp;<span class="mono tabular btn-meta" data-ysy="macArmSize"></span></span>
+              </a>
+              <a class="btn btn--secondary" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-x64-v6.0.dmg" data-download-mac-x64>
+                Intel DMG<span data-hide-if-empty>&nbsp;<span class="mono tabular btn-meta" data-ysy="macX64Size"></span></span>
+              </a>
+            </div>
+            <p class="dl-note">
+              Not sure which? Apple menu &#8594; <strong>About This Mac</strong>: &ldquo;Apple M&hellip;&rdquo; means Apple silicon, &ldquo;Intel&rdquo; means Intel.
+              Found a bug? <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/blob/main/docs/MAC_BETA_TESTING.md" target="_blank" rel="noopener noreferrer">Read the beta testing guide</a>.
+            </p>
+          </div>
+
+          <ol class="mac-steps">
+            <li><strong>Open the DMG</strong> and drag <em>Yuva Sangrakshan Yojana</em> into <em>Applications</em>.</li>
+            <li><strong>Open the app once.</strong> macOS says it can&apos;t verify the developer. Click <strong>Done</strong> (not Move to Trash).</li>
+            <li>Open <strong>System Settings &#8594; Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong> next to the YSY message. Confirm with your password.</li>
+            <li>The app opens. You only do this once per version.
+              <span class="mac-alt">Prefer Terminal? <code>xattr -dr com.apple.quarantine "/Applications/Yuva Sangrakshan Yojana.app"</code></span>
+            </li>
+          </ol>
         </div>
       </div>
     </section>
@@ -1211,10 +1255,10 @@ listing that the scam shield flagged for asking a fee.</pre>
           <div class="cta-band-copy">
             <h2>Ready to hand off the morning job search?</h2>
             <p class="only-win">
-              Free for <span data-ysy="osRequirement">Windows 10 / 11 (64-bit)</span>. Check your ATS score in the first two minutes.
+              Free for <span data-ysy="osRequirement">Windows 10 / 11 (64-bit)</span>. Your first job hunt runs in about two minutes.
             </p>
             <p class="only-mac">
-              Free for <span data-ysy="macOsRequirement">macOS 11 Big Sur or later</span> (Beta). Check your ATS score in the first two minutes.
+              Free for <span data-ysy="macOsRequirement">macOS 11 Big Sur or later</span> (Beta). Your first job hunt runs in about two minutes.
             </p>
           </div>
           <div class="cta-band-actions">
@@ -1313,13 +1357,13 @@ listing that the scam shield flagged for asking a fee.</pre>
           <section class="cn-group">
             <h4 class="cn-group-title"><span class="cn-dot cn-dot--new"></span>New</h4>
             <ul class="cn-points">
-              <li><strong>ATS Readiness score.</strong> Your resume out of 100, split into Parseability, Structure, Content and Completeness. Every point is a check you can fix, and <em>ATS View</em> shows the plain text a hiring system reads from your file.</li>
               <li><strong>Job Fit for every job.</strong> A score out of 100 in the Jobs Ledger, with matched and missing keywords. Tailor your resume for a job and see the score before and after.</li>
-              <li><strong>Your job hunt, inside Claude.</strong> Connect YSY to Claude Code, Claude Desktop, Antigravity or Cursor as an MCP server from Settings. Read-only unless you turn on actions.</li>
-              <li><strong>Paste any job.</strong> Add a job from a link or pasted text, such as a WhatsApp forward, and get its fit score straight away.</li>
-              <li><strong>Scam shield.</strong> Warns about jobs that ask for fees, only use Telegram or WhatsApp, or promise easy money, and shows why. You can hide high-risk jobs.</li>
-              <li><strong>Morning digest.</strong> A desktop notification with the top new matches after each daily hunt.</li>
               <li><strong>India relevance pack.</strong> Location presets (Bhubaneswar, All Odisha, Remote India, tech hubs), skipping jobs that need far more experience before AI scoring to save quota, and Indian employers in the default watchlist for new installs.</li>
+              <li><strong>Scam shield.</strong> Warns about jobs that ask for fees, only use Telegram or WhatsApp, or promise easy money, and shows why. You can hide high-risk jobs.</li>
+              <li><strong>Paste any job.</strong> Add a job from a link or pasted text, such as a WhatsApp forward, and get its fit score straight away.</li>
+              <li><strong>Morning digest.</strong> A desktop notification with the top new matches after each daily hunt.</li>
+              <li><strong>ATS Readiness score.</strong> Your resume out of 100, split into Parseability, Structure, Content and Completeness. Every point is a check you can fix, and <em>ATS View</em> shows the plain text a hiring system reads from your file.</li>
+              <li><strong>Your job hunt, inside Claude.</strong> Connect YSY to Claude Code, Claude Desktop, Antigravity or Cursor as an MCP server from Settings. Read-only unless you turn on actions.</li>
               <li><strong>macOS Beta.</strong> Apple silicon and Intel builds. Unsigned, so allow it once in System Settings &rarr; Privacy &amp; Security.</li>
             </ul>
           </section>

@@ -2640,3 +2640,83 @@ html.dark .scam-foot {
 .cn-points code {
   overflow-wrap: anywhere;
 }
+
+
+/* ---------- Hero: Morning Hunt results card ---------- */
+.hunt-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.hunt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.hunt-role {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.hunt-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.hunt-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  margin-left: 4px;
+  border-radius: 4px;
+  vertical-align: 1px;
+  background: var(--badge-amber-bg);
+  color: var(--badge-amber-text);
+  border: 1px solid var(--badge-amber-border);
+}
+
+.fit-pill {
+  flex: none;
+  min-width: 38px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--badge-success-border);
+  background: var(--badge-success-bg);
+  color: var(--badge-success-text);
+}
+
+.fit-pill--mid {
+  border-color: var(--badge-amber-border);
+  background: var(--badge-amber-bg);
+  color: var(--badge-amber-text);
+}
+
+.hunt-row--scam .hunt-role {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-muted);
+  color: var(--text-secondary);
+}
+
+.hunt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+/* ---------- ATS section: Job Fit before/after card ---------- */
+.ats-feature {
+  max-width: 560px;
+  margin: 0 auto 28px;
+}

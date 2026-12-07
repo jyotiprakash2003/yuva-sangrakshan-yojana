@@ -4,8 +4,8 @@
 
 # Yuva Sangrakshan Yojana
 
-**Know your ATS score before you hit Apply.**<br>
-A free, open-source desktop job-hunt office for Indian freshers: it finds jobs and internships every morning, scores how well your resume fits each one, and tailors your resume using only your real experience.
+**Wake up to jobs that actually fit you.**<br>
+A free, open-source desktop job finder for Indian freshers: every morning it searches job boards and company career pages, ranks each job and internship against your resume, flags scams, and tailors your resume for the ones you pick.
 
 [![Latest release](https://img.shields.io/github/v/release/jyotiprakash2003/yuva-sangrakshan-yojana?label=release&color=E6A82E)](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/jyotiprakash2003/yuva-sangrakshan-yojana/total?color=1E7A44)](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases)
@@ -25,7 +25,16 @@ A free, open-source desktop job-hunt office for Indian freshers: it finds jobs a
 
 ## Why
 
-Applying as a fresher in India means refreshing ten job boards, guessing why your resume never gets a reply, and dodging "pay ₹1,999 to confirm your joining" scams. YSY does the searching for you every morning, tells you **exactly** what a hiring system sees in your resume and what to fix, and never invents experience you don't have.
+Applying as a fresher in India means refreshing ten job boards every day, guessing why your resume never gets a reply, and dodging "pay ₹1,999 to confirm your joining" scams. YSY does the job hunting for you: it finds the openings, shows which ones fit, and helps you apply with a resume tailored to each job, without ever inventing experience you don't have.
+
+## What it does
+
+- **Finds jobs every morning.** A scheduled Morning Hunt searches LinkedIn, Indeed, Naukri and more, company career pages (Greenhouse, Lever, Ashby) and remote feeds, then removes duplicates and stale reposts.
+- **Ranks them for you.** Every job and internship gets a match score and a **Job Fit** score out of 100 against your resume; jobs needing far more experience are skipped before they cost any AI quota.
+- **Keeps you safe.** **Scam shield** flags fee-demanding, Telegram-only and too-good-to-be-true postings.
+- **Helps you apply.** Tailored resumes (DOCX/PDF), cover letters, cold emails and LinkedIn DMs, drafted by three AI helpers: Collector Sahab, Vidhayak Ji and PA Sir.
+- **Checks your resume.** **ATS Readiness** shows what a hiring system reads from your resume and what to fix.
+- **Runs quietly.** Pick your hunt time, keep it running in the background, and get a morning digest of the best new matches.
 
 ## What's new in v6
 
