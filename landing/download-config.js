@@ -22,8 +22,8 @@ window.YSY_DOWNLOAD = {
   portableZipFilename: "YuvaSangrakshanYojana-Windows-v6.0.1.zip",
   portableZipUrl: "./downloads/YuvaSangrakshanYojana-Windows-v6.0.1.zip",
   installerSizeLabel: "58.82 MB",
-  portableZipSizeLabel: "73.70 MB",
-  sha256: "0311C03E94496BD984AF431FC23598018763959EE548B219410F72217B063999",
+  portableZipSizeLabel: "73.71 MB",
+  sha256: "C1413391F84948397B90B4128F3228A7BC6A02B8D98E5B9AD3DAB05C6408BB38",
   osRequirement: "Windows 10 / 11 (64-bit)",
 
   // macOS Beta (unsigned DMGs built by CI, hosted on GitHub Releases)
