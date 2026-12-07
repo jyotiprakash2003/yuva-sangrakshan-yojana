@@ -134,6 +134,12 @@ html.dark .focus-within\:bg-\[\#FFFFFF\]:focus-within {
 html.dark .hover\:bg-\[\#DFF0E5\]:hover {
   background-color: #1B3627 !important;
 }
+html.dark .hover\:bg-\[\#FAF0D1\]:hover {
+  background-color: #3D3118 !important;
+}
+html.dark .hover\:bg-\[\#DCEAF9\]:hover {
+  background-color: #1E324B !important;
+}
 
 /* Borders & Dividers */
 html.dark .border-\[\#E3DFD6\],
@@ -148,14 +154,20 @@ html.dark .border-\[\#FFFFFF\] {
   border-color: #211F1C !important;
 }
 html.dark .border-\[\#C9E8D4\],
-html.dark .border-\[\#CBE5D4\] {
+html.dark .border-\[\#CBE5D4\],
+html.dark .border-\[\#C5E8D1\] {
   border-color: #244A34 !important;
 }
-html.dark .border-\[\#F6C8C5\] {
+html.dark .border-\[\#F6C8C5\],
+html.dark .border-\[\#F3C6C6\] {
   border-color: #5C2623 !important;
 }
-html.dark .border-\[\#C8DDF5\] {
+html.dark .border-\[\#C8DDF5\],
+html.dark .border-\[\#C6DAF2\] {
   border-color: #243C5A !important;
+}
+html.dark .border-\[\#EED9A4\] {
+  border-color: #5C471A !important;
 }
 html.dark .bg-\[\#E3DFD6\] {
   background-color: #34302A !important;

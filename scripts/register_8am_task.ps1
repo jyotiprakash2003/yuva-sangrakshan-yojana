@@ -15,7 +15,9 @@ $ParsedTime = [DateTime]::ParseExact(
 )
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$PythonExe = Join-Path $RepoRoot "backend\.venv\Scripts\python.exe"
+$PythonW = Join-Path $RepoRoot "backend\.venv\Scripts\pythonw.exe"
+$PythonConsole = Join-Path $RepoRoot "backend\.venv\Scripts\python.exe"
+$PythonExe = if (Test-Path -LiteralPath $PythonW) { $PythonW } else { $PythonConsole }
 $RunnerScript = Join-Path $RepoRoot "scripts\run_morning_hunt.py"
 $TaskName = "YuvaSangrakshanYojana_8AM_Hunt"
 

@@ -7,11 +7,12 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { BottomCommandBar } from "./BottomCommandBar";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
+import { VirtualWalkthrough } from "@/components/onboarding/VirtualWalkthrough";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { authUser, authLoading } = useOffice();
+  const { authUser, authLoading, startWalkthrough } = useOffice();
 
   const isWelcome = pathname.startsWith("/welcome");
   const isOnboarding = pathname.startsWith("/onboarding");
@@ -30,6 +31,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace("/onboarding");
     }
   }, [authLoading, authUser, isWelcome, isOnboarding, router]);
+
+  useEffect(() => {
+    if (authLoading || !authUser?.onboarding_completed || isOnboarding || isWelcome) return;
+    try {
+      if (window.localStorage.getItem("ysy_walkthrough_pending") === "1") {
+        window.localStorage.removeItem("ysy_walkthrough_pending");
+        startWalkthrough();
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [authLoading, authUser, isOnboarding, isWelcome, startWalkthrough]);
 
   if (isWelcome) {
     return (
@@ -88,6 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <BottomCommandBar />
       </div>
+      <VirtualWalkthrough />
     </div>
   );
 }

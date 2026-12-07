@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { parseUtcDate } from "@/lib/format";
+import { formatScheduleTime, parseUtcDate } from "@/lib/format";
 import { useOffice } from "@/lib/office-context";
-import type { AutomationTaskStatus, HuntRun } from "@/lib/types";
+import type { AutomationTaskStatus, BackgroundAutomationStatus, HuntRun } from "@/lib/types";
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -32,6 +32,8 @@ export default function AutomationsPage() {
 
   const [taskStatus, setTaskStatus] = useState<AutomationTaskStatus | null>(null);
   const [taskStatusError, setTaskStatusError] = useState<string | null>(null);
+  const [bgStatus, setBgStatus] = useState<BackgroundAutomationStatus | null>(null);
+  const [bgSaving, setBgSaving] = useState(false);
   const [scheduleTime, setScheduleTime] = useState("08:00");
   const [registering, setRegistering] = useState(false);
   const [taskMsg, setTaskMsg] = useState<string | null>(null);
@@ -44,10 +46,11 @@ export default function AutomationsPage() {
   const loadAll = useCallback(async () => {
     setError(null);
     setTaskStatusError(null);
-    const [statusRes, runsRes, settingsRes] = await Promise.allSettled([
+    const [statusRes, runsRes, settingsRes, bgRes] = await Promise.allSettled([
       api.getTaskStatus(),
       api.getHuntRuns(),
       api.getSettings(),
+      api.getBackgroundStatus(),
     ]);
 
     if (statusRes.status === "fulfilled") {
@@ -75,6 +78,10 @@ export default function AutomationsPage() {
       setScheduleTime(settingsRes.value.schedule_time);
     }
 
+    if (bgRes.status === "fulfilled") {
+      setBgStatus(bgRes.value);
+    }
+
     setLoadingRuns(false);
   }, []);
 
@@ -97,6 +104,26 @@ export default function AutomationsPage() {
     activeHunt?.jobs_new,
   ]);
 
+  async function handleUpdateBackground(patch: {
+    run_in_background?: boolean;
+    start_on_boot?: boolean;
+    auto_hunt_enabled?: boolean;
+    schedule_time?: string;
+  }) {
+    setBgSaving(true);
+    setError(null);
+    setTaskMsg(null);
+    try {
+      const updated = await api.updateBackgroundConfig(patch);
+      setBgStatus(updated);
+      setTaskMsg("Background office & daily schedule updated.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to update background automation settings");
+    } finally {
+      setBgSaving(false);
+    }
+  }
+
   async function handleRegisterTask() {
     setRegistering(true);
     setTaskMsg(null);
@@ -106,7 +133,7 @@ export default function AutomationsPage() {
       const updated = await api.registerTask(scheduleTime);
       setTaskStatus(updated);
       setTaskMsg(
-        `Windows Scheduled Task "${updated.task_name}" updated for ${scheduleTime}.`
+        `Windows Scheduled Task "${updated.task_name}" updated for ${formatScheduleTime(scheduleTime)}.`
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to register Windows Scheduled Task");
@@ -143,7 +170,7 @@ export default function AutomationsPage() {
             Automations
           </h1>
           <p className="text-[12.5px] text-[#6B655D]">
-            Daily {scheduleTime} Windows Task Scheduler and complete Morning Hunt run ledger.
+            Daily hunt at {formatScheduleTime(scheduleTime)}, the optional Windows Task, and the complete Morning Hunt run ledger.
           </p>
         </div>
         <button
@@ -162,12 +189,99 @@ export default function AutomationsPage() {
         </div>
       )}
 
+      {/* Background Office & Windows Startup Card */}
+      <section className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE8E0] pb-3">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#1C1917]">
+              Background Office &amp; Auto-Startup
+            </h2>
+            <p className="text-[12px] text-[#6B655D]">
+              Runs quietly in the system tray when closed and automatically starts your daily hunt on schedule.
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+              bgStatus?.run_in_background && bgStatus?.auto_hunt_enabled
+                ? "bg-[#EAF6EE] text-[#1E7A44]"
+                : "bg-[#FEF3DC] text-[#9A6300]"
+            }`}
+          >
+            {bgStatus?.run_in_background && bgStatus?.auto_hunt_enabled
+              ? "Tray Automation Active"
+              : "Tray Automation Custom"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 text-[12.5px] text-[#1C1917]">
+            <input
+              type="checkbox"
+              disabled={bgSaving || !bgStatus}
+              checked={bgStatus?.run_in_background ?? true}
+              onChange={(e) =>
+                void handleUpdateBackground({ run_in_background: e.target.checked })
+              }
+              className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+            />
+            <div>
+              <div className="font-semibold">Keep running when closed</div>
+              <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
+                Hides to the system tray instead of shutting down when you click X.
+              </div>
+            </div>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 text-[12.5px] text-[#1C1917]">
+            <input
+              type="checkbox"
+              disabled={bgSaving || !bgStatus || !bgStatus.startup?.supported}
+              checked={bgStatus ? bgStatus.startup.effective_enabled : true}
+              onChange={(e) =>
+                void handleUpdateBackground({ start_on_boot: e.target.checked })
+              }
+              className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+            />
+            <div>
+              <div className="font-semibold">Start on Windows boot</div>
+              <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
+                Starts silently in tray on login (controllable in Task Manager → Startup apps).
+              </div>
+              {bgStatus?.startup?.task_manager_disabled && (
+                <div className="mt-1 rounded bg-[#FEF3DC] px-2 py-0.5 text-[11px] font-medium text-[#9A6300]">
+                  Disabled in Task Manager — check to re-enable.
+                </div>
+              )}
+            </div>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 text-[12.5px] text-[#1C1917]">
+            <input
+              type="checkbox"
+              disabled={bgSaving || !bgStatus}
+              checked={bgStatus?.auto_hunt_enabled ?? true}
+              onChange={(e) =>
+                void handleUpdateBackground({ auto_hunt_enabled: e.target.checked })
+              }
+              className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+            />
+            <div>
+              <div className="font-semibold">In-app daily auto-hunt</div>
+              <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
+                Scheduled for <span className="font-mono">{formatScheduleTime(scheduleTime)}</span> daily (change it below).
+                {bgStatus?.last_auto_hunt_date ? ` Last auto-run: ${bgStatus.last_auto_hunt_date}` : ""}
+              </div>
+            </div>
+          </label>
+        </div>
+      </section>
+
       {/* Windows Task Scheduler Card */}
       <section className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE8E0] pb-3">
           <div>
             <h2 className="text-[15px] font-semibold text-[#1C1917]">
-              {scheduleTime} Windows Task Scheduler
+              Windows Task Scheduler ({formatScheduleTime(scheduleTime)})
             </h2>
             <p className="text-[12px] text-[#6B655D]">
               Runs the headless Morning Hunt script locally every morning at your chosen time.
@@ -237,18 +351,27 @@ export default function AutomationsPage() {
                   setScheduleTime(e.target.value);
                   setTaskMsg(null);
                 }}
+                onBlur={(e) => {
+                  // Saving the time updates the in-app scheduler and moves an installed Windows Task too
+                  if (/^([01]\d|2[0-3]):([0-5]\d)$/.test(e.target.value)) {
+                    void handleUpdateBackground({ schedule_time: e.target.value });
+                  }
+                }}
                 className="rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-1.5 font-mono text-[13px] text-[#1C1917] focus:border-[#E6A82E] focus:bg-[#FFFFFF] focus:outline-none"
               />
             </div>
             <button
               type="button"
               disabled={registering}
-              onClick={handleRegisterTask}
+              onClick={async () => {
+                await handleUpdateBackground({ schedule_time: scheduleTime });
+                await handleRegisterTask();
+              }}
               className="rounded-[8px] bg-[#E6A82E] px-3.5 py-2 text-[12.5px] font-semibold text-[#1C1917] hover:bg-[#D4961F] disabled:opacity-50"
             >
               {registering
                 ? "Updating Task…"
-                : `Install / Update ${scheduleTime} Windows Task`}
+                : `Install / Update Windows Task (${formatScheduleTime(scheduleTime)})`}
             </button>
           </div>
         </div>

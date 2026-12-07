@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import DATA_DIR
-from app.db.database import get_setting
+from app.db.database import get_setting, set_setting
 from app.harness.base import (
     BaseCLIAdapter,
     CLIInvocationResult,
@@ -109,6 +109,48 @@ class AntigravityAdapter(BaseCLIAdapter):
                 return str(candidate)
         return None
 
+    def _read_disk_probe_cache(self, binary: str) -> dict[str, Any] | None:
+        # npm/.cmd shims don't change when the real CLI updates, so their stat can't validate a cache
+        if not binary.lower().endswith(".exe"):
+            return None
+        try:
+            st = Path(binary).stat()
+            raw = get_setting("cli_probe_cache_antigravity", "").strip()
+            if not raw:
+                return None
+            cached = json.loads(raw)
+            if (
+                isinstance(cached, dict)
+                and cached.get("binary") == binary
+                and cached.get("size") == int(st.st_size)
+                and cached.get("mtime_ns") == int(st.st_mtime_ns)
+            ):
+                return cached
+        except Exception:
+            pass
+        return None
+
+    def _write_disk_probe_cache(
+        self,
+        binary: str,
+        *,
+        version: str | None = None,
+        models: list[dict[str, str]] | None = None,
+    ) -> None:
+        try:
+            st = Path(binary).stat()
+            cur = self._read_disk_probe_cache(binary) or {}
+            payload = {
+                "binary": binary,
+                "size": int(st.st_size),
+                "mtime_ns": int(st.st_mtime_ns),
+                "version": version if version is not None else cur.get("version", ""),
+                "models": models if models is not None else cur.get("models", []),
+            }
+            set_setting("cli_probe_cache_antigravity", json.dumps(payload, ensure_ascii=False))
+        except Exception:
+            pass
+
     def get_version(self, refresh: bool = False) -> str:
         binary = self.resolve_binary()
         if not binary:
@@ -117,6 +159,12 @@ class AntigravityAdapter(BaseCLIAdapter):
             return ""
         if not refresh and self._version_cache is not None and self._version_binary == binary:
             return self._version_cache
+        if not refresh:
+            disk_cache = self._read_disk_probe_cache(binary)
+            if disk_cache and isinstance(disk_cache.get("version"), str) and disk_cache["version"]:
+                self._version_cache = disk_cache["version"]
+                self._version_binary = binary
+                return self._version_cache
         try:
             proc = subprocess.run(
                 [binary, "--version"],
@@ -132,6 +180,8 @@ class AntigravityAdapter(BaseCLIAdapter):
             version = out.splitlines()[0].strip() if out else ""
             self._version_cache = version
             self._version_binary = binary
+            if version:
+                self._write_disk_probe_cache(binary, version=version)
             return version
         except Exception:
             return ""
@@ -149,6 +199,14 @@ class AntigravityAdapter(BaseCLIAdapter):
             and (now - self._models_cached_at) < self._CACHE_TTL_SEC
         ):
             return list(self._models_cache)
+
+        if not refresh:
+            disk_cache = self._read_disk_probe_cache(binary)
+            if disk_cache and isinstance(disk_cache.get("models"), list) and disk_cache["models"]:
+                self._models_cache = list(disk_cache["models"])
+                self._models_cached_at = now
+                self._models_binary = binary
+                return list(self._models_cache)
 
         try:
             proc = subprocess.run(
@@ -183,6 +241,7 @@ class AntigravityAdapter(BaseCLIAdapter):
                 self._models_cache = parsed
                 self._models_cached_at = now
                 self._models_binary = binary
+                self._write_disk_probe_cache(binary, models=parsed)
                 return list(parsed)
         except Exception:
             pass

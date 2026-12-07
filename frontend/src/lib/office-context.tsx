@@ -101,6 +101,9 @@ export interface OfficeContextValue {
   setAuthUser: React.Dispatch<React.SetStateAction<AuthUser | null>>;
   completeOnboarding: () => Promise<AuthUser>;
   logout: () => Promise<void>;
+  walkthroughOpen: boolean;
+  startWalkthrough: () => void;
+  closeWalkthrough: () => void;
   updateAgentModel: (
     agentId: AgentId,
     cli_provider: CLIProvider,
@@ -135,6 +138,7 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
   );
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatSending, setChatSending] = useState(false);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
 
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
@@ -543,6 +547,20 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
     [chatTarget, scheduleSummaryRefresh]
   );
 
+  const startWalkthrough = useCallback(() => {
+    setWalkthroughOpen(true);
+  }, []);
+
+  const closeWalkthrough = useCallback(() => {
+    setWalkthroughOpen(false);
+    try {
+      window.localStorage.removeItem("ysy_walkthrough_pending");
+    } catch {
+      // ignore storage errors
+    }
+    void api.updateSettings({ walkthrough_completed: "true" }).catch(() => {});
+  }, []);
+
   const updateAgentModel = useCallback(
     async (
       agentId: AgentId,
@@ -625,6 +643,9 @@ export function OfficeProvider({ children }: { children: React.ReactNode }) {
         setAuthUser,
         completeOnboarding,
         logout,
+        walkthroughOpen,
+        startWalkthrough,
+        closeWalkthrough,
         updateAgentModel,
       }}
     >

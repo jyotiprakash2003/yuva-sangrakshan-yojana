@@ -31,13 +31,17 @@ os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 os.environ.setdefault("PYTHONUTF8", "1")
 
 from app.config import APP_NAME, BUNDLE_DIR, DATA_DIR  # noqa: E402
-from app.db.database import get_setting, init_db  # noqa: E402
+from app.db.database import get_or_create_service_token, get_setting, init_db  # noqa: E402
+
+_WAKEUP_EVENT_NAME = "Local\\YuvaSangrakshanYojana_Wakeup_Event"
 
 
 def _setup_logging() -> Path:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     log_path = DATA_DIR / "desktop.log"
-    # PyInstaller --windowed sets sys.stdout / sys.stderr to None; redirect safely
+    # PyInstaller --windowed sets sys.stdin / sys.stdout / sys.stderr to None; redirect safely
+    if sys.stdin is None:
+        sys.stdin = open(os.devnull, "r", encoding="utf-8", errors="replace")
     if sys.stdout is None:
         sys.stdout = open(log_path, "a", encoding="utf-8", errors="replace")
     elif hasattr(sys.stdout, "reconfigure"):
@@ -83,7 +87,29 @@ def _wait_for_health(port: int, timeout: float = 20.0) -> bool:
 
 
 def _run_headless_morning_hunt(args: argparse.Namespace) -> int:
+    """Entry point for the Windows Task Scheduler daily hunt (and manual --run-morning-hunt)."""
+    from datetime import datetime
+
+    from app.pipeline.scheduler import auto_hunt_enabled, claim_daily_run
+    from app.platform.headless_lock import acquire_headless_hunt_lock, release_headless_hunt_lock
+
     init_db()
+    hunt_log = DATA_DIR / "morning_hunt.log"
+
+    def _log(line: str) -> None:
+        with open(hunt_log, "a", encoding="utf-8", errors="replace") as fh:
+            fh.write(f"[desktop-hunt] {datetime.now().isoformat(timespec='seconds')} {line}\n")
+
+    if not args.force:
+        if not auto_hunt_enabled():
+            _log("skipped: daily auto-hunt is turned off in Settings")
+            return 0
+        # The tray app's in-app scheduler and this task share one atomic claim per day,
+        # so only one of them ever runs today's hunt.
+        if not claim_daily_run(datetime.now().strftime("%Y-%m-%d")):
+            _log("skipped: today's scheduled hunt was already claimed (tray app or earlier run)")
+            return 0
+
     hours = args.hours_old
     if hours is None:
         try:
@@ -94,20 +120,28 @@ def _run_headless_morning_hunt(args: argparse.Namespace) -> int:
     from app.pipeline.morning_hunt import run_morning_hunt
 
     run_id = str(uuid.uuid4())
-    result = asyncio.run(
-        run_morning_hunt(
-            run_id=run_id,
-            trigger_type="scheduled_8am",
-            hours_old=hours,
-            skip_jobspy=bool(args.skip_jobspy),
-            skip_llm=bool(args.skip_llm),
-            max_jobs_per_source=30,
+    lock = acquire_headless_hunt_lock()
+    try:
+        result = asyncio.run(
+            run_morning_hunt(
+                run_id=run_id,
+                trigger_type="scheduled_8am",
+                hours_old=hours,
+                skip_jobspy=bool(args.skip_jobspy),
+                skip_llm=bool(args.skip_llm),
+                max_jobs_per_source=30,
+            )
         )
+    finally:
+        release_headless_hunt_lock(lock)
+    _log(
+        f"id={run_id} status={result.get('status')} "
+        f"found={result.get('jobs_found')} new={result.get('jobs_new')}"
     )
-    hunt_log = DATA_DIR / "morning_hunt.log"
-    with open(hunt_log, "a", encoding="utf-8", errors="replace") as fh:
-        fh.write(f"[desktop-hunt] id={run_id} status={result.get('status')} found={result.get('jobs_found')} new={result.get('jobs_new')}\n")
-    print(f"HUNT_STATUS={result.get('status')} FOUND={result.get('jobs_found')} NEW={result.get('jobs_new')}", flush=True)
+    print(
+        f"HUNT_STATUS={result.get('status')} FOUND={result.get('jobs_found')} NEW={result.get('jobs_new')}",
+        flush=True,
+    )
     return 1 if result.get("status") == "failed" else 0
 
 
@@ -122,9 +156,25 @@ def _acquire_single_instance_mutex() -> object | None:
     return handle
 
 
+def _signal_existing_instance_to_show() -> bool:
+    if sys.platform != "win32":
+        return False
+    kernel32 = ctypes.windll.kernel32
+    EVENT_MODIFY_STATE = 0x0002
+    h = kernel32.OpenEventW(EVENT_MODIFY_STATE, False, _WAKEUP_EVENT_NAME)
+    if not h:
+        return False
+    try:
+        return bool(kernel32.SetEvent(h))
+    finally:
+        kernel32.CloseHandle(h)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=f"{APP_NAME} Desktop")
     parser.add_argument("--run-morning-hunt", action="store_true", help="Run scheduled morning hunt headlessly and exit.")
+    parser.add_argument("--background", "--minimized", action="store_true", help="Start quietly in the system tray without opening the window.")
+    parser.add_argument("--force", action="store_true", help="With --run-morning-hunt: run even if today's scheduled hunt already ran.")
     parser.add_argument("--skip-jobspy", action="store_true", help="Skip JobSpy boards during headless hunt.")
     parser.add_argument("--skip-llm", action="store_true", help="Skip LLM calls during headless hunt.")
     parser.add_argument("--hours-old", type=int, default=None, help="Freshness lookback in hours.")
@@ -138,6 +188,7 @@ def main() -> int:
         return _run_headless_morning_hunt(args)
 
     if args.smoke_test:
+        os.environ["YSY_SMOKE_TEST"] = "1"
         import uvicorn
         from app.main import app as fastapi_app
 
@@ -159,10 +210,14 @@ def main() -> int:
 
     mutex = _acquire_single_instance_mutex()
     if mutex is None:
+        if args.background:
+            return 0
+        if _signal_existing_instance_to_show():
+            return 0
         if sys.platform == "win32":
             ctypes.windll.user32.MessageBoxW(
                 None,
-                f"{APP_NAME} is already running.",
+                f"{APP_NAME} is already running in the system tray.",
                 APP_NAME,
                 0x40,
             )
@@ -179,7 +234,7 @@ def main() -> int:
     server_thread.start()
 
     if not _wait_for_health(port, timeout=25.0):
-        if sys.platform == "win32":
+        if sys.platform == "win32" and not args.background:
             ctypes.windll.user32.MessageBoxW(
                 None,
                 "Failed to start local office backend. Check desktop.log in AppData\\Local\\YuvaSangrakshanYojana\\data.",
@@ -198,10 +253,65 @@ def main() -> int:
         width=1366,
         height=840,
         min_size=(1024, 680),
+        hidden=bool(args.background),
         background_color="#F5F3EE",
     )
 
+    state = {
+        "force_quit": False,
+        "stopping": False,
+        "tray_notified": False,
+    }
     tray_icon = None
+
+    def _show_window() -> None:
+        try:
+            window.show()
+            window.restore()
+        except Exception:
+            pass
+
+    def _on_closing() -> bool:
+        # pywebview semantics: returning False CANCELS the close; True/None lets it proceed.
+        if state["force_quit"]:
+            return True  # Tray "Quit Completely" -> really close
+        try:
+            run_bg = get_setting("run_in_background", "true").strip().lower() != "false"
+        except Exception:
+            run_bg = True
+        if not run_bg or tray_icon is None:
+            return True  # Background mode off (or no tray to come back from) -> normal exit
+
+        # Hide to the system tray instead of exiting so the daily automation keeps running
+        try:
+            window.hide()
+        except Exception:
+            pass
+        if not state["tray_notified"]:
+            state["tray_notified"] = True
+            try:
+                tray_icon.notify(
+                    "Still running in the background for your daily hunt. Right-click the tray icon to quit.",
+                    APP_NAME,
+                )
+            except Exception:
+                pass
+        return False  # Cancel the close: window is hidden, app keeps running
+
+    window.events.closing += _on_closing
+
+    wakeup_handle = None
+    if sys.platform == "win32":
+        kernel32 = ctypes.windll.kernel32
+        wakeup_handle = kernel32.CreateEventW(None, False, False, _WAKEUP_EVENT_NAME)
+
+        def _watch_wakeup() -> None:
+            while not state["stopping"] and wakeup_handle:
+                res = kernel32.WaitForSingleObject(wakeup_handle, 500)
+                if res == 0 and not state["stopping"]:  # WAIT_OBJECT_0
+                    _show_window()
+
+        threading.Thread(target=_watch_wakeup, daemon=True).start()
 
     def _start_tray() -> None:
         nonlocal tray_icon
@@ -215,13 +325,27 @@ def main() -> int:
             img = Image.open(icon_path)
 
             def _open_app(_icon: object, _item: object) -> None:
-                try:
-                    window.show()
-                    window.restore()
-                except Exception:
-                    pass
+                _show_window()
+
+            def _trigger_hunt_from_tray(_icon: object, _item: object) -> None:
+                def _do() -> None:
+                    try:
+                        import httpx
+
+                        token = get_or_create_service_token()
+                        httpx.post(
+                            f"http://127.0.0.1:{port}/api/hunt/run",
+                            json={"trigger_type": "manual"},
+                            headers={"X-YSY-Service-Token": token},
+                            timeout=10.0,
+                        )
+                    except Exception:
+                        logging.getLogger(__name__).exception("Tray hunt trigger failed")
+
+                threading.Thread(target=_do, daemon=True).start()
 
             def _quit_app(_icon: object, _item: object) -> None:
+                state["force_quit"] = True
                 try:
                     window.destroy()
                 except Exception:
@@ -230,10 +354,12 @@ def main() -> int:
             tray_icon = pystray.Icon(
                 "YuvaSangrakshanYojana",
                 img,
-                APP_NAME,
+                f"{APP_NAME} (Background Office)",
                 menu=pystray.Menu(
                     pystray.MenuItem("Open Office", _open_app, default=True),
-                    pystray.MenuItem("Quit", _quit_app),
+                    pystray.MenuItem("Run Morning Hunt Now", _trigger_hunt_from_tray),
+                    pystray.Menu.SEPARATOR,
+                    pystray.MenuItem("Quit Completely", _quit_app),
                 ),
             )
             tray_icon.run()
@@ -243,6 +369,9 @@ def main() -> int:
     tray_thread = threading.Thread(target=_start_tray, daemon=True)
     tray_thread.start()
 
+    # Resume export (DOCX/PDF/MD) uses normal browser downloads -> pywebview shows a native Save dialog
+    webview.settings["ALLOW_DOWNLOADS"] = True
+
     try:
         webview.start(
             gui="edgechromium",
@@ -250,6 +379,13 @@ def main() -> int:
             storage_path=str(webview_dir),
         )
     finally:
+        state["stopping"] = True
+        if wakeup_handle and sys.platform == "win32":
+            try:
+                ctypes.windll.kernel32.SetEvent(wakeup_handle)
+                ctypes.windll.kernel32.CloseHandle(wakeup_handle)
+            except Exception:
+                pass
         if tray_icon is not None:
             try:
                 tray_icon.stop()

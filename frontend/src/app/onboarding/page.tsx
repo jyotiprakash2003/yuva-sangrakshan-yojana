@@ -16,11 +16,13 @@ import {
   Sun,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { formatScheduleTime } from "@/lib/format";
 import { useOffice } from "@/lib/office-context";
 import {
   EXCLUDED_KEYWORD_QUICK_PICKS,
   EXCLUDED_KEYWORD_SUGGESTIONS,
   extractResumeSuggestions,
+  LOCATION_ALIASES,
   LOCATION_QUICK_PICKS,
   LOCATION_SUGGESTIONS,
   ROLE_QUICK_PICKS,
@@ -28,7 +30,7 @@ import {
   SKILL_QUICK_PICKS,
   SKILL_SUGGESTIONS,
 } from "@/lib/suggestions";
-import type { SecretsStatus, UserProfile } from "@/lib/types";
+import type { BackgroundAutomationStatus, SecretsStatus, UserProfile } from "@/lib/types";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
 import { TagInput } from "@/components/profile/TagInput";
@@ -59,6 +61,7 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [taskRegistering, setTaskRegistering] = useState(false);
   const [taskRegistered, setTaskRegistered] = useState(false);
+  const [huntTime, setHuntTime] = useState("08:00");
   const [taskStatusMsg, setTaskStatusMsg] = useState<{
     ok: boolean;
     text: string;
@@ -76,6 +79,9 @@ export default function OnboardingPage() {
   const [connectingByok, setConnectingByok] = useState(false);
   const [byokMsg, setByokMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [cliGuideOpen, setCliGuideOpen] = useState(false);
+  const [bgStatus, setBgStatus] = useState<BackgroundAutomationStatus | null>(null);
+  const [bgSaving, setBgSaving] = useState(false);
+  const [takeWalkthrough, setTakeWalkthrough] = useState(true);
 
   const [profile, setProfile] = useState<UserProfile>({
     id: 1,
@@ -136,7 +142,7 @@ export default function OnboardingPage() {
     };
   }, [authUser]);
 
-  // Probe existing 8:00 AM Windows Task status & saved secrets when entering Step 3
+  // Probe the saved hunt time, existing Windows Task status & saved secrets when entering Step 3
   useEffect(() => {
     if (step !== 3 || !authUser) return;
     let mounted = true;
@@ -148,7 +154,7 @@ export default function OnboardingPage() {
         if (st.registered) {
           setTaskStatusMsg({
             ok: true,
-            text: `8:00 AM Windows Task is already registered (${st.state || "Ready"}).`,
+            text: `Daily Windows Task is already registered (${st.state || "Ready"}).`,
           });
         }
       })
@@ -164,6 +170,16 @@ export default function OnboardingPage() {
       })
       .catch(() => {
         // Ignore secrets probe failure
+      });
+    api
+      .getBackgroundStatus()
+      .then((bg) => {
+        if (!mounted) return;
+        setBgStatus(bg);
+        if (bg.schedule_time) setHuntTime(bg.schedule_time);
+      })
+      .catch(() => {
+        // Ignore background probe failure
       });
     return () => {
       mounted = false;
@@ -333,6 +349,15 @@ export default function OnboardingPage() {
         memory_notes: profile.memory_notes,
       });
       await Promise.all([completeOnboarding(), refreshProfile(), refreshSummary()]);
+      try {
+        if (takeWalkthrough) {
+          window.localStorage.setItem("ysy_walkthrough_pending", "1");
+        } else {
+          window.localStorage.removeItem("ysy_walkthrough_pending");
+        }
+      } catch {
+        // ignore storage errors
+      }
       router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to complete setup");
@@ -346,6 +371,15 @@ export default function OnboardingPage() {
     setSaving(true);
     try {
       await Promise.all([completeOnboarding(), refreshProfile(), refreshSummary()]);
+      try {
+        if (takeWalkthrough) {
+          window.localStorage.setItem("ysy_walkthrough_pending", "1");
+        } else {
+          window.localStorage.removeItem("ysy_walkthrough_pending");
+        }
+      } catch {
+        // ignore storage errors
+      }
       router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to skip onboarding");
@@ -354,16 +388,46 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleRegister8am = async () => {
+  const handleToggleOnboardingBg = async (patch: {
+    run_in_background?: boolean;
+    start_on_boot?: boolean;
+    auto_hunt_enabled?: boolean;
+  }) => {
+    setBgSaving(true);
+    try {
+      const updated = await api.updateBackgroundConfig(patch);
+      setBgStatus(updated);
+    } catch {
+      // ignore transiently
+    } finally {
+      setBgSaving(false);
+    }
+  };
+
+  const handleSaveHuntTime = async (next: string) => {
+    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(next)) return;
+    try {
+      const updated = await api.updateBackgroundConfig({ schedule_time: next });
+      setHuntTime(updated.schedule_time || next);
+      setBgStatus(updated);
+    } catch (err) {
+      setTaskStatusMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : "Could not save hunt time",
+      });
+    }
+  };
+
+  const handleRegisterDailyTask = async () => {
     setTaskRegistering(true);
     setTaskStatusMsg(null);
     try {
-      const st = await api.registerTask("08:00");
+      const st = await api.registerTask(huntTime);
       setTaskRegistered(Boolean(st.registered));
       setTaskStatusMsg({
         ok: Boolean(st.registered),
         text: st.registered
-          ? "8:00 AM Windows Task registered cleanly."
+          ? `Windows Task registered for ${formatScheduleTime(huntTime)} daily.`
           : `Task not registered (${st.state || "Unknown"}).`,
       });
     } catch (err) {
@@ -434,7 +498,7 @@ export default function OnboardingPage() {
             [
               { num: 1, title: "1. About You & Resume" },
               { num: 2, title: "2. Roles & Locations" },
-              { num: 3, title: "3. Office & 8 AM Hunt" },
+              { num: 3, title: "3. Office & Daily Hunt" },
             ] as const
           ).map((s) => {
             const active = step === s.num;
@@ -592,7 +656,8 @@ export default function OnboardingPage() {
               }
               suggestions={LOCATION_SUGGESTIONS}
               quickPicks={LOCATION_QUICK_PICKS}
-              placeholder="Type a city or Remote…"
+              suggestionAliases={LOCATION_ALIASES}
+              placeholder="Type a city (e.g. BBSR, Bhubaneswar, Bengaluru) or Remote…"
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -676,7 +741,7 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Step 3: CLI Readiness, Quick BYOK API Setup & 8:00 AM Schedule */}
+        {/* Step 3: CLI Readiness, Quick BYOK API Setup & daily hunt schedule */}
         {step === 3 && (() => {
           const anyCliReady = Boolean(
             harnessStatus?.antigravity.installed || harnessStatus?.claude_code.installed
@@ -926,18 +991,35 @@ export default function OnboardingPage() {
                   <div className="flex items-center gap-2">
                     <CalendarClock className="w-4 h-4 text-[#9A6300]" />
                     <h2 className="text-[15px] font-semibold text-[#1C1917]">
-                      Daily 8:00 AM Morning Hunt (Optional)
+                      Daily Morning Hunt
                     </h2>
                   </div>
                   <p className="text-[12.5px] text-[#6B655D] mt-0.5">
-                    Register a Windows scheduled task so fresh jobs are already collected &amp; ranked by 8:00 AM every morning.
+                    Pick when fresh jobs should be collected &amp; ranked each day. The office runs it from the tray; the optional Windows Task also runs it when the app is fully closed.
                   </p>
                 </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#1C1917]">
+                  <span>Hunt time</span>
+                  <input
+                    type="time"
+                    value={huntTime}
+                    onChange={(e) => setHuntTime(e.target.value)}
+                    onBlur={(e) => void handleSaveHuntTime(e.target.value)}
+                    className="rounded-[7px] border border-[#E3DFD6] bg-[#FFFFFF] px-2 py-1 font-mono text-[12.5px] text-[#1C1917] focus:border-[#E6A82E] focus:outline-none"
+                    aria-label="Daily hunt time"
+                  />
+                </label>
+                <span className="text-[12px] text-[#6B655D]">{formatScheduleTime(huntTime)} every day</span>
                 <button
                   type="button"
-                  onClick={() => void handleRegister8am()}
+                  onClick={async () => {
+                    await handleSaveHuntTime(huntTime);
+                    await handleRegisterDailyTask();
+                  }}
                   disabled={taskRegistering}
-                  className="shrink-0 inline-flex items-center gap-1.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] hover:bg-[#EFECE5] text-[#1C1917] font-medium text-[12.5px] px-3 py-2 disabled:opacity-60 cursor-pointer"
+                  className="ml-auto shrink-0 inline-flex items-center gap-1.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] hover:bg-[#EFECE5] text-[#1C1917] font-medium text-[12.5px] px-3 py-2 disabled:opacity-60 cursor-pointer"
                 >
                   {taskRegistering ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -945,9 +1027,7 @@ export default function OnboardingPage() {
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#1E7A44]" />
                   )}
                   <span>
-                    {taskRegistered
-                      ? "Re-register 8:00 AM Task"
-                      : "Register 8:00 AM Task"}
+                    {taskRegistered ? "Update Windows Task (optional)" : "Also add Windows Task (optional)"}
                   </span>
                 </button>
               </div>
@@ -962,6 +1042,62 @@ export default function OnboardingPage() {
                   {taskStatusMsg.text}
                 </div>
               )}
+
+              {/* Background Tray & Windows Startup Preferences */}
+              <div className="border-t border-[#ECE8E0] pt-3 space-y-2.5">
+                <div className="text-[12px] font-semibold text-[#1C1917]">
+                  Background Office &amp; Startup Defaults
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label className="flex cursor-pointer items-start gap-2 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-2.5 text-[12px] text-[#1C1917]">
+                    <input
+                      type="checkbox"
+                      disabled={bgSaving}
+                      checked={bgStatus?.run_in_background ?? true}
+                      onChange={(e) =>
+                        void handleToggleOnboardingBg({ run_in_background: e.target.checked })
+                      }
+                      className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+                    />
+                    <span>
+                      <strong className="font-semibold">Run in background when closed</strong>
+                      <span className="block text-[11px] text-[#6B655D]">
+                        Stays in the system tray so daily hunts keep running automatically.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-start gap-2 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-2.5 text-[12px] text-[#1C1917]">
+                    <input
+                      type="checkbox"
+                      disabled={bgSaving || (bgStatus ? !bgStatus.startup?.supported : false)}
+                      checked={bgStatus ? bgStatus.startup.effective_enabled : true}
+                      onChange={(e) =>
+                        void handleToggleOnboardingBg({ start_on_boot: e.target.checked })
+                      }
+                      className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+                    />
+                    <span>
+                      <strong className="font-semibold">Start on Windows startup</strong>
+                      <span className="block text-[11px] text-[#6B655D]">
+                        Boots quietly into tray (you can also toggle anytime in Task Manager).
+                      </span>
+                    </span>
+                  </label>
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#EED9A4] bg-[#FDF6E3] px-3 py-2 text-[12px] text-[#1C1917]">
+                  <input
+                    type="checkbox"
+                    checked={takeWalkthrough}
+                    onChange={(e) => setTakeWalkthrough(e.target.checked)}
+                    className="h-4 w-4 accent-[#E6A82E]"
+                  />
+                  <span>
+                    <strong className="font-semibold">Take a 60-second virtual walkthrough</strong> of the whole office after clicking Enter My Office
+                  </span>
+                </label>
+              </div>
             </div>
           </div>
           );

@@ -39,3 +39,13 @@ export function isSafeHttpUrl(url: string | null | undefined): boolean {
     return false;
   }
 }
+
+/** "08:00" -> "8:00 AM", "19:30" -> "7:30 PM" (falls back to the raw value if malformed). */
+export function formatScheduleTime(hhmm: string | null | undefined): string {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec((hhmm ?? "").trim());
+  if (!m) return hhmm || "8:00 AM";
+  const h = Number(m[1]);
+  const suffix = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m[2]} ${suffix}`;
+}

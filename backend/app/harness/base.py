@@ -36,17 +36,19 @@ def build_utf8_env() -> dict[str, str]:
     return env
 
 
-def hidden_subprocess_kwargs() -> dict[str, Any]:
+def hidden_subprocess_kwargs(*, has_input: bool = False) -> dict[str, Any]:
     """Return Windows subprocess kwargs that suppress console/Terminal pop-ups."""
+    kwargs: dict[str, Any] = {}
+    if not has_input:
+        kwargs["stdin"] = subprocess.DEVNULL
     if sys.platform != "win32":
-        return {}
+        return kwargs
     startupinfo = subprocess.STARTUPINFO()
     startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startupinfo.wShowWindow = subprocess.SW_HIDE
-    return {
-        "creationflags": subprocess.CREATE_NO_WINDOW,
-        "startupinfo": startupinfo,
-    }
+    kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    kwargs["startupinfo"] = startupinfo
+    return kwargs
 
 
 def estimate_tokens(text: str) -> int:

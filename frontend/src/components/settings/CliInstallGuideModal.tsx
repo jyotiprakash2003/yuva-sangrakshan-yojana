@@ -123,7 +123,7 @@ export function CliInstallGuideModal({
         <div className="space-y-4 p-5">
           {/* Why switch callout */}
           <div className="rounded-[8px] border border-[#EED9A4] bg-[#FDF6E3] px-3.5 py-2.5 text-[12.5px] text-[#1C1917]">
-            <strong className="text-[#9A6300]">Why install a local CLI?</strong> Free-tier API keys can hit daily quotas during big 8 AM hunts. Once <code className="font-mono">agy</code> or <code className="font-mono">claude</code> is installed, Vidhayak Ji and PA Sir run locally via your signed-in account — with zero pop-up terminal windows.
+            <strong className="text-[#9A6300]">Why install a local CLI?</strong> Free-tier API keys can hit daily quotas during big daily hunts. Once <code className="font-mono">agy</code> or <code className="font-mono">claude</code> is installed, Vidhayak Ji and PA Sir run locally via your signed-in account — with zero pop-up terminal windows.
           </div>
 
           {/* Tabs */}

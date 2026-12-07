@@ -4,14 +4,18 @@ import React, { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { isSafeHttpUrl } from "@/lib/format";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
-import type { JobDetail, JobDraft } from "@/lib/types";
+import type { JobDetail, JobDraft, TailoredResume } from "@/lib/types";
+import { useOffice } from "@/lib/office-context";
+
+export type DrawerTab = "overview" | "pa_sir" | "tailored_resume";
 
 interface JobDrawerProps {
   jobId: string | null;
-  initialTab?: "overview" | "pa_sir";
+  initialTab?: DrawerTab;
   onClose: () => void;
   onStatusChanged?: (jobId: string, status: "new" | "saved" | "applied" | "dismissed") => void;
   onDraftGenerated?: (jobId: string) => void;
+  onResumeTailored?: (jobId: string) => void;
 }
 
 function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
@@ -52,11 +56,11 @@ function formatExperience(min: number | null, max: number | null, seniority: str
   return seniority && seniority !== "Unknown" ? seniority : "Exp N/A";
 }
 
-function verdictStyle(verdict: string): React.CSSProperties {
+function verdictBadgeClass(verdict: string): string {
   const v = verdict.toLowerCase();
-  if (v.includes("strong")) return { backgroundColor: "#EAF6EE", color: "#1E7A44" };
-  if (v.includes("skip")) return { backgroundColor: "#FDECEC", color: "#B42318" };
-  return { backgroundColor: "#FEF3DC", color: "#9A6300" };
+  if (v.includes("strong")) return "bg-[#EAF6EE] text-[#1E7A44]";
+  if (v.includes("skip")) return "bg-[#FDECEC] text-[#B42318]";
+  return "bg-[#FEF3DC] text-[#9A6300]";
 }
 
 function isFallbackDraft(draft: JobDraft | null): string | null {
@@ -84,8 +88,10 @@ export function JobDrawer({
   onClose,
   onStatusChanged,
   onDraftGenerated,
+  onResumeTailored,
 }: JobDrawerProps) {
-  const [tab, setTab] = useState<"overview" | "pa_sir">(initialTab);
+  const { userProfile } = useOffice();
+  const [tab, setTab] = useState<DrawerTab>(initialTab);
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +101,16 @@ export function JobDrawer({
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [checkingApplicants, setCheckingApplicants] = useState(false);
+
+  // Tailored resume workspace state
+  const [tailorInstruction, setTailorInstruction] = useState("");
+  const [tailoring, setTailoring] = useState(false);
+  const [tailorError, setTailorError] = useState<string | null>(null);
+  const [tailoredSummary, setTailoredSummary] = useState("");
+  const [tailoredMarkdown, setTailoredMarkdown] = useState("");
+  const [savingTailored, setSavingTailored] = useState(false);
+  const [tailoredSavedMsg, setTailoredSavedMsg] = useState<string | null>(null);
+  const [showCompare, setShowCompare] = useState(false);
 
   // Editable draft fields
   const [coverLetter, setCoverLetter] = useState("");
@@ -109,6 +125,11 @@ export function JobDrawer({
     setLinkedinDm(draft?.linkedin_dm ?? "");
   }, []);
 
+  const syncTailoredFields = useCallback((tr: TailoredResume | null | undefined) => {
+    setTailoredSummary(tr?.tailored_summary ?? "");
+    setTailoredMarkdown(tr?.tailored_resume_markdown ?? "");
+  }, []);
+
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab, jobId]);
@@ -117,9 +138,13 @@ export function JobDrawer({
     // Immediately clear stale job and custom instruction whenever jobId changes
     setJob(null);
     setCustomInstruction("");
+    setTailorInstruction("");
     setGenError(null);
+    setTailorError(null);
+    setTailoredSavedMsg(null);
     setError(null);
     syncDraftFields(null);
+    syncTailoredFields(null);
 
     if (!jobId) {
       setLoading(false);
@@ -135,6 +160,7 @@ export function JobDrawer({
         if (cancelled) return;
         setJob(detail);
         syncDraftFields(detail.draft);
+        syncTailoredFields(detail.tailored_resume);
       })
       .catch((e) => {
         if (cancelled) return;
@@ -147,18 +173,18 @@ export function JobDrawer({
     return () => {
       cancelled = true;
     };
-  }, [jobId, syncDraftFields]);
+  }, [jobId, syncDraftFields, syncTailoredFields]);
 
   useEffect(() => {
     if (!jobId) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && !generating) {
+      if (e.key === "Escape" && !generating && !tailoring) {
         onClose();
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [jobId, generating, onClose]);
+  }, [jobId, generating, tailoring, onClose]);
 
   if (!jobId) return null;
 
@@ -189,6 +215,77 @@ export function JobDrawer({
     }
   }
 
+  async function handleTailorResume() {
+    if (!job) return;
+    setTailoring(true);
+    setTailorError(null);
+    setTailoredSavedMsg(null);
+    try {
+      const tr = await api.tailorResumeForJob(job.id, tailorInstruction.trim() || undefined);
+      setJob((prev) =>
+        prev ? { ...prev, tailored_resume: tr, has_tailored_resume: true } : prev
+      );
+      syncTailoredFields(tr);
+      onResumeTailored?.(job.id);
+    } catch (e) {
+      setTailorError(e instanceof Error ? e.message : "PA Sir could not tailor resume");
+    } finally {
+      setTailoring(false);
+    }
+  }
+
+  async function handleSaveTailoredEdits() {
+    if (!job) return;
+    setSavingTailored(true);
+    setTailorError(null);
+    setTailoredSavedMsg(null);
+    try {
+      const updated = await api.updateTailoredResume(job.id, {
+        tailored_summary: tailoredSummary,
+        tailored_resume_markdown: tailoredMarkdown,
+      });
+      setJob((prev) => (prev ? { ...prev, tailored_resume: updated } : prev));
+      setTailoredSavedMsg("Edits saved locally.");
+    } catch (e) {
+      setTailorError(e instanceof Error ? e.message : "Failed to save edits");
+    } finally {
+      setSavingTailored(false);
+    }
+  }
+
+  async function handleDownloadTailored(fmt: "docx" | "pdf" | "md") {
+    if (!job) return;
+    // Export reads the saved copy, so save any edits first; otherwise the file would miss them.
+    const saved = job.tailored_resume;
+    const dirty =
+      !!saved &&
+      (saved.tailored_summary !== tailoredSummary || saved.tailored_resume_markdown !== tailoredMarkdown);
+    if (dirty) {
+      setSavingTailored(true);
+      setTailorError(null);
+      try {
+        const updated = await api.updateTailoredResume(job.id, {
+          tailored_summary: tailoredSummary,
+          tailored_resume_markdown: tailoredMarkdown,
+        });
+        setJob((prev) => (prev ? { ...prev, tailored_resume: updated } : prev));
+        setTailoredSavedMsg("Edits saved before export.");
+      } catch (e) {
+        setTailorError(e instanceof Error ? e.message : "Could not save edits before export");
+        return;
+      } finally {
+        setSavingTailored(false);
+      }
+    }
+    const url = api.getTailoredResumeExportUrl(job.id, fmt);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
   async function handleCheckApplicants() {
     if (!job || checkingApplicants) return;
     setCheckingApplicants(true);
@@ -211,6 +308,7 @@ export function JobDrawer({
   }
 
   const draft = job?.draft ?? null;
+  const tailored = job?.tailored_resume ?? null;
   const fallbackNotice = isFallbackDraft(draft);
   const safeApply = isSafeHttpUrl(job?.apply_url);
 
@@ -221,7 +319,7 @@ export function JobDrawer({
       aria-modal="true"
       aria-label="Job details and PA Sir workspace"
       onClick={() => {
-        if (!generating) onClose();
+        if (!generating && !tailoring) onClose();
       }}
     >
       <div
@@ -240,14 +338,13 @@ export function JobDrawer({
                     {job.title}
                   </h2>
                   <span
-                    className="rounded-full px-2 py-0.5 font-mono text-[11.5px] font-semibold tabular-nums"
-                    style={
+                    className={`rounded-full px-2 py-0.5 font-mono text-[11.5px] font-semibold tabular-nums ${
                       job.match_score >= 75
-                        ? { backgroundColor: "#EAF6EE", color: "#1E7A44" }
+                        ? "bg-[#EAF6EE] text-[#1E7A44]"
                         : job.match_score >= 50
-                        ? { backgroundColor: "#FEF3DC", color: "#9A6300" }
-                        : { backgroundColor: "#F1EFEA", color: "#78716C" }
-                    }
+                        ? "bg-[#FEF3DC] text-[#9A6300]"
+                        : "bg-[#F1EFEA] text-[#78716C]"
+                    }`}
                   >
                     {job.match_score}% match
                   </span>
@@ -309,7 +406,7 @@ export function JobDrawer({
 
           <button
             type="button"
-            disabled={generating}
+            disabled={generating || tailoring}
             onClick={onClose}
             aria-label="Close drawer"
             className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-2.5 py-1.5 text-[12px] font-medium text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50"
@@ -336,7 +433,7 @@ export function JobDrawer({
               <button
                 type="button"
                 onClick={() => setTab("pa_sir")}
-                className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12.5px] font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12.5px] font-medium cursor-pointer ${
                   tab === "pa_sir"
                     ? "bg-[#1C1917] text-[#FFFFFF]"
                     : "text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917]"
@@ -345,6 +442,20 @@ export function JobDrawer({
                 <span>PA Sir Workspace</span>
                 {draft && (
                   <span className="h-1.5 w-1.5 rounded-full bg-[#22A055]" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("tailored_resume")}
+                className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12.5px] font-medium cursor-pointer ${
+                  tab === "tailored_resume"
+                    ? "bg-[#1C1917] text-[#FFFFFF]"
+                    : "text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917]"
+                }`}
+              >
+                <span>Tailored Resume</span>
+                {tailored && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E6A82E]" />
                 )}
               </button>
             </div>
@@ -477,9 +588,34 @@ export function JobDrawer({
                 </div>
               </div>
             </div>
-          ) : (
+          ) : tab === "pa_sir" ? (
             /* PA Sir Workspace */
             <div className="space-y-5">
+              {/* Proactive PA Sir JD Resume Tailoring Recommendation */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#EED9A4] bg-[#FDF6E3] px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[12.5px] font-semibold text-[#1C1917]">
+                    PA Sir Suggestion · Modify Resume for This JD
+                  </div>
+                  <p className="mt-0.5 text-[12px] text-[#6B655D]">
+                    {tailored
+                      ? "A JD-tailored version of your resume is ready to edit or export as DOCX / PDF."
+                      : "Reorder & sharpen your bullets using verified facts from your resume to match this JD's ATS keywords."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("tailored_resume");
+                    if (!tailored && !tailoring) {
+                      void handleTailorResume();
+                    }
+                  }}
+                  className="shrink-0 rounded-[8px] bg-[#E6A82E] px-3 py-1.5 text-[12px] font-semibold text-[#1C1917] hover:bg-[#D4961F] cursor-pointer"
+                >
+                  {tailored ? "Open Tailored Resume →" : "Tailor Resume to JD →"}
+                </button>
+              </div>
               <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FAF9F5] p-4">
                 <div className="flex items-start gap-3">
                   <AgentAvatar
@@ -541,8 +677,9 @@ export function JobDrawer({
                         Honest Fit Assessment
                       </span>
                       <span
-                        className="rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
-                        style={verdictStyle(draft.verdict)}
+                        className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${verdictBadgeClass(
+                          draft.verdict
+                        )}`}
                       >
                         {draft.verdict}
                       </span>
@@ -659,6 +796,210 @@ export function JobDrawer({
                   </p>
                   <p className="mt-1 text-[12px] text-[#6B655D]">
                     Click &ldquo;Generate PA Sir Fit &amp; Drafts&rdquo; above to get an honest match review and ready-to-send outreach.
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Tailored Resume Tab */
+            <div className="space-y-5">
+              <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FAF9F5] p-4">
+                <div className="flex items-start gap-3">
+                  <AgentAvatar
+                    agentId="pa_sir"
+                    status={tailoring ? "working" : "sleeping"}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[14px] font-semibold text-[#1C1917]">
+                      PA Sir · JD-Tailored Resume Studio
+                    </h3>
+                    <p className="mt-0.5 text-[12px] text-[#6B655D]">
+                      Rewrites your professional summary and highlights strictly real skills &amp; projects from your resume to match <strong className="text-[#1C1917]">{job.title}</strong> @ <strong className="text-[#1C1917]">{job.company}</strong>. Never invents experience.
+                    </p>
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="text"
+                        value={tailorInstruction}
+                        onChange={(e) => setTailorInstruction(e.target.value)}
+                        placeholder="Optional focus (e.g., highlight internships & Python APIs, keep concise)"
+                        className="flex-1 rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] text-[#1C1917] placeholder:text-[#9A9389] focus:border-[#E6A82E] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={tailoring}
+                        onClick={() => void handleTailorResume()}
+                        className="shrink-0 rounded-[8px] bg-[#E6A82E] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#1C1917] hover:bg-[#D4961F] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                      >
+                        {tailoring
+                          ? "Tailoring Resume…"
+                          : tailored
+                          ? "Re-tailor to JD"
+                          : "Tailor Resume to JD"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {tailorError && (
+                  <div className="mt-3 rounded-[8px] border border-[#F3C6C6] bg-[#FDECEC] px-3 py-2 text-[12px] text-[#B42318]">
+                    {tailorError}
+                  </div>
+                )}
+              </div>
+
+              {tailored ? (
+                <div className="space-y-4">
+                  {/* PA Advice + Matched Keywords + Changes + Gaps */}
+                  <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-4 space-y-3">
+                    {tailored.pa_advice && (
+                      <div className="rounded-[8px] border border-[#EED9A4] bg-[#FDF6E3] px-3 py-2 text-[12.5px] text-[#1C1917]">
+                        <strong className="font-semibold text-[#9A6300]">PA Advice: </strong>
+                        {tailored.pa_advice}
+                      </div>
+                    )}
+
+                    {tailored.matched_jd_keywords.length > 0 && (
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#1E7A44]">
+                          Matched JD Keywords Emphasized
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {tailored.matched_jd_keywords.map((kw, i) => (
+                            <span
+                              key={i}
+                              className="rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11.5px] font-medium text-[#1E7A44]"
+                            >
+                              {kw}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 pt-1">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#1D4E89]">
+                          Modifications Made
+                        </div>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[12.5px] text-[#1C1917]">
+                          {tailored.key_changes.map((c, i) => (
+                            <li key={i}>{c}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#9A6300]">
+                          Honest JD Gaps (Not Fabricated)
+                        </div>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[12.5px] text-[#1C1917]">
+                          {tailored.honest_gaps.map((g, i) => (
+                            <li key={i}>{g}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Export & Actions Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#E3DFD6] bg-[#FAF9F5] px-4 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadTailored("docx")}
+                        className="rounded-[7px] bg-[#E6A82E] px-3 py-1.5 text-[12px] font-semibold text-[#1C1917] hover:bg-[#D4961F] cursor-pointer"
+                      >
+                        Download .DOCX
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadTailored("pdf")}
+                        className="rounded-[7px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-1.5 text-[12px] font-semibold text-[#1C1917] hover:bg-[#EFECE5] cursor-pointer"
+                      >
+                        Download .PDF
+                      </button>
+                      <CopyButton text={tailoredMarkdown} label="Copy Markdown" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowCompare((v) => !v)}
+                        className="rounded-[7px] border border-[#E3DFD6] bg-[#FFFFFF] px-2.5 py-1 text-[11.5px] font-medium text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917] cursor-pointer"
+                      >
+                        {showCompare ? "Hide Base Resume" : "Compare With Original"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingTailored}
+                        onClick={() => void handleSaveTailoredEdits()}
+                        className="rounded-[7px] border border-[#C5E8D1] bg-[#EAF6EE] px-2.5 py-1 text-[11.5px] font-semibold text-[#1E7A44] hover:bg-[#DFF0E5] disabled:opacity-50 cursor-pointer"
+                      >
+                        {savingTailored ? "Saving…" : "Save Edits"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {tailoredSavedMsg && (
+                    <div className="rounded-[8px] border border-[#C5E8D1] bg-[#EAF6EE] px-3 py-1.5 text-[12px] text-[#1E7A44]">
+                      {tailoredSavedMsg}
+                    </div>
+                  )}
+
+                  {/* Tailored Summary */}
+                  <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-4">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <h4 className="text-[12.5px] font-semibold text-[#1C1917]">
+                        Tailored Summary
+                      </h4>
+                      <CopyButton text={tailoredSummary} label="Copy Summary" />
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={tailoredSummary}
+                      onChange={(e) => {
+                        setTailoredSummary(e.target.value);
+                        setTailoredSavedMsg(null);
+                      }}
+                      className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-2.5 text-[12.5px] leading-relaxed text-[#1C1917] focus:border-[#E6A82E] focus:bg-[#FFFFFF] focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Full Tailored Resume Markdown (+ optional side-by-side base comparison) */}
+                  <div className={`grid gap-4 ${showCompare ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"}`}>
+                    <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-4">
+                      <h4 className="mb-2 text-[12.5px] font-semibold text-[#1C1917]">
+                        Tailored Resume (Editable)
+                      </h4>
+                      <textarea
+                        rows={16}
+                        value={tailoredMarkdown}
+                        onChange={(e) => {
+                          setTailoredMarkdown(e.target.value);
+                          setTailoredSavedMsg(null);
+                        }}
+                        className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 font-mono text-[12px] leading-relaxed text-[#1C1917] focus:border-[#E6A82E] focus:bg-[#FFFFFF] focus:outline-none"
+                      />
+                    </div>
+
+                    {showCompare && (
+                      <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FAF9F5] p-4">
+                        <h4 className="mb-2 text-[12.5px] font-semibold text-[#6B655D]">
+                          Your Base Resume (Original)
+                        </h4>
+                        <pre className="max-h-[360px] overflow-y-auto whitespace-pre-wrap rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] p-3 font-mono text-[11.5px] leading-relaxed text-[#6B655D]">
+                          {userProfile?.resume_text || "(No base resume uploaded yet.)"}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-[10px] border border-dashed border-[#E3DFD6] bg-[#FAF9F5] px-6 py-10 text-center">
+                  <p className="text-[13.5px] font-medium text-[#1C1917]">
+                    No tailored resume generated for this job yet
+                  </p>
+                  <p className="mt-1 text-[12px] text-[#6B655D]">
+                    Click &ldquo;Tailor Resume to JD&rdquo; above (or ask PA Sir in the bottom command bar) to generate a custom, ATS-ready version you can export as DOCX or PDF.
                   </p>
                 </div>
               )}

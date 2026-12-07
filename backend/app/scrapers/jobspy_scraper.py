@@ -19,17 +19,124 @@ _INDIA_LOCATION_MARKERS = (
     "india",
     "bengaluru",
     "bangalore",
+    "blr",
     "hyderabad",
+    "hyd",
     "mumbai",
+    "navi mumbai",
+    "thane",
     "delhi",
     "ncr",
     "noida",
     "gurgaon",
     "gurugram",
+    "faridabad",
+    "ghaziabad",
     "pune",
     "chennai",
     "kolkata",
+    "bhubaneswar",
+    "bhubaneshwar",
+    "bbsr",
+    "odisha",
+    "orissa",
+    "cuttack",
+    "rourkela",
+    "puri",
+    "sambalpur",
+    "ahmedabad",
+    "gandhinagar",
+    "surat",
+    "vadodara",
+    "rajkot",
+    "jaipur",
+    "jodhpur",
+    "udaipur",
+    "kota",
+    "chandigarh",
+    "mohali",
+    "panchkula",
+    "kochi",
+    "cochin",
+    "thiruvananthapuram",
+    "trivandrum",
+    "kozhikode",
+    "indore",
+    "bhopal",
+    "coimbatore",
+    "madurai",
+    "tiruchirappalli",
+    "trichy",
+    "visakhapatnam",
+    "vizag",
+    "vijayawada",
+    "tirupati",
+    "warangal",
+    "mysuru",
+    "mysore",
+    "mangaluru",
+    "mangalore",
+    "hubballi",
+    "nagpur",
+    "nashik",
+    "aurangabad",
+    "lucknow",
+    "kanpur",
+    "varanasi",
+    "prayagraj",
+    "patna",
+    "ranchi",
+    "jamshedpur",
+    "dhanbad",
+    "raipur",
+    "bhilai",
+    "guwahati",
+    "dehradun",
+    "haridwar",
+    "shimla",
+    "goa",
+    "puducherry",
+    "jammu",
+    "srinagar",
+    "durgapur",
+    "siliguri",
 )
+
+# Whole-word match so short markers don't fire inside other names ("kota" in "Dakota", "hyd" in "Hyde Park")
+_INDIA_LOCATION_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(m) for m in sorted(_INDIA_LOCATION_MARKERS, key=len, reverse=True)) + r")\b"
+)
+
+_LOCATION_ALIAS_NORMALIZATION: dict[str, str] = {
+    "bbsr": "Bhubaneswar",
+    "bhubaneshwar": "Bhubaneswar",
+    "blr": "Bengaluru",
+    "bangalore": "Bengaluru",
+    "hyd": "Hyderabad",
+    "ggn": "Gurugram",
+    "gurgaon": "Gurugram",
+    "vizag": "Visakhapatnam",
+    "trivandrum": "Thiruvananthapuram",
+    "tvm": "Thiruvananthapuram",
+    "cochin": "Kochi",
+    "mysore": "Mysuru",
+    "mangalore": "Mangaluru",
+    "trichy": "Tiruchirappalli",
+    "ctc": "Cuttack",
+    "rkl": "Rourkela",
+    "amd": "Ahmedabad",
+    "pnq": "Pune",
+    "bom": "Mumbai",
+    "ccu": "Kolkata",
+    "maa": "Chennai",
+}
+
+
+def _normalize_search_location(location: str) -> str:
+    clean = (location or "").strip()
+    if not clean:
+        return "Remote"
+    return _LOCATION_ALIAS_NORMALIZATION.get(clean.lower(), clean)
 
 
 def _is_nan(val: Any) -> bool:
@@ -59,7 +166,7 @@ def _safe_bool(val: Any) -> bool | None:
 
 def _country_for_location(location: str) -> str:
     low = location.lower()
-    if any(marker in low for marker in _INDIA_LOCATION_MARKERS):
+    if _INDIA_LOCATION_RE.search(low):
         return "India"
     if "uk" in low or "london" in low or "united kingdom" in low:
         return "UK"
@@ -230,7 +337,7 @@ async def scrape_jobspy_jobs(
 
     target_sites = sites or list(DEFAULT_JOBSPY_SITES)
     queries = [q.strip() for q in search_queries if q and q.strip()][:3] or ["Software Engineer"]
-    locs = [loc.strip() for loc in locations if loc and loc.strip()][:2] or ["Remote"]
+    locs = [_normalize_search_location(loc) for loc in locations if loc and loc.strip()][:3] or ["Remote"]
     enabled_types = [t for t in (opportunity_types or ["job", "internship"]) if t in ("job", "internship")]
     if not enabled_types:
         enabled_types = ["job", "internship"]

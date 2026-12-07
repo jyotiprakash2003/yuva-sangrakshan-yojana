@@ -76,6 +76,7 @@ export function JobsFilterBar({ filters, onChange, onReset, total }: JobsFilterB
     <section
       className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-4"
       aria-label="Job filters"
+      data-tour="jobs-filters"
     >
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         {/* Search */}

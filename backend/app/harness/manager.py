@@ -103,6 +103,41 @@ class HarnessManager:
         finally:
             conn.close()
 
+    async def _recover_from_model_error(
+        self,
+        agent_id: str,
+        cli_provider: str,
+        model_id: str,
+        adapter: BaseCLIAdapter,
+        prompt: str,
+        json_schema_path: Path | None,
+        timeout_sec: int,
+        result: CLIInvocationResult,
+    ) -> tuple[CLIInvocationResult, str]:
+        """Model not on the user's plan -> switch once and retry. Quota used up -> explain plainly."""
+        import asyncio
+
+        from app.harness import model_selection as ms
+
+        error = f"{result.error or ''}\n{result.text or ''}"
+        if ms.is_model_unavailable_error(error):
+            fallback = await asyncio.to_thread(ms.fallback_model_after_error, agent_id, cli_provider, model_id)
+            if fallback:
+                logger.warning("Model %s unavailable for %s; switching to %s", model_id, agent_id, fallback)
+                ms._write_agent_model(agent_id, fallback)
+                ms.set_model_pinned(agent_id, False)
+                retry = await adapter.invoke(
+                    prompt=prompt,
+                    model_id=fallback,
+                    json_schema_path=json_schema_path,
+                    timeout_sec=timeout_sec,
+                )
+                return retry, fallback
+        elif ms.is_quota_error(error):
+            friendly = await asyncio.to_thread(ms.describe_quota_error_cached, cli_provider, result.error or "")
+            result = result.model_copy(update={"error": friendly})
+        return result, model_id
+
     async def invoke_agent(
         self,
         agent_id: str,
@@ -153,6 +188,10 @@ class HarnessManager:
                 json_schema_path=json_schema_path,
                 timeout_sec=timeout_sec,
             )
+            if not result.ok:
+                result, model_id = await self._recover_from_model_error(
+                    agent_id, cli_provider, model_id, adapter, prompt, json_schema_path, timeout_sec, result
+                )
             return result
         except Exception as exc:
             result = CLIInvocationResult(

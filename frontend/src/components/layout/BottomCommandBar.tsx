@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  GripHorizontal,
   Loader2,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Send,
 } from "lucide-react";
 import { useOffice } from "@/lib/office-context";
@@ -30,6 +33,20 @@ function getAgentIdForMessage(msg: ChatMessage): "pa_sir" | "vidhayak_ji" {
   return "pa_sir";
 }
 
+const CHAT_HEIGHT_KEY = "ysy_chat_height";
+const CHAT_MIN_HEIGHT = 160;
+const CHAT_DEFAULT_HEIGHT = 280;
+
+/** Tallest the message area may get: leave room for the top bar, chat header and input row. */
+function maxChatHeight(): number {
+  if (typeof window === "undefined") return 640;
+  return Math.max(CHAT_MIN_HEIGHT, window.innerHeight - 230);
+}
+
+function clampChatHeight(h: number): number {
+  return Math.round(Math.min(maxChatHeight(), Math.max(CHAT_MIN_HEIGHT, h)));
+}
+
 export function BottomCommandBar() {
   const {
     agents,
@@ -45,6 +62,76 @@ export function BottomCommandBar() {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Resizable chat: drag the handle on the top edge, double-click it (or use the button) to maximize.
+  const [chatHeight, setChatHeight] = useState(CHAT_DEFAULT_HEIGHT);
+  const [maximized, setMaximized] = useState(false);
+  const [resizing, setResizing] = useState(false);
+  const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(CHAT_HEIGHT_KEY));
+      if (Number.isFinite(saved) && saved > 0) setChatHeight(clampChatHeight(saved));
+    } catch {
+      // storage unavailable: keep default
+    }
+    const onResize = () => setChatHeight((h) => clampChatHeight(h));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const persistHeight = useCallback((h: number) => {
+    try {
+      window.localStorage.setItem(CHAT_HEIGHT_KEY, String(h));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const effectiveHeight = maximized ? maxChatHeight() : chatHeight;
+
+  const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { startY: e.clientY, startHeight: effectiveHeight };
+    setMaximized(false);
+    setResizing(true);
+  };
+
+  const onHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    // Dragging up (smaller clientY) makes the chat taller
+    setChatHeight(clampChatHeight(drag.startHeight + (drag.startY - e.clientY)));
+  };
+
+  const onHandlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setResizing(false);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // already released
+    }
+    setChatHeight((h) => {
+      persistHeight(h);
+      return h;
+    });
+  };
+
+  const onHandleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 80 : 24;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      setMaximized(false);
+      const next = clampChatHeight(effectiveHeight + (e.key === "ArrowUp" ? step : -step));
+      setChatHeight(next);
+      persistHeight(next);
+    }
+  };
 
   useEffect(() => {
     if (chatOpen && scrollRef.current) {
@@ -92,10 +179,33 @@ export function BottomCommandBar() {
   };
 
   return (
-    <div className="shrink-0 border-t border-[#E3DFD6] bg-[#FAF9F5]">
+    <div className="shrink-0 border-t border-[#E3DFD6] bg-[#FAF9F5]" data-tour-avoid="command-bar">
       {/* Expandable Chat History Drawer */}
       {chatOpen && (
         <div className="border-b border-[#ECE8E0] bg-[#FFFFFF]">
+          {/* Resize handle: drag to resize, double-click to maximize/restore, arrow keys when focused */}
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize chat. Drag, or use the up and down arrow keys."
+            aria-valuemin={CHAT_MIN_HEIGHT}
+            aria-valuemax={maxChatHeight()}
+            aria-valuenow={effectiveHeight}
+            tabIndex={0}
+            onPointerDown={onHandlePointerDown}
+            onPointerMove={onHandlePointerMove}
+            onPointerUp={onHandlePointerUp}
+            onPointerCancel={onHandlePointerUp}
+            onDoubleClick={() => setMaximized((m) => !m)}
+            onKeyDown={onHandleKeyDown}
+            className={`group flex h-2.5 cursor-ns-resize touch-none select-none items-center justify-center bg-[#FAF9F5] hover:bg-[#F3E7C7] focus:bg-[#F3E7C7] focus:outline-none ${
+              resizing ? "bg-[#F3E7C7]" : ""
+            }`}
+          >
+            <GripHorizontal
+              className={`h-3 w-5 ${resizing ? "text-[#9A6300]" : "text-[#C9C2B6] group-hover:text-[#9A6300]"}`}
+            />
+          </div>
           {/* Drawer Header */}
           <div className="px-4 py-2 border-b border-[#ECE8E0] bg-[#FAF9F5] flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -111,20 +221,34 @@ export function BottomCommandBar() {
                 · Office Command Desk
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setChatOpen(false)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11.5px] text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917] cursor-pointer"
-            >
-              <span>Collapse</span>
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setMaximized((m) => !m)}
+                aria-label={maximized ? "Restore chat size" : "Maximize chat"}
+                title={maximized ? "Restore size" : "Maximize"}
+                className="inline-flex items-center rounded-[6px] p-1 text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917] cursor-pointer"
+              >
+                {maximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11.5px] text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917] cursor-pointer"
+              >
+                <span>Collapse</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Messages List */}
           <div
             ref={scrollRef}
-            className="max-h-[280px] overflow-y-auto px-4 py-3 space-y-3 bg-[#F5F3EE]"
+            style={{ height: effectiveHeight }}
+            className={`overflow-y-auto px-4 py-3 space-y-3 bg-[#F5F3EE] ${
+              resizing ? "" : "transition-[height] duration-150"
+            }`}
           >
             {chatMessages.length === 0 ? (
               <div className="text-center py-6 text-[12.5px] text-[#6B655D]">
@@ -200,22 +324,29 @@ export function BottomCommandBar() {
                       {/* Cited Job Links */}
                       {msg.cited_jobs && msg.cited_jobs.length > 0 && (
                         <div className="mt-2 pt-2 border-t border-[#ECE8E0] flex flex-wrap gap-1.5">
-                          {msg.cited_jobs.map((job) => (
-                            <Link
-                              key={job.id}
-                              href={`/jobs?jobId=${encodeURIComponent(job.id)}`}
-                              onClick={() => setChatOpen(false)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#FAF9F5] hover:bg-[#EFECE5] border border-[#E3DFD6] text-[11px] font-medium text-[#1C1917]"
-                            >
-                              <span className="truncate max-w-[180px]">
-                                {job.title} · {job.company}
-                              </span>
-                              <span className="font-mono text-[#9A6300]">
-                                {job.match_score}%
-                              </span>
-                              <ExternalLink className="w-3 h-3 text-[#9A9389]" />
-                            </Link>
-                          ))}
+                          {msg.cited_jobs.map((job) => {
+                            const targetTab =
+                              speakerId === "pa_sir" &&
+                              msg.content.toLowerCase().includes("tailored resume")
+                                ? "&tab=tailored_resume"
+                                : "";
+                            return (
+                              <Link
+                                key={job.id}
+                                href={`/jobs?jobId=${encodeURIComponent(job.id)}${targetTab}`}
+                                onClick={() => setChatOpen(false)}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#FAF9F5] hover:bg-[#EFECE5] border border-[#E3DFD6] text-[11px] font-medium text-[#1C1917]"
+                              >
+                                <span className="truncate max-w-[180px]">
+                                  {job.title} · {job.company}
+                                </span>
+                                <span className="font-mono text-[#9A6300]">
+                                  {job.match_score}%
+                                </span>
+                                <ExternalLink className="w-3 h-3 text-[#9A9389]" />
+                              </Link>
+                            );
+                          })}
                         </div>
                       )}
                     </div>

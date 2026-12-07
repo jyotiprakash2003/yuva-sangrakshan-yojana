@@ -2,12 +2,15 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { formatScheduleTime } from "@/lib/format";
+import { useAppVersion } from "@/lib/app-version";
 import { useOffice } from "@/lib/office-context";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { CliInstallGuideModal } from "@/components/settings/CliInstallGuideModal";
 import type {
   AgentId,
   AgentOut,
+  BackgroundAutomationStatus,
   CLIModelInfo,
   CLIProvider,
   HarnessStatusResponse,
@@ -52,6 +55,7 @@ const HARNESS_SETTING_KEYS = [
 ] as const;
 
 export default function SettingsPage() {
+  const appVersion = useAppVersion();
   const {
     theme,
     setTheme,
@@ -60,6 +64,7 @@ export default function SettingsPage() {
     harnessStatus: contextHarness,
     refreshSummary,
     refreshHarness,
+    startWalkthrough,
   } = useOffice();
 
   const [agents, setAgents] = useState<AgentOut[]>(contextAgents);
@@ -105,6 +110,13 @@ export default function SettingsPage() {
 
   const [cliGuideOpen, setCliGuideOpen] = useState(false);
 
+  const [bgStatus, setBgStatus] = useState<BackgroundAutomationStatus | null>(null);
+  const [bgSaving, setBgSaving] = useState(false);
+  const [bgMsg, setBgMsg] = useState<string | null>(null);
+  const [huntTimeDraft, setHuntTimeDraft] = useState("08:00");
+  const [matchingModels, setMatchingModels] = useState(false);
+  const [modelMatchMsg, setModelMatchMsg] = useState<string | null>(null);
+
   const [fbCategory, setFbCategory] = useState<"bug" | "feature" | "ux" | "other">("bug");
   const [fbMessage, setFbMessage] = useState("");
   const [fbIncludeVersion, setFbIncludeVersion] = useState(true);
@@ -144,12 +156,15 @@ export default function SettingsPage() {
       api.getHarnessStatus(false),
       api.getSettings(),
       api.getSecretsStatus(),
+      api.getBackgroundStatus(),
     ])
-      .then(([ag, hs, st, sec]) => {
+      .then(([ag, hs, st, sec, bg]) => {
         if (cancelled) return;
         syncAgentForms(ag);
         setHarness(hs);
         setSecretsStatus(sec);
+        setBgStatus(bg);
+        if (bg?.schedule_time) setHuntTimeDraft(bg.schedule_time);
         setOpenaiBaseUrl(sec.openai_base_url || "https://api.openai.com/v1");
         const picked: Record<string, string> = {};
         for (const key of HARNESS_SETTING_KEYS) {
@@ -182,6 +197,27 @@ export default function SettingsPage() {
       setError(e instanceof Error ? e.message : "Failed to refresh CLI models");
     } finally {
       setRefreshingModels(false);
+    }
+  }
+
+  async function handleMatchModelsToPlan() {
+    setMatchingModels(true);
+    setError(null);
+    setModelMatchMsg(null);
+    try {
+      const res = await api.autoConfigureModels();
+      // syncAgentForms keeps any unsaved model edits the user is in the middle of
+      syncAgentForms(res.agents);
+      await refreshSummary();
+      setModelMatchMsg(
+        res.changes.length
+          ? `Updated: ${res.changes.map((c) => `${c.agent_id.replace("_", " ")} → ${c.new}`).join(", ")}`
+          : "Your agents already use the best models your plan allows (hand-picked models are kept)."
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not match models to your plan");
+    } finally {
+      setMatchingModels(false);
     }
   }
 
@@ -436,6 +472,31 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleToggleBackgroundSetting(patch: {
+    run_in_background?: boolean;
+    start_on_boot?: boolean;
+    auto_hunt_enabled?: boolean;
+    schedule_time?: string;
+  }) {
+    setBgSaving(true);
+    setBgMsg(null);
+    setError(null);
+    try {
+      const updated = await api.updateBackgroundConfig(patch);
+      setBgStatus(updated);
+      setHuntTimeDraft(updated.schedule_time || "08:00");
+      setBgMsg(
+        patch.schedule_time
+          ? `Daily hunt moved to ${formatScheduleTime(updated.schedule_time)}.`
+          : "Background & startup preferences updated."
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update background settings");
+    } finally {
+      setBgSaving(false);
+    }
+  }
+
   async function handleSendFeedback(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = fbMessage.trim();
@@ -501,15 +562,39 @@ export default function SettingsPage() {
             Configure local Antigravity CLI and Claude Code models for each office agent.
           </p>
         </div>
-        <button
-          type="button"
-          disabled={refreshingModels}
-          onClick={handleRefreshModels}
-          className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3.5 py-1.5 text-[12.5px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:opacity-50"
-        >
-          {refreshingModels ? "Refreshing Models…" : "Refresh Models"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => startWalkthrough()}
+            className="rounded-[8px] border border-[#EED9A4] bg-[#FDF6E3] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#9A6300] hover:bg-[#FAF0D1] cursor-pointer"
+          >
+            Replay App Walkthrough
+          </button>
+          <button
+            type="button"
+            disabled={refreshingModels}
+            onClick={handleRefreshModels}
+            className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3.5 py-1.5 text-[12.5px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:opacity-50"
+          >
+            {refreshingModels ? "Refreshing Models…" : "Refresh Models"}
+          </button>
+          <button
+            type="button"
+            disabled={matchingModels}
+            onClick={() => void handleMatchModelsToPlan()}
+            title="Detect your Antigravity / Claude Code plan and pick the best allowed model for each agent"
+            className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3.5 py-1.5 text-[12.5px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:opacity-50"
+          >
+            {matchingModels ? "Checking your plan…" : "Match Models to My Plan"}
+          </button>
+        </div>
       </div>
+
+      {modelMatchMsg && (
+        <div className="rounded-[10px] border border-[#C9E8D4] bg-[#EAF6EE] px-4 py-2.5 text-[13px] text-[#1E7A44]">
+          {modelMatchMsg}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-[10px] border border-[#F3C6C6] bg-[#FDECEC] px-4 py-2.5 text-[13px] text-[#B42318]">
@@ -1177,6 +1262,109 @@ export default function SettingsPage() {
         </div>
       </form>
 
+      {/* Background Running & Windows Startup */}
+      <section
+        className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-4"
+        data-tour="settings-background"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#ECE8E0] pb-3">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#1C1917]">
+              Background Office &amp; Windows Startup
+            </h2>
+            <p className="text-[12px] text-[#6B655D]">
+              Keep the office running in the system tray when closed so daily hunts run on schedule, and optionally start minimized on Windows boot.
+            </p>
+          </div>
+          {bgMsg && (
+            <span className="rounded-full bg-[#EAF6EE] px-2.5 py-0.5 text-[11.5px] font-medium text-[#1E7A44]">
+              {bgMsg}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 text-[12.5px] text-[#1C1917]">
+            <input
+              type="checkbox"
+              disabled={bgSaving || !bgStatus}
+              checked={bgStatus?.run_in_background ?? true}
+              onChange={(e) =>
+                void handleToggleBackgroundSetting({ run_in_background: e.target.checked })
+              }
+              className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+            />
+            <div>
+              <div className="font-semibold">Run in background when closed</div>
+              <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
+                Closing the window hides it to the Windows system tray instead of stopping automation.
+              </div>
+            </div>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 text-[12.5px] text-[#1C1917]">
+            <input
+              type="checkbox"
+              disabled={bgSaving || !bgStatus || !bgStatus.startup?.supported}
+              checked={bgStatus ? bgStatus.startup.effective_enabled : true}
+              onChange={(e) =>
+                void handleToggleBackgroundSetting({ start_on_boot: e.target.checked })
+              }
+              className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
+            />
+            <div>
+              <div className="font-semibold">Start on Windows startup</div>
+              <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
+                Launches silently into the tray at login. Also manageable in Windows Task Manager → Startup apps.
+              </div>
+              {bgStatus?.startup?.task_manager_disabled && (
+                <div className="mt-1 rounded bg-[#FEF3DC] px-2 py-0.5 text-[11px] font-medium text-[#9A6300]">
+                  Currently disabled in Windows Task Manager — check to re-enable.
+                </div>
+              )}
+            </div>
+          </label>
+
+          <div className="flex items-start gap-2.5 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 text-[12.5px] text-[#1C1917]">
+            <input
+              id="settings-auto-hunt"
+              type="checkbox"
+              disabled={bgSaving || !bgStatus}
+              checked={bgStatus?.auto_hunt_enabled ?? true}
+              onChange={(e) =>
+                void handleToggleBackgroundSetting({ auto_hunt_enabled: e.target.checked })
+              }
+              className="mt-0.5 h-4 w-4 cursor-pointer accent-[#E6A82E]"
+            />
+            <div>
+              <label htmlFor="settings-auto-hunt" className="cursor-pointer">
+                <div className="font-semibold">Daily auto-hunt</div>
+                <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
+                  Runs your Morning Hunt every day at the time below (tray app or Windows Task, never both).
+                </div>
+              </label>
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  type="time"
+                  value={huntTimeDraft}
+                  disabled={bgSaving || !bgStatus}
+                  onChange={(e) => setHuntTimeDraft(e.target.value)}
+                  onBlur={(e) => {
+                    const v = e.target.value;
+                    if (v && v !== bgStatus?.schedule_time && /^([01]\d|2[0-3]):([0-5]\d)$/.test(v)) {
+                      void handleToggleBackgroundSetting({ schedule_time: v });
+                    }
+                  }}
+                  aria-label="Daily hunt time"
+                  className="rounded-[7px] border border-[#E3DFD6] bg-[#FFFFFF] px-2 py-1 font-mono text-[12px] text-[#1C1917] focus:border-[#E6A82E] focus:outline-none"
+                />
+                <span className="text-[11.5px] text-[#6B655D]">{formatScheduleTime(huntTimeDraft)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Anonymous Feedback Card */}
       <form
         onSubmit={handleSendFeedback}
@@ -1245,7 +1433,7 @@ export default function SettingsPage() {
               onChange={(e) => setFbIncludeVersion(e.target.checked)}
               className="h-3.5 w-3.5 accent-[#E6A82E]"
             />
-            <span>Include app version tag (v3.0.0)</span>
+            <span>Include app version tag{appVersion ? ` (v${appVersion})` : ""}</span>
           </label>
         </div>
 

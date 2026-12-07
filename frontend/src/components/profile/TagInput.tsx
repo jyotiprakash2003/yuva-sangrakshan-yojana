@@ -11,6 +11,7 @@ interface TagInputProps {
   suggestions?: string[];
   quickPicks?: string[];
   resumeSuggestions?: string[];
+  suggestionAliases?: Record<string, string[]>;
 }
 
 export function TagInput({
@@ -21,6 +22,7 @@ export function TagInput({
   suggestions = [],
   quickPicks = [],
   resumeSuggestions = [],
+  suggestionAliases = {},
 }: TagInputProps) {
   const [draft, setDraft] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -29,8 +31,38 @@ export function TagInput({
   const containerRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
 
-  function addSingleTag(rawTag: string) {
+  const aliasLookup = useMemo(() => {
+    const exactMap = new Map<string, string>();
+    for (const [canonical, aliases] of Object.entries(suggestionAliases)) {
+      exactMap.set(canonical.toLowerCase(), canonical);
+      for (const al of aliases) {
+        const key = al.trim().toLowerCase();
+        if (key && !exactMap.has(key)) {
+          exactMap.set(key, canonical);
+        }
+      }
+    }
+    return exactMap;
+  }, [suggestionAliases]);
+
+  const suggestionLookup = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const s of suggestions) m.set(s.toLowerCase(), s);
+    return m;
+  }, [suggestions]);
+
+  function resolveCanonicalTag(rawTag: string): string {
     const clean = rawTag.trim();
+    if (!clean) return "";
+    // A real suggestion ("Odisha", "New Delhi", "UK"...) is always kept as picked;
+    // shortcuts like "bbsr" -> "Bhubaneswar" only apply to text that isn't a suggestion itself.
+    const asSuggestion = suggestionLookup.get(clean.toLowerCase());
+    if (asSuggestion) return asSuggestion;
+    return aliasLookup.get(clean.toLowerCase()) ?? clean;
+  }
+
+  function addSingleTag(rawTag: string) {
+    const clean = resolveCanonicalTag(rawTag);
     if (!clean) return;
     if (values.some((v) => v.toLowerCase() === clean.toLowerCase())) {
       setDraft("");
@@ -44,7 +76,7 @@ export function TagInput({
   function addTags(raw: string) {
     const parts = raw
       .split(",")
-      .map((p) => p.trim())
+      .map((p) => resolveCanonicalTag(p))
       .filter(Boolean);
     if (parts.length === 0) {
       setDraft("");
@@ -74,20 +106,33 @@ export function TagInput({
     );
     const q = draft.trim().toLowerCase();
     if (!q) {
-      return unselected.slice(0, 6);
+      return unselected.slice(0, 8);
     }
+    const exactAliasMatches: string[] = [];
     const prefixMatches: string[] = [];
     const substringMatches: string[] = [];
+    const aliasSubstringMatches: string[] = [];
+
     for (const item of unselected) {
       const low = item.toLowerCase();
-      if (low.startsWith(q)) {
+      const aliases = (suggestionAliases[item] ?? []).map((a) => a.toLowerCase());
+      if (aliases.some((a) => a === q || a.startsWith(q))) {
+        exactAliasMatches.push(item);
+      } else if (low.startsWith(q)) {
         prefixMatches.push(item);
       } else if (low.includes(q)) {
         substringMatches.push(item);
+      } else if (aliases.some((a) => a.includes(q))) {
+        aliasSubstringMatches.push(item);
       }
     }
-    return [...prefixMatches, ...substringMatches].slice(0, 8);
-  }, [suggestions, values, draft]);
+    return [
+      ...prefixMatches,
+      ...exactAliasMatches,
+      ...substringMatches,
+      ...aliasSubstringMatches,
+    ].slice(0, 10);
+  }, [suggestions, suggestionAliases, values, draft]);
 
   const unselectedResume = useMemo(
     () =>

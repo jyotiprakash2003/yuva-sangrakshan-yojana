@@ -2,7 +2,7 @@
 ; Compile with: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ysy-setup.iss
 
 #define MyAppName "Yuva Sangrakshan Yojana"
-#define MyAppVersion "3.0.0"
+#define MyAppVersion "5.0.0"
 #define MyAppPublisher "Yuva Sangrakshan Yojana"
 #define MyAppExeName "YuvaSangrakshanYojana.exe"
 
@@ -20,7 +20,7 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist
-OutputBaseFilename=YuvaSangrakshanYojana-Setup-v3.0
+OutputBaseFilename=YuvaSangrakshanYojana-Setup-v5.0
 SetupIconFile=..\desktop\ysy-logo.ico
 Compression=lzma2/normal
 SolidCompression=yes
@@ -41,6 +41,10 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+; Remove the daily hunt task so it never launches a deleted exe (task name kept for compatibility with older installs)
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""YuvaSangrakshanYojana_8AM_Hunt"" /F"; Flags: runhidden; RunOnceId: "RemoveDailyHuntTask"
 
 [Code]
 function HasWebView2(): Boolean;
@@ -78,6 +82,9 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: string;
 begin
+  if CurUninstallStep = usPostUninstall then
+    // Always remove the Windows startup entry, even on silent uninstall, so it never points at a deleted exe
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'YuvaSangrakshanYojana');
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent()) then
   begin
     DataDir := ExpandConstant('{localappdata}\YuvaSangrakshanYojana');

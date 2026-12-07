@@ -7,6 +7,7 @@ import type { JobOut } from "@/lib/types";
 interface JobsTableProps {
   jobs: JobOut[];
   loading: boolean;
+  refreshing?: boolean;
   selectedJobId?: string | null;
   updatingStatusIds?: Set<string>;
   onSelectJob: (jobId: string, tab: "overview" | "pa_sir") => void;
@@ -27,30 +28,32 @@ function formatDate(iso: string | null | undefined): string {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-function scoreBadgeStyle(score: number): React.CSSProperties {
-  if (score >= 75) return { backgroundColor: "#EAF6EE", color: "#1E7A44" };
-  if (score >= 50) return { backgroundColor: "#FEF3DC", color: "#9A6300" };
-  return { backgroundColor: "#F1EFEA", color: "#78716C" };
+function scoreBadgeClass(score: number): string {
+  if (score >= 75) return "bg-[#EAF6EE] text-[#1E7A44]";
+  if (score >= 50) return "bg-[#FEF3DC] text-[#9A6300]";
+  return "bg-[#F1EFEA] text-[#78716C]";
 }
 
-function workModeBadgeStyle(mode: string): React.CSSProperties {
-  if (mode === "Remote") return { backgroundColor: "#EAF6EE", color: "#1E7A44" };
-  if (mode === "Hybrid") return { backgroundColor: "#EAF2FB", color: "#1D4E89" };
-  if (mode === "Onsite") return { backgroundColor: "#FEF3DC", color: "#9A6300" };
-  return { backgroundColor: "#F1EFEA", color: "#78716C" };
+function workModeBadgeClass(mode: string): string {
+  if (mode === "Remote") return "bg-[#EAF6EE] text-[#1E7A44]";
+  if (mode === "Hybrid") return "bg-[#EAF2FB] text-[#1D4E89]";
+  if (mode === "Onsite") return "bg-[#FEF3DC] text-[#9A6300]";
+  return "bg-[#F1EFEA] text-[#78716C]";
 }
 
 export function JobsTable({
   jobs,
   loading,
+  refreshing = false,
   selectedJobId,
   updatingStatusIds,
   onSelectJob,
   onStatusChange,
 }: JobsTableProps) {
-  if (loading) {
+  // Show the skeleton (not "No matching jobs") while a refresh is still in flight
+  if ((loading || refreshing) && jobs.length === 0) {
     return (
-      <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-6">
+      <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-6" data-tour="jobs-table">
         <div className="space-y-2.5">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-12 rounded-[8px] bg-[#EFECE5]" />
@@ -62,7 +65,10 @@ export function JobsTable({
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-[10px] border border-dashed border-[#E3DFD6] bg-[#FFFFFF] px-6 py-14 text-center">
+      <div
+        className="rounded-[10px] border border-dashed border-[#E3DFD6] bg-[#FFFFFF] px-6 py-14 text-center"
+        data-tour="jobs-table"
+      >
         <p className="text-[14px] font-semibold text-[#1C1917]">No matching jobs found</p>
         <p className="mt-1 text-[12.5px] text-[#6B655D]">
           Try loosening your filters or run a Morning Hunt from the Home Office.
@@ -72,8 +78,21 @@ export function JobsTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF]">
-      <table className="w-full min-w-[960px] border-collapse text-left">
+    <div
+      className="relative overflow-x-auto rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF]"
+      data-tour="jobs-table"
+    >
+      {refreshing && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] bg-[#E6A82E]/80 animate-pulse"
+        />
+      )}
+      <table
+        className={`w-full min-w-[960px] border-collapse text-left transition-opacity duration-150 ${
+          refreshing ? "opacity-75" : "opacity-100"
+        }`}
+      >
         <thead>
           <tr className="border-b border-[#ECE8E0] bg-[#FAF9F5] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#9A9389]">
             <th className="px-4 py-2.5">Role</th>
@@ -144,8 +163,9 @@ export function JobsTable({
                 <td className="px-3 py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                      style={workModeBadgeStyle(job.work_mode)}
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${workModeBadgeClass(
+                        job.work_mode
+                      )}`}
                     >
                       {job.work_mode}
                     </span>
@@ -165,8 +185,9 @@ export function JobsTable({
                 {/* Vidhayak Ji Match Score badge */}
                 <td className="whitespace-nowrap px-3 py-3">
                   <span
-                    className="inline-block rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums"
-                    style={scoreBadgeStyle(job.match_score)}
+                    className={`inline-block rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums ${scoreBadgeClass(
+                      job.match_score
+                    )}`}
                   >
                     {job.match_score}%
                   </span>
@@ -176,12 +197,11 @@ export function JobsTable({
                 <td className="whitespace-nowrap px-3 py-3 font-mono text-[12px] tabular-nums">
                   {job.applicants_display ? (
                     <span
-                      className="inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold"
-                      style={
+                      className={`inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${
                         typeof job.applicants_count === "number" && job.applicants_count <= 50
-                          ? { backgroundColor: "#EAF6EE", color: "#1E7A44" }
-                          : { backgroundColor: "#F1EFEA", color: "#6B655D" }
-                      }
+                          ? "bg-[#EAF6EE] text-[#1E7A44]"
+                          : "bg-[#F1EFEA] text-[#6B655D]"
+                      }`}
                       title="Disclosed applicant count from job source"
                     >
                       {job.applicants_display}

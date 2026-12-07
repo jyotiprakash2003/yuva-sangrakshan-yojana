@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PASirTailoredResume",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "target_role",
+    "tailored_summary",
+    "tailored_resume_markdown",
+    "key_changes",
+    "matched_jd_keywords",
+    "honest_gaps",
+    "pa_advice"
+  ],
+  "properties": {
+    "target_role": { "type": "string" },
+    "tailored_summary": { "type": "string" },
+    "tailored_resume_markdown": { "type": "string" },
+    "key_changes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "matched_jd_keywords": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "honest_gaps": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "pa_advice": { "type": "string" }
+  }
+}

@@ -165,7 +165,7 @@ function WelcomeContent() {
               </span>
             </div>
             <p className="text-[11.5px] text-[#6B655D]">
-              Personal Career Office &amp; Daily 8:00 AM Job Hunt
+              Personal Career Office &amp; Daily Job Hunt
             </p>
           </div>
         </div>
@@ -229,7 +229,7 @@ function WelcomeContent() {
                 },
                 {
                   step: "03",
-                  title: "Run at 8:00 AM or anytime with one click",
+                  title: "Run daily at your chosen time, or anytime with one click",
                   desc: "Collector Sahab fetches openings, Vidhayak Ji scores & shortlists them, and PA Sir writes honest cover letters & emails.",
                 },
               ].map((item) => (

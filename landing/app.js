@@ -40,13 +40,13 @@
 
   function bindDownloadConfig() {
     var cfg = window.YSY_DOWNLOAD || {
-      version: "1.0.0",
-      installerFilename: "YuvaSangrakshanYojana-Setup-v1.0.exe",
-      installerUrl: "./downloads/YuvaSangrakshanYojana-Setup-v1.0.exe",
-      portableZipFilename: "YuvaSangrakshanYojana-Windows-v1.0.zip",
-      portableZipUrl: "./downloads/YuvaSangrakshanYojana-Windows-v1.0.zip",
-      installerSizeLabel: "~55 MB",
-      portableZipSizeLabel: "~57 MB",
+      version: "5.0.0",
+      installerFilename: "YuvaSangrakshanYojana-Setup-v5.0.exe",
+      installerUrl: "./downloads/YuvaSangrakshanYojana-Setup-v5.0.exe",
+      portableZipFilename: "YuvaSangrakshanYojana-Windows-v5.0.zip",
+      portableZipUrl: "./downloads/YuvaSangrakshanYojana-Windows-v5.0.zip",
+      installerSizeLabel: "45.30 MB",
+      portableZipSizeLabel: "57.11 MB",
       sha256: "TBD",
       osRequirement: "Windows 10 / 11 (64-bit)"
     };
@@ -274,7 +274,7 @@
       statusEl.className = "fb-status";
       statusEl.textContent = "";
 
-      var ver = (window.YSY_DOWNLOAD && window.YSY_DOWNLOAD.version) || "3.0.0";
+      var ver = (window.YSY_DOWNLOAD && window.YSY_DOWNLOAD.version) || "5.0.0";
       fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -312,6 +312,52 @@
     });
   }
 
+  function initChangenoteModal() {
+    var backdrop = document.getElementById("changenote-backdrop");
+    if (!backdrop) return;
+
+    var ver = (window.YSY_DOWNLOAD && window.YSY_DOWNLOAD.version) || "5.0.0";
+    var seenKey = "ysy_changenote_seen_" + ver;
+
+    function openChangenote() {
+      backdrop.classList.add("is-open");
+    }
+
+    function closeChangenote() {
+      backdrop.classList.remove("is-open");
+      try {
+        localStorage.setItem(seenKey, "1");
+      } catch (e) {}
+    }
+
+    document.querySelectorAll("[data-open-changenote]").forEach(function (btn) {
+      btn.addEventListener("click", openChangenote);
+    });
+
+    document.querySelectorAll("[data-close-changenote]").forEach(function (closer) {
+      closer.addEventListener("click", closeChangenote);
+    });
+
+    backdrop.addEventListener("click", function (e) {
+      if (e.target === backdrop) closeChangenote();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
+        closeChangenote();
+      }
+    });
+
+    var alreadySeen = false;
+    try {
+      alreadySeen = localStorage.getItem(seenKey) === "1";
+    } catch (e) {}
+
+    if (!alreadySeen) {
+      setTimeout(openChangenote, 220);
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initThemeToggle();
     bindDownloadConfig();
@@ -320,5 +366,6 @@
     initMobileDrawer();
     initCliGuideTabs();
     initFeedbackModal();
+    initChangenoteModal();
   });
 })();

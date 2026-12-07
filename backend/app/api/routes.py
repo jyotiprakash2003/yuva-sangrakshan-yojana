@@ -48,6 +48,7 @@ from app.db.database import (
     serialize_draft_row,
     serialize_hunt_run_row,
     serialize_job_row,
+    serialize_tailored_resume_row,
     serialize_watchlist_row,
     set_setting,
     verify_password,
@@ -56,7 +57,13 @@ from app.events.bus import event_bus
 from app.harness.base import build_utf8_env, hidden_subprocess_kwargs
 from app.harness.manager import harness_manager
 from app.harness.secrets_store import get_secrets_status, update_secrets
+from app.platform.windows_startup import get_windows_startup_status, set_windows_startup
+from app.platform.windows_tasks import query_scheduled_task_status, register_daily_scheduled_task
 from app.scrapers.jobspy_scraper import fetch_linkedin_applicants
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
@@ -69,7 +76,7 @@ OAUTH_STATE_COOKIE_NAME = "ysy_oauth_state"
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _MODEL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
-_SCHEDULE_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+_SCHEDULE_TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 _ATS_SLUG_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 _AGY_BIN_RE = re.compile(r"^agy(\.(exe|cmd|bat))?$", re.IGNORECASE)
 _CLAUDE_BIN_RE = re.compile(r"^claude(\.(exe|cmd|bat))?$", re.IGNORECASE)
@@ -83,6 +90,10 @@ ALLOWED_SETTINGS_KEYS = {
     "cli_timeout_sec",
     "agy_binary_path",
     "claude_binary_path",
+    "run_in_background",
+    "start_on_boot",
+    "auto_hunt_enabled",
+    "walkthrough_completed",
 }
 
 
@@ -173,6 +184,18 @@ class JobPatchRequest(BaseModel):
 
 class PASirDraftRequest(BaseModel):
     custom_instruction: str = ""
+
+
+class TailoredResumeUpdateRequest(BaseModel):
+    tailored_summary: str | None = None
+    tailored_resume_markdown: str | None = None
+
+
+class BackgroundConfigPatchRequest(BaseModel):
+    run_in_background: bool | None = None
+    start_on_boot: bool | None = None
+    auto_hunt_enabled: bool | None = None
+    schedule_time: str | None = None
 
 
 class AskMePatchRequest(BaseModel):
@@ -286,10 +309,10 @@ def _validate_setting_value(key: str, raw_val: Any) -> str:
         if not (30 <= n <= 900):
             raise HTTPException(status_code=400, detail="cli_timeout_sec must be between 30 and 900.")
         return str(n)
-    if key == "vidhayak_review_mode":
+    if key in ("vidhayak_review_mode", "run_in_background", "start_on_boot", "auto_hunt_enabled", "walkthrough_completed"):
         low = val.lower()
         if low not in ("true", "false"):
-            raise HTTPException(status_code=400, detail="vidhayak_review_mode must be 'true' or 'false'.")
+            raise HTTPException(status_code=400, detail=f"{key} must be 'true' or 'false'.")
         return low
     if key == "agy_binary_path":
         if val == "":
@@ -342,45 +365,7 @@ def _parse_resume_bytes(filename: str, raw_bytes: bytes) -> str:
 
 
 def _query_windows_task_status() -> dict[str, Any]:
-    script_path = sys.executable if IS_FROZEN else str(SCRIPTS_DIR / "register_8am_task.ps1")
-    result: dict[str, Any] = {
-        "task_name": SCHEDULED_TASK_NAME,
-        "registered": False,
-        "next_run_time": "",
-        "last_run_time": "",
-        "state": "Not Registered",
-        "script_path": script_path,
-    }
-    try:
-        proc = subprocess.run(
-            ["schtasks.exe", "/Query", "/TN", SCHEDULED_TASK_NAME, "/FO", "LIST", "/V"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=15,
-            env=build_utf8_env(),
-            **hidden_subprocess_kwargs(),
-        )
-        if proc.returncode != 0:
-            return result
-        result["registered"] = True
-        result["state"] = "Ready"
-        for line in (proc.stdout or "").splitlines():
-            if ":" not in line:
-                continue
-            key, val = line.split(":", 1)
-            k = key.strip().lower()
-            v = val.strip()
-            if k == "next run time":
-                result["next_run_time"] = v
-            elif k == "last run time":
-                result["last_run_time"] = v
-            elif k == "status":
-                result["state"] = v or "Ready"
-    except Exception as exc:
-        result["state"] = f"Unavailable ({exc})"
-    return result
+    return query_scheduled_task_status()
 
 
 # ---------------------------------------------------------------------------
@@ -486,20 +471,17 @@ def _recommended_models_for_provider(provider: str, provider_status: dict[str, A
         for m in (provider_status.get("models") or [])
         if isinstance(m, dict) and str(m.get("id", "")).strip()
     ]
-    if provider == "antigravity":
-        strong = (
-            "gemini-4-neon-medium"
-            if (not detected_ids or "gemini-4-neon-medium" in detected_ids)
-            else detected_ids[0]
-        )
-        fast = (
-            "gemini-4-carbon-low"
-            if (not detected_ids or "gemini-4-carbon-low" in detected_ids)
-            else detected_ids[0]
-        )
-        return {"vidhayak_ji": strong, "collector_sahab": fast, "pa_sir": strong}
-    if provider == "claude_code":
-        return {"vidhayak_ji": "sonnet", "collector_sahab": "haiku", "pa_sir": "sonnet"}
+    if provider in ("antigravity", "claude_code"):
+        # Plan-aware: Antigravity uses the account's live `agy models` list, Claude Code its plan tier.
+        from app.harness import model_selection as ms
+
+        picks = ms.recommended_models(provider, refresh=True)
+        if picks:
+            return picks
+        if provider == "claude_code":
+            return ms.pick_claude_models("")
+        fallback = detected_ids[0] if detected_ids else "gemini-4-neon-medium"
+        return {"vidhayak_ji": fallback, "collector_sahab": fallback, "pa_sir": fallback}
     if provider == "gemini_api":
         return {
             "vidhayak_ji": "gemini-2.5-flash",
@@ -520,6 +502,28 @@ def _recommended_models_for_provider(provider: str, provider_status: dict[str, A
         }
     fallback = detected_ids[0] if detected_ids else "default"
     return {"vidhayak_ji": fallback, "collector_sahab": fallback, "pa_sir": fallback}
+
+
+@router.post("/agents/auto-configure-models", dependencies=[Depends(require_auth)])
+async def auto_configure_agent_models() -> dict[str, Any]:
+    """Re-detect the user's CLI plan and give each (unpinned) agent the best model it allows."""
+    from app.harness.model_selection import sync_agent_models
+
+    changes = await asyncio.to_thread(sync_agent_models, refresh=True, force_recommend=True)
+    agents = get_all_agents()
+    for a in agents:
+        await event_bus.publish(
+            "agent_status",
+            {
+                "agent_id": a["id"],
+                "status": a["status"],
+                "current_task": a["current_task"],
+                "last_error": a["last_error"],
+                "cli_provider": a["cli_provider"],
+                "model_id": a["model_id"],
+            },
+        )
+    return {"ok": True, "changes": changes, "agents": agents}
 
 
 @router.get("/agents", dependencies=[Depends(require_auth)])
@@ -561,7 +565,9 @@ async def switch_all_agents_provider(body: SwitchAllAgentsProviderRequest) -> di
             "pa_sir": trimmed_model,
         }
     else:
-        target_models = _recommended_models_for_provider(body.cli_provider, provider_status)
+        target_models = await asyncio.to_thread(
+            _recommended_models_for_provider, body.cli_provider, provider_status
+        )
 
     conn = get_connection()
     try:
@@ -577,6 +583,12 @@ async def switch_all_agents_provider(body: SwitchAllAgentsProviderRequest) -> di
                 )
     finally:
         conn.close()
+
+    from app.harness.model_selection import set_model_pinned
+
+    explicit_model = bool(body.model_id and body.model_id.strip())
+    for agent_id in ("vidhayak_ji", "collector_sahab", "pa_sir"):
+        set_model_pinned(agent_id, explicit_model)
 
     updated_agents = get_all_agents()
     for updated in updated_agents:
@@ -626,6 +638,12 @@ async def patch_agent(agent_id: str, body: AgentPatchRequest) -> dict[str, Any]:
         conn.commit()
     finally:
         conn.close()
+
+    if body.model_id is not None:
+        from app.harness.model_selection import set_model_pinned
+
+        # A hand-picked model is kept until the user's plan stops including it
+        set_model_pinned(agent_id, True)
 
     updated = get_agent(agent_id)
     await event_bus.publish(
@@ -718,7 +736,15 @@ async def patch_settings(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
     for key, val in payload.items():
         validated[str(key)] = _validate_setting_value(str(key), val)
     for key, clean_val in validated.items():
-        set_setting(key, clean_val)
+        if key == "schedule_time":
+            await _apply_schedule_time(clean_val)
+        else:
+            set_setting(key, clean_val)
+    if "start_on_boot" in validated:
+        try:
+            await asyncio.to_thread(set_windows_startup, validated["start_on_boot"] == "true")
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to update Windows startup setting: {exc}")
     all_settings = get_all_settings()
     return {k: v for k, v in all_settings.items() if k in ALLOWED_SETTINGS_KEYS}
 
@@ -1221,7 +1247,8 @@ async def list_jobs(
         rows = conn.execute(
             f"""
             SELECT j.*,
-                   EXISTS(SELECT 1 FROM job_drafts d WHERE d.job_id = j.id) AS has_draft
+                   EXISTS(SELECT 1 FROM job_drafts d WHERE d.job_id = j.id) AS has_draft,
+                   EXISTS(SELECT 1 FROM tailored_resumes tr WHERE tr.job_id = j.id) AS has_tailored_resume
             FROM jobs j
             {where_sql}
             {order_sql}
@@ -1242,7 +1269,8 @@ async def get_job_detail(job_id: str) -> dict[str, Any]:
         row = conn.execute(
             """
             SELECT j.*,
-                   EXISTS(SELECT 1 FROM job_drafts d WHERE d.job_id = j.id) AS has_draft
+                   EXISTS(SELECT 1 FROM job_drafts d WHERE d.job_id = j.id) AS has_draft,
+                   EXISTS(SELECT 1 FROM tailored_resumes tr WHERE tr.job_id = j.id) AS has_tailored_resume
             FROM jobs j
             WHERE j.id = ?
             """,
@@ -1251,8 +1279,10 @@ async def get_job_detail(job_id: str) -> dict[str, Any]:
         if row is None:
             raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
         draft_row = conn.execute("SELECT * FROM job_drafts WHERE job_id = ?", (job_id,)).fetchone()
+        tailored_row = conn.execute("SELECT * FROM tailored_resumes WHERE job_id = ?", (job_id,)).fetchone()
         detail = serialize_job_row(row, include_raw=True)
         detail["draft"] = serialize_draft_row(draft_row)
+        detail["tailored_resume"] = serialize_tailored_resume_row(tailored_row)
         return detail
     finally:
         conn.close()
@@ -1382,6 +1412,124 @@ async def invoke_pa_sir_draft(
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"PA Sir draft generation failed: {exc}")
+
+
+@router.get("/jobs/{job_id}/tailor-resume", dependencies=[Depends(require_auth)])
+async def get_tailored_resume(job_id: str) -> dict[str, Any]:
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT * FROM tailored_resumes WHERE job_id = ?", (job_id,)).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"No tailored resume saved for job '{job_id}'.")
+    return serialize_tailored_resume_row(row) or {}
+
+
+@router.post("/jobs/{job_id}/tailor-resume", dependencies=[Depends(require_auth)])
+async def create_tailored_resume(
+    job_id: str,
+    body: PASirDraftRequest | None = Body(default=None),
+) -> dict[str, Any]:
+    conn = get_connection()
+    try:
+        exists = conn.execute("SELECT 1 FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    finally:
+        conn.close()
+    if exists is None:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
+
+    from app.agents.pa_sir import tailor_resume_for_job
+
+    req = body or PASirDraftRequest()
+    try:
+        return await tailor_resume_for_job(job_id=job_id, custom_instruction=req.custom_instruction)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Resume tailoring failed: {exc}")
+
+
+@router.put("/jobs/{job_id}/tailor-resume", dependencies=[Depends(require_auth)])
+async def save_tailored_resume_edits(
+    job_id: str,
+    body: TailoredResumeUpdateRequest,
+) -> dict[str, Any]:
+    from app.agents.pa_sir import update_tailored_resume
+
+    try:
+        return update_tailored_resume(
+            job_id=job_id,
+            tailored_summary=body.tailored_summary,
+            tailored_resume_markdown=body.tailored_resume_markdown,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/jobs/{job_id}/tailor-resume/export", dependencies=[Depends(require_auth)])
+async def export_tailored_resume(
+    job_id: str,
+    format: Literal["docx", "pdf", "md"] = Query("docx"),
+) -> Response:
+    conn = get_connection()
+    try:
+        job_row = conn.execute("SELECT title, company FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        tr_row = conn.execute("SELECT * FROM tailored_resumes WHERE job_id = ?", (job_id,)).fetchone()
+    finally:
+        conn.close()
+
+    if job_row is None:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
+    if tr_row is None:
+        raise HTTPException(status_code=404, detail="Generate a tailored resume first before exporting.")
+
+    profile = get_profile_dict()
+    full_name = (profile.get("full_name") or "").strip() or "Candidate"
+    company = str(job_row["company"] or "Company")
+    role = str(tr_row["target_role"] or job_row["title"] or "Role")
+    summary = str(tr_row["tailored_summary"] or "")
+    markdown = str(tr_row["tailored_resume_markdown"] or "")
+
+    slug_base = re.sub(r"[^A-Za-z0-9]+", "_", f"{full_name}_{company}_{role}").strip("_")[:64] or "tailored_resume"
+
+    from app.agents.resume_export import build_resume_docx_bytes, build_resume_pdf_bytes
+
+    if format == "md":
+        content = markdown.encode("utf-8")
+        return Response(
+            content=content,
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{slug_base}.md"'},
+        )
+    if format == "pdf":
+        pdf_bytes = await asyncio.to_thread(
+            build_resume_pdf_bytes,
+            full_name=full_name,
+            target_role=role,
+            company=company,
+            tailored_summary=summary,
+            resume_markdown=markdown,
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{slug_base}.pdf"'},
+        )
+
+    docx_bytes = await asyncio.to_thread(
+        build_resume_docx_bytes,
+        full_name=full_name,
+        target_role=role,
+        company=company,
+        tailored_summary=summary,
+        resume_markdown=markdown,
+    )
+    return Response(
+        content=docx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{slug_base}.docx"'},
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1652,6 +1800,60 @@ async def send_chat_message(body: ChatSendRequest) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+@router.get("/automations/background-status", dependencies=[Depends(require_auth)])
+async def get_background_status() -> dict[str, Any]:
+    startup = await asyncio.to_thread(get_windows_startup_status)
+    return {
+        "run_in_background": get_setting("run_in_background", "true").strip().lower() != "false",
+        "start_on_boot": get_setting("start_on_boot", "true").strip().lower() != "false",
+        "auto_hunt_enabled": get_setting("auto_hunt_enabled", "true").strip().lower() != "false",
+        "schedule_time": get_setting("schedule_time", "08:00").strip() or "08:00",
+        "last_auto_hunt_date": get_setting("last_auto_hunt_date", "").strip(),
+        "startup": startup,
+    }
+
+
+async def _apply_schedule_time(clean_time: str) -> None:
+    """Save the user's daily hunt time and keep every scheduler in step with it."""
+    previous = get_setting("schedule_time", "08:00").strip()
+    set_setting("schedule_time", clean_time)
+    if previous == clean_time:
+        return
+    # A newly chosen time that already passed today starts tomorrow, instead of firing a hunt right now.
+    m = _SCHEDULE_TIME_RE.fullmatch(clean_time)
+    now = datetime.now()
+    if m and now >= now.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0):
+        from app.pipeline.scheduler import claim_daily_run
+
+        claim_daily_run(now.strftime("%Y-%m-%d"))
+    # Move the Windows Task Scheduler entry too, if the user installed one.
+    try:
+        status_now = await asyncio.to_thread(query_scheduled_task_status)
+        if status_now.get("registered"):
+            await asyncio.to_thread(register_daily_scheduled_task, clean_time)
+    except Exception:
+        logger.exception("Could not move the Windows scheduled task to %s", clean_time)
+
+
+@router.patch("/automations/background-config", dependencies=[Depends(require_auth)])
+async def patch_background_config(body: BackgroundConfigPatchRequest) -> dict[str, Any]:
+    if body.run_in_background is not None:
+        set_setting("run_in_background", "true" if body.run_in_background else "false")
+    if body.auto_hunt_enabled is not None:
+        set_setting("auto_hunt_enabled", "true" if body.auto_hunt_enabled else "false")
+    if body.schedule_time is not None:
+        clean_time = body.schedule_time.strip()
+        if not _SCHEDULE_TIME_RE.fullmatch(clean_time):
+            raise HTTPException(status_code=400, detail="schedule_time must be in 24-hour HH:MM format (e.g. 08:00).")
+        await _apply_schedule_time(clean_time)
+    if body.start_on_boot is not None:
+        try:
+            await asyncio.to_thread(set_windows_startup, bool(body.start_on_boot))
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to update Windows startup entry: {exc}")
+    return await get_background_status()
+
+
 @router.get("/automations/task-status", dependencies=[Depends(require_auth)])
 async def get_task_status() -> dict[str, Any]:
     return await asyncio.to_thread(_query_windows_task_status)
@@ -1667,97 +1869,13 @@ async def register_scheduled_task(body: RegisterTaskRequest | None = Body(defaul
             detail="Invalid schedule_time. Expected 24-hour HH:MM format (e.g. 08:00).",
         )
 
-    if IS_FROZEN:
-        exe_path = sys.executable
-        exe_dir = str(Path(exe_path).parent)
-        ps_inline = (
-            "$ErrorActionPreference='Stop'; "
-            f"$t=[DateTime]::ParseExact('{schedule_time}','HH:mm',[Globalization.CultureInfo]::InvariantCulture); "
-            f"$a=New-ScheduledTaskAction -Execute '{exe_path}' -Argument '--run-morning-hunt' -WorkingDirectory '{exe_dir}'; "
-            "$tr=New-ScheduledTaskTrigger -Daily -At $t; "
-            "$s=New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1); "
-            f"Register-ScheduledTask -TaskName '{SCHEDULED_TASK_NAME}' -Action $a -Trigger $tr -Settings $s -Description 'Yuva Sangrakshan Yojana automated Morning Job Hunt.' -Force | Out-Null"
-        )
-
-        def _run_frozen_ps() -> subprocess.CompletedProcess[str]:
-            return subprocess.run(
-                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_inline],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=30,
-                env=build_utf8_env(),
-                **hidden_subprocess_kwargs(),
-            )
-
-        proc = await asyncio.to_thread(_run_frozen_ps)
-        if proc.returncode != 0:
-            err = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to register Windows Scheduled Task: {err[:500]}",
-            )
-        set_setting("schedule_time", schedule_time)
-        return await asyncio.to_thread(_query_windows_task_status)
-
-    script_path = SCRIPTS_DIR / "register_8am_task.ps1"
-    if not script_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail=f"Scheduler registration script not found at {script_path}.",
-        )
-
-    def _run_ps() -> subprocess.CompletedProcess[str]:
-        cmd = [
-            "powershell.exe",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(script_path),
-            "-ScheduleTime",
-            schedule_time,
-        ]
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-            env=build_utf8_env(),
-            **hidden_subprocess_kwargs(),
-        )
-        # Only fall back without -ScheduleTime if PowerShell reports ParameterNotFound
-        if proc.returncode != 0 and "ParameterNotFound" in (proc.stderr or ""):
-            proc = subprocess.run(
-                [
-                    "powershell.exe",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-File",
-                    str(script_path),
-                ],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=30,
-                env=build_utf8_env(),
-                **hidden_subprocess_kwargs(),
-            )
-        return proc
-
-    proc = await asyncio.to_thread(_run_ps)
-    if proc.returncode != 0:
-        err = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to register Windows Scheduled Task: {err[:500]}",
-        )
+    try:
+        res = await asyncio.to_thread(register_daily_scheduled_task, schedule_time)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
 
     set_setting("schedule_time", schedule_time)
-    return await asyncio.to_thread(_query_windows_task_status)
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -2089,6 +2207,20 @@ async def auth_complete_onboarding(ysy_session: str | None = Cookie(default=None
         row = conn.execute("SELECT * FROM auth_users WHERE id = ?", (user["id"],)).fetchone()
     finally:
         conn.close()
+
+    # Prevent surprise Day-1 scheduled run immediately after finishing onboarding in the afternoon
+    if not get_setting("last_auto_hunt_date", "").strip():
+        sched_str = get_setting("schedule_time", "08:00").strip()
+        m = _SCHEDULE_TIME_RE.fullmatch(sched_str)
+        now = datetime.now()
+        sched_dt = now.replace(
+            hour=int(m.group(1)) if m else 8,
+            minute=int(m.group(2)) if m else 0,
+            second=0,
+            microsecond=0,
+        )
+        if now >= sched_dt:
+            set_setting("last_auto_hunt_date", now.strftime("%Y-%m-%d"))
 
     return {"ok": True, "user": serialize_auth_user(row)}
 

@@ -1,4 +1,4 @@
-"""Standalone 8:00 AM Morning Hunt runner for Yuva Sangrakshan Yojana.
+"""Standalone daily scheduled Morning Hunt runner for Yuva Sangrakshan Yojana.
 
 If the local backend server (http://127.0.0.1:8000) is running, triggers
 POST /api/hunt/run synchronously (authenticating with X-YSY-Service-Token) so
@@ -182,7 +182,23 @@ def main() -> int:
     parser.add_argument("--skip-jobspy", action="store_true")
     parser.add_argument("--skip-llm", action="store_true")
     parser.add_argument("--max-jobs-per-source", type=int, default=30)
+    parser.add_argument("--force", action="store_true", help="Run even if today's scheduled hunt already ran")
     args = parser.parse_args()
+
+    if args.trigger_type == "scheduled_8am" and not args.force:
+        backend_str = str(BACKEND_DIR)
+        if backend_str not in sys.path:
+            sys.path.insert(0, backend_str)
+        from app.db.database import init_db
+        from app.pipeline.scheduler import auto_hunt_enabled, claim_daily_run
+
+        init_db()
+        if not auto_hunt_enabled():
+            _append_log("INFO", {"ok": True, "skipped": True, "reason": "Daily auto-hunt disabled in Settings"})
+            return 0
+        if not claim_daily_run(datetime.now().strftime("%Y-%m-%d")):
+            _append_log("INFO", {"ok": True, "skipped": True, "reason": "Today's scheduled hunt already claimed"})
+            return 0
 
     hours_old = _resolve_hours_old(args.hours_old)
 

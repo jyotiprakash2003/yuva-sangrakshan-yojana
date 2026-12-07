@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from app.db.database import get_setting
+from app.db.database import get_setting, set_setting
 from app.harness.base import (
     BaseCLIAdapter,
     CLIInvocationResult,
@@ -53,6 +53,41 @@ class ClaudeCodeAdapter(BaseCLIAdapter):
                 return str(candidate)
         return None
 
+    def _read_disk_version_cache(self, binary: str) -> str | None:
+        # npm/.cmd shims don't change when the real CLI updates, so their stat can't validate a cache
+        if not binary.lower().endswith(".exe"):
+            return None
+        try:
+            st = Path(binary).stat()
+            raw = get_setting("cli_probe_cache_claude", "").strip()
+            if not raw:
+                return None
+            cached = json.loads(raw)
+            if (
+                isinstance(cached, dict)
+                and cached.get("binary") == binary
+                and cached.get("size") == int(st.st_size)
+                and cached.get("mtime_ns") == int(st.st_mtime_ns)
+            ):
+                ver = cached.get("version")
+                return ver if isinstance(ver, str) and ver else None
+        except Exception:
+            pass
+        return None
+
+    def _write_disk_version_cache(self, binary: str, version: str) -> None:
+        try:
+            st = Path(binary).stat()
+            payload = {
+                "binary": binary,
+                "size": int(st.st_size),
+                "mtime_ns": int(st.st_mtime_ns),
+                "version": version,
+            }
+            set_setting("cli_probe_cache_claude", json.dumps(payload, ensure_ascii=False))
+        except Exception:
+            pass
+
     def get_version(self, refresh: bool = False) -> str:
         binary = self.resolve_binary()
         if not binary:
@@ -61,6 +96,12 @@ class ClaudeCodeAdapter(BaseCLIAdapter):
             return ""
         if not refresh and self._version_cache is not None and self._version_binary == binary:
             return self._version_cache
+        if not refresh:
+            cached_ver = self._read_disk_version_cache(binary)
+            if cached_ver:
+                self._version_cache = cached_ver
+                self._version_binary = binary
+                return cached_ver
         try:
             proc = subprocess.run(
                 [binary, "--version"],
@@ -76,6 +117,8 @@ class ClaudeCodeAdapter(BaseCLIAdapter):
             version = out.splitlines()[0].strip() if out else ""
             self._version_cache = version
             self._version_binary = binary
+            if version:
+                self._write_disk_version_cache(binary, version)
             return version
         except Exception:
             return ""
@@ -118,7 +161,7 @@ class ClaudeCodeAdapter(BaseCLIAdapter):
             errors="replace",
             timeout=timeout_sec,
             env=build_utf8_env(),
-            **hidden_subprocess_kwargs(),
+            **hidden_subprocess_kwargs(has_input=True),
         )
 
     async def invoke(

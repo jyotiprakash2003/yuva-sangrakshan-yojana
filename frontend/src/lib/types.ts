@@ -181,6 +181,22 @@ export interface JobOut {
   scraped_at: string;
   classified_at: string | null;
   has_draft: boolean;
+  has_tailored_resume?: boolean;
+}
+
+export interface TailoredResume {
+  id: string;
+  job_id: string;
+  agent_id: string;
+  target_role: string;
+  tailored_summary: string;
+  tailored_resume_markdown: string;
+  key_changes: string[];
+  matched_jd_keywords: string[];
+  honest_gaps: string[];
+  pa_advice: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface JobDraft {
@@ -202,6 +218,7 @@ export interface JobDraft {
 export interface JobDetail extends JobOut {
   description_raw: string;
   draft: JobDraft | null;
+  tailored_resume?: TailoredResume | null;
 }
 
 export interface AskMeItem {
@@ -254,6 +271,23 @@ export interface AutomationTaskStatus {
   last_run_time: string;
   state: string;
   script_path: string;
+}
+
+export interface WindowsStartupStatus {
+  supported: boolean;
+  run_key_present: boolean;
+  task_manager_disabled: boolean;
+  effective_enabled: boolean;
+  command: string;
+}
+
+export interface BackgroundAutomationStatus {
+  run_in_background: boolean;
+  start_on_boot: boolean;
+  auto_hunt_enabled: boolean;
+  schedule_time: string;
+  last_auto_hunt_date: string;
+  startup: WindowsStartupStatus;
 }
 
 export interface HealthResponse {

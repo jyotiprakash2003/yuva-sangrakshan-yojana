@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useOffice } from "@/lib/office-context";
 import { api } from "@/lib/api";
+import { shortVersion, useAppVersion } from "@/lib/app-version";
 import type { AgentOut, CLIModelInfo, CLIProvider } from "@/lib/types";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 
@@ -332,6 +333,7 @@ function AgentModelPopover({
 }
 
 export function Sidebar() {
+  const appVersion = useAppVersion();
   const pathname = usePathname();
   const {
     summary,
@@ -430,7 +432,7 @@ export function Sidebar() {
           </div>
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="text-[10.5px] font-mono px-1.5 py-0.5 rounded-full bg-[#EFECE5] text-[#6B655D] border border-[#E3DFD6]">
-              v3.0
+              {shortVersion(appVersion) || "…"}
             </span>
             <span className="text-[11px] text-[#9A9389] truncate">
               Local Office
@@ -514,7 +516,10 @@ export function Sidebar() {
       </nav>
 
       {/* MAIN OFFICE agents list */}
-      <div className="mt-2 pt-2.5 px-2.5 border-t border-[#ECE8E0] flex-1 overflow-y-auto">
+      <div
+        className="mt-2 pt-2.5 px-2.5 border-t border-[#ECE8E0] flex-1 overflow-y-auto"
+        data-tour="sidebar-agents"
+      >
         <div className="px-2 mb-2 flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A9389]">
             MAIN OFFICE

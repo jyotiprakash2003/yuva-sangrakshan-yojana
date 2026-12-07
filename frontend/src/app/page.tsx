@@ -7,7 +7,7 @@ import { TokensCard } from "@/components/dashboard/TokensCard";
 import { ActiveAgentsCard } from "@/components/dashboard/ActiveAgentsCard";
 import { HuntPipelineCard } from "@/components/dashboard/HuntPipelineCard";
 import { AskMePanel } from "@/components/dashboard/AskMePanel";
-import { JobDrawer } from "@/components/drawers/JobDrawer";
+import { JobDrawer, type DrawerTab } from "@/components/drawers/JobDrawer";
 
 export default function HomeOfficePage() {
   const {
@@ -21,7 +21,7 @@ export default function HomeOfficePage() {
   } = useOffice();
 
   const [drawerJobId, setDrawerJobId] = useState<string | null>(null);
-  const [drawerTab, setDrawerTab] = useState<"overview" | "pa_sir">("pa_sir");
+  const [drawerTab, setDrawerTab] = useState<DrawerTab>("pa_sir");
   const [askMeRefresh, setAskMeRefresh] = useState(0);
 
   const latestHunt = activeHunt ?? summary?.latest_hunt ?? null;
@@ -93,31 +93,37 @@ export default function HomeOfficePage() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* Left / Center Column */}
         <div className="space-y-5">
-          <TokensCard tokens={summary?.tokens ?? null} agents={agents} />
+          <div data-tour="home-tokens">
+            <TokensCard tokens={summary?.tokens ?? null} agents={agents} />
+          </div>
 
           {/* Lower Split: 2 cards side-by-side */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <ActiveAgentsCard agents={agents} sseConnected={sseConnected} />
-            <HuntPipelineCard
-              latestHunt={latestHunt}
-              triggering={huntTriggering}
-              onRunHunt={triggerMorningHunt}
-            />
+            <div data-tour="home-hunt">
+              <HuntPipelineCard
+                latestHunt={latestHunt}
+                triggering={huntTriggering}
+                onRunHunt={triggerMorningHunt}
+              />
+            </div>
           </div>
         </div>
 
         {/* Right Tall Column: Ask me Panel */}
-        <AskMePanel
-          refreshSignal={askMeRefresh}
-          pendingCount={summary?.counts.ask_me_pending ?? 0}
-          onOpenJob={(jobId, tab = "pa_sir") => {
-            setDrawerTab(tab);
-            setDrawerJobId(jobId);
-          }}
-          onResolved={() => {
-            refreshSummary();
-          }}
-        />
+        <div data-tour="home-askme">
+          <AskMePanel
+            refreshSignal={askMeRefresh}
+            pendingCount={summary?.counts.ask_me_pending ?? 0}
+            onOpenJob={(jobId, tab = "pa_sir") => {
+              setDrawerTab(tab);
+              setDrawerJobId(jobId);
+            }}
+            onResolved={() => {
+              refreshSummary();
+            }}
+          />
+        </div>
       </div>
 
       {/* Slide-over PA Sir Job Drawer */}

@@ -119,6 +119,18 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE jobs ADD COLUMN applicants_display TEXT NOT NULL DEFAULT ''"
             )
+        # Idempotent v4 defaults for background mode, startup, and walkthrough
+        for k, v in (
+            ("run_in_background", "true"),
+            ("start_on_boot", "true"),
+            ("auto_hunt_enabled", "true"),
+            ("last_auto_hunt_date", ""),
+            ("walkthrough_completed", "false"),
+        ):
+            conn.execute(
+                "INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)",
+                (k, v),
+            )
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.commit()
@@ -293,6 +305,7 @@ def serialize_job_row(row: sqlite3.Row | dict[str, Any], *, include_raw: bool = 
         "scraped_at": normalize_utc_ts(r.get("scraped_at")),
         "classified_at": normalize_utc_ts(r.get("classified_at")),
         "has_draft": bool(r.get("has_draft", False)),
+        "has_tailored_resume": bool(r.get("has_tailored_resume", False)),
     }
     if include_raw:
         out["description_raw"] = r.get("description_raw") or ""
@@ -316,6 +329,27 @@ def serialize_draft_row(row: sqlite3.Row | dict[str, Any] | None) -> dict[str, A
         "cold_email_subject": r.get("cold_email_subject") or "",
         "cold_email_body": r.get("cold_email_body") or "",
         "linkedin_dm": r.get("linkedin_dm") or "",
+        "created_at": normalize_utc_ts(r.get("created_at")) or "",
+        "updated_at": normalize_utc_ts(r.get("updated_at")) or "",
+    }
+
+
+def serialize_tailored_resume_row(row: sqlite3.Row | dict[str, Any] | None) -> dict[str, Any] | None:
+    """Convert a tailored_resumes row into TailoredResumeOut."""
+    if row is None:
+        return None
+    r = dict(row)
+    return {
+        "id": r["id"],
+        "job_id": r["job_id"],
+        "agent_id": r.get("agent_id") or "pa_sir",
+        "target_role": r.get("target_role") or "",
+        "tailored_summary": r.get("tailored_summary") or "",
+        "tailored_resume_markdown": r.get("tailored_resume_markdown") or "",
+        "key_changes": _safe_json_loads(r.get("key_changes_json"), []),
+        "matched_jd_keywords": _safe_json_loads(r.get("matched_jd_keywords_json"), []),
+        "honest_gaps": _safe_json_loads(r.get("honest_gaps_json"), []),
+        "pa_advice": r.get("pa_advice") or "",
         "created_at": normalize_utc_ts(r.get("created_at")) or "",
         "updated_at": normalize_utc_ts(r.get("updated_at")) or "",
     }

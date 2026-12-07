@@ -38,12 +38,32 @@ def _dedupe_str_list(items: list[Any], limit: int = 8) -> list[str]:
     return out
 
 
+_LOCATION_ALIASES: dict[str, str] = {
+    "bbsr": "Bhubaneswar",
+    "bhubaneshwar": "Bhubaneswar",
+    "blr": "Bengaluru",
+    "bangalore": "Bengaluru",
+    "hyd": "Hyderabad",
+    "vizag": "Visakhapatnam",
+    "trivandrum": "Thiruvananthapuram",
+    "cochin": "Kochi",
+    "gurgaon": "Gurugram",
+    "ctc": "Cuttack",
+    "rkl": "Rourkela",
+}
+
+
 def _deterministic_expansion(profile: dict[str, Any]) -> dict[str, list[str]]:
     target_roles = _dedupe_str_list(profile.get("target_roles") or [], limit=5)
     if not target_roles:
         target_roles = ["Software Engineer", "Full Stack Engineer"]
 
-    preferred_locations = _dedupe_str_list(profile.get("preferred_locations") or [], limit=5)
+    raw_locations = profile.get("preferred_locations") or []
+    normalized_locations = [
+        _LOCATION_ALIASES.get(str(loc or "").strip().lower(), str(loc or "").strip())
+        for loc in raw_locations
+    ]
+    preferred_locations = _dedupe_str_list(normalized_locations, limit=5)
     if not preferred_locations:
         preferred_locations = ["Remote", "India"]
 

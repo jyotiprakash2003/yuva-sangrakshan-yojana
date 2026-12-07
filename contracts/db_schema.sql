@@ -123,6 +123,21 @@ CREATE TABLE IF NOT EXISTS job_drafts (
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS tailored_resumes (
+    id TEXT PRIMARY KEY,
+    job_id TEXT NOT NULL UNIQUE REFERENCES jobs(id) ON DELETE CASCADE,
+    agent_id TEXT NOT NULL DEFAULT 'pa_sir' REFERENCES agents(id),
+    target_role TEXT NOT NULL DEFAULT '',
+    tailored_summary TEXT NOT NULL DEFAULT '',
+    tailored_resume_markdown TEXT NOT NULL DEFAULT '',
+    key_changes_json TEXT NOT NULL DEFAULT '[]',
+    matched_jd_keywords_json TEXT NOT NULL DEFAULT '[]',
+    honest_gaps_json TEXT NOT NULL DEFAULT '[]',
+    pa_advice TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS agent_runs (
     id TEXT PRIMARY KEY,
     agent_id TEXT NOT NULL REFERENCES agents(id),
@@ -203,4 +218,9 @@ INSERT OR IGNORE INTO app_settings (key, value) VALUES
 ('vidhayak_review_mode', 'true'),
 ('cli_timeout_sec', '180'),
 ('agy_binary_path', ''),
-('claude_binary_path', '');
+('claude_binary_path', ''),
+('run_in_background', 'true'),
+('start_on_boot', 'true'),
+('auto_hunt_enabled', 'true'),
+('last_auto_hunt_date', ''),
+('walkthrough_completed', 'false');

@@ -7,7 +7,7 @@ import { useOffice } from "@/lib/office-context";
 import type { JobOut } from "@/lib/types";
 import { JobsFilterBar, type JobFilters } from "@/components/jobs/JobsFilterBar";
 import { JobsTable } from "@/components/jobs/JobsTable";
-import { JobDrawer } from "@/components/drawers/JobDrawer";
+import { JobDrawer, type DrawerTab } from "@/components/drawers/JobDrawer";
 
 const PAGE_SIZE = 50;
 
@@ -40,15 +40,18 @@ function JobsLedgerContent() {
   const [jobs, setJobs] = useState<JobOut[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updatingStatusIds, setUpdatingStatusIds] = useState<Set<string>>(() => new Set());
 
   const [selectedJobId, setSelectedJobId] = useState<string | null>(
     searchParams.get("jobId")
   );
-  const [drawerTab, setDrawerTab] = useState<"overview" | "pa_sir">(
+  const [drawerTab, setDrawerTab] = useState<DrawerTab>(
     searchParams.get("tab") === "overview"
       ? "overview"
+      : searchParams.get("tab") === "tailored_resume"
+      ? "tailored_resume"
       : searchParams.get("jobId")
       ? "pa_sir"
       : "overview"
@@ -65,7 +68,13 @@ function JobsLedgerContent() {
   useEffect(() => {
     if (urlJobId) {
       setSelectedJobId(urlJobId);
-      setDrawerTab(urlTab === "overview" ? "overview" : "pa_sir");
+      setDrawerTab(
+        urlTab === "overview"
+          ? "overview"
+          : urlTab === "tailored_resume"
+          ? "tailored_resume"
+          : "pa_sir"
+      );
     }
   }, [urlJobId, urlTab]);
 
@@ -103,6 +112,7 @@ function JobsLedgerContent() {
       if (reqId !== requestIdRef.current) return;
       setJobs(res.items ?? []);
       setTotal(res.total ?? 0);
+      setHasLoadedOnce(true);
     } catch (e) {
       if (reqId !== requestIdRef.current) return;
       setError(e instanceof Error ? e.message : "Failed to load jobs");
@@ -131,6 +141,18 @@ function JobsLedgerContent() {
     router.replace("/jobs");
   }
 
+  /** Update a row's status; if a status filter is active and the row no longer matches, drop it. */
+  function applyLocalStatus(jobId: string, status: JobOut["status"]) {
+    const statusFilter = filters.status;
+    const leavesFilter = statusFilter !== "all" && statusFilter !== status;
+    if (leavesFilter) {
+      setJobs((prev) => prev.filter((j) => j.id !== jobId));
+      setTotal((t) => Math.max(0, t - 1));
+    } else {
+      setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status } : j)));
+    }
+  }
+
   async function handleStatusChange(
     jobId: string,
     status: "new" | "saved" | "applied" | "dismissed"
@@ -142,9 +164,7 @@ function JobsLedgerContent() {
     });
     try {
       await api.updateJobStatus(jobId, status);
-      setJobs((prev) =>
-        prev.map((j) => (j.id === jobId ? { ...j, status } : j))
-      );
+      applyLocalStatus(jobId, status);
       refreshSummary();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update job status");
@@ -196,7 +216,8 @@ function JobsLedgerContent() {
 
       <JobsTable
         jobs={jobs}
-        loading={loading}
+        loading={loading && !hasLoadedOnce}
+        refreshing={loading && hasLoadedOnce}
         selectedJobId={selectedJobId}
         updatingStatusIds={updatingStatusIds}
         onSelectJob={(jobId, tab) => {
@@ -239,16 +260,30 @@ function JobsLedgerContent() {
       <JobDrawer
         jobId={selectedJobId}
         initialTab={drawerTab}
-        onClose={() => setSelectedJobId(null)}
+        onClose={() => {
+          setSelectedJobId(null);
+          if (searchParams.get("jobId") || searchParams.get("tab")) {
+            const nextParams = new URLSearchParams(searchParams.toString());
+            nextParams.delete("jobId");
+            nextParams.delete("tab");
+            const qs = nextParams.toString();
+            router.replace(qs ? `/jobs?${qs}` : "/jobs", { scroll: false });
+          }
+        }}
         onStatusChanged={(jobId, status) => {
-          setJobs((prev) =>
-            prev.map((j) => (j.id === jobId ? { ...j, status } : j))
-          );
+          applyLocalStatus(jobId, status);
           refreshSummary();
         }}
         onDraftGenerated={(jobId) => {
           setJobs((prev) =>
             prev.map((j) => (j.id === jobId ? { ...j, has_draft: true } : j))
+          );
+        }}
+        onResumeTailored={(jobId) => {
+          setJobs((prev) =>
+            prev.map((j) =>
+              j.id === jobId ? { ...j, has_tailored_resume: true } : j
+            )
           );
         }}
       />

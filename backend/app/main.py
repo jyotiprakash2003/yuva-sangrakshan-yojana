@@ -17,12 +17,24 @@ from app.api.routes import router as api_router
 from app.config import APP_NAME, APP_VERSION, DATA_DIR, FRONTEND_OUT_DIR
 from app.db.database import get_connection, init_db
 from app.events.bus import event_bus
+from app.pipeline.scheduler import start_background_scheduler, stop_background_scheduler
+from app.platform.windows_startup import ensure_default_windows_startup
 
 logger = logging.getLogger(__name__)
 
 
 def _startup_recovery() -> None:
     """Recover stale working/running rows after crashes and prepare sandbox_cwd."""
+    (DATA_DIR / "sandbox_cwd").mkdir(parents=True, exist_ok=True)
+
+    from app.platform.headless_lock import is_headless_hunt_running
+
+    if is_headless_hunt_running():
+        # A Windows Task Scheduler hunt is mid-run in another process: its rows and temp
+        # prompt files are live, not stale. Leave them alone.
+        logger.info("Headless scheduled hunt in progress; skipping startup recovery")
+        return
+
     conn = get_connection()
     try:
         conn.execute(
@@ -58,14 +70,47 @@ def _startup_recovery() -> None:
     (DATA_DIR / "sandbox_cwd").mkdir(parents=True, exist_ok=True)
 
 
+async def _startup_model_sync() -> None:
+    """Match agent models to the user's CLI plan without delaying app startup."""
+    from app.db.database import get_all_agents
+    from app.harness.model_selection import sync_agent_models, summarize
+
+    await asyncio.sleep(3)
+    try:
+        changes = await asyncio.to_thread(sync_agent_models)
+    except Exception:
+        logger.exception("Startup model sync failed")
+        return
+    if not changes:
+        return
+    logger.info("Startup model sync: %s", summarize(changes))
+    for a in get_all_agents():
+        await event_bus.publish(
+            "agent_status",
+            {
+                "agent_id": a["id"],
+                "status": a["status"],
+                "current_task": a["current_task"],
+                "last_error": a["last_error"],
+                "cli_provider": a["cli_provider"],
+                "model_id": a["model_id"],
+            },
+        )
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_db()
     _startup_recovery()
+    ensure_default_windows_startup()
     event_bus.set_loop(asyncio.get_running_loop())
+    start_background_scheduler()
+    model_sync_task = asyncio.create_task(_startup_model_sync(), name="ysy_model_sync")
     try:
         yield
     finally:
+        model_sync_task.cancel()
+        await stop_background_scheduler()
         event_bus.shutdown()
 
 

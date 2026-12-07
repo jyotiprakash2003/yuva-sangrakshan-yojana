@@ -7,6 +7,7 @@ import {
   EXCLUDED_KEYWORD_QUICK_PICKS,
   EXCLUDED_KEYWORD_SUGGESTIONS,
   extractResumeSuggestions,
+  LOCATION_ALIASES,
   LOCATION_QUICK_PICKS,
   LOCATION_SUGGESTIONS,
   ROLE_QUICK_PICKS,
@@ -116,7 +117,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-5">
+    <div className="mx-auto max-w-[1160px] space-y-5" data-tour="profile-main">
       <div>
         <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1C1917]">
           Profile &amp; Memory
@@ -279,7 +280,8 @@ export default function ProfilePage() {
                 onChange={(preferred_locations) => patch({ preferred_locations })}
                 suggestions={LOCATION_SUGGESTIONS}
                 quickPicks={LOCATION_QUICK_PICKS}
-                placeholder="Bengaluru, Remote, India…"
+                suggestionAliases={LOCATION_ALIASES}
+                placeholder="Bhubaneswar (BBSR), Bengaluru, Remote…"
               />
               <TagInput
                 label="Excluded Keywords"

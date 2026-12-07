@@ -21,6 +21,8 @@ import type {
   AuthMeResponse,
   AuthActionResponse,
   AuthUser,
+  TailoredResume,
+  BackgroundAutomationStatus,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -101,6 +103,14 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(payload),
     });
+  },
+
+  autoConfigureModels(): Promise<{
+    ok: boolean;
+    changes: { agent_id: string; provider: string; old: string; new: string; reason: string }[];
+    agents: AgentOut[];
+  }> {
+    return request("/api/agents/auto-configure-models", { method: "POST" });
   },
 
   switchAllAgentsProvider(payload: {
@@ -267,6 +277,33 @@ export const api = {
     });
   },
 
+  tailorResumeForJob(jobId: string, customInstruction?: string): Promise<TailoredResume> {
+    return request<TailoredResume>(
+      `/api/jobs/${encodeURIComponent(jobId)}/tailor-resume`,
+      {
+        method: "POST",
+        body: JSON.stringify({ custom_instruction: customInstruction ?? "" }),
+      }
+    );
+  },
+
+  updateTailoredResume(
+    jobId: string,
+    payload: { tailored_summary?: string; tailored_resume_markdown?: string }
+  ): Promise<TailoredResume> {
+    return request<TailoredResume>(
+      `/api/jobs/${encodeURIComponent(jobId)}/tailor-resume`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  getTailoredResumeExportUrl(jobId: string, format: "docx" | "pdf" | "md"): string {
+    return `/api/jobs/${encodeURIComponent(jobId)}/tailor-resume/export?format=${encodeURIComponent(format)}`;
+  },
+
   getAskMe(windowFilter?: string, status = "pending"): Promise<AskMeResponse> {
     const qs = buildQuery({
       window: windowFilter ?? "all",
@@ -312,6 +349,22 @@ export const api = {
     return request<AutomationTaskStatus>("/api/automations/register-task", {
       method: "POST",
       body: JSON.stringify({ schedule_time: scheduleTime ?? "08:00" }),
+    });
+  },
+
+  getBackgroundStatus(): Promise<BackgroundAutomationStatus> {
+    return request<BackgroundAutomationStatus>("/api/automations/background-status");
+  },
+
+  updateBackgroundConfig(payload: {
+    run_in_background?: boolean;
+    start_on_boot?: boolean;
+    auto_hunt_enabled?: boolean;
+    schedule_time?: string;
+  }): Promise<BackgroundAutomationStatus> {
+    return request<BackgroundAutomationStatus>("/api/automations/background-config", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
     });
   },
 
