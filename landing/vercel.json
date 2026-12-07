@@ -5,7 +5,7 @@
       "source": "/downloads/(.*)\\.exe",
       "headers": [
         { "key": "Content-Type", "value": "application/vnd.microsoft.portable-executable" },
-        { "key": "Content-Disposition", "value": "attachment; filename=\"YuvaSangrakshanYojana-Setup-v6.0.exe\"" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"YuvaSangrakshanYojana-Setup-v6.0.1.exe\"" },
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
@@ -13,7 +13,7 @@
       "source": "/downloads/(.*)\\.zip",
       "headers": [
         { "key": "Content-Type", "value": "application/zip" },
-        { "key": "Content-Disposition", "value": "attachment; filename=\"YuvaSangrakshanYojana-Windows-v6.0.zip\"" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"YuvaSangrakshanYojana-Windows-v6.0.1.zip\"" },
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     }

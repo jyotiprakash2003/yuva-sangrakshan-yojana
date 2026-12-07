@@ -144,6 +144,7 @@ class ProfilePutRequest(BaseModel):
     email: str | None = None
     years_experience: float | None = None
     target_roles: list[str] | None = None
+    industry: str | None = Field(default=None, max_length=120)
     core_skills: list[str] | None = None
     preferred_locations: list[str] | None = None
     work_modes: list[str] | None = None
@@ -785,6 +786,7 @@ async def put_profile(
     email = body.email if body.email is not None else current["email"]
     years_experience = body.years_experience if body.years_experience is not None else current["years_experience"]
     target_roles = body.target_roles if body.target_roles is not None else current["target_roles"]
+    industry = (body.industry if body.industry is not None else current.get("industry") or "").strip()
     core_skills = body.core_skills if body.core_skills is not None else current["core_skills"]
     preferred_locations = (
         body.preferred_locations if body.preferred_locations is not None else current["preferred_locations"]
@@ -814,6 +816,7 @@ async def put_profile(
                 email = ?,
                 years_experience = ?,
                 target_roles_json = ?,
+                industry = ?,
                 core_skills_json = ?,
                 preferred_locations_json = ?,
                 work_modes_json = ?,
@@ -831,6 +834,7 @@ async def put_profile(
                 email,
                 float(years_experience),
                 json.dumps(target_roles, ensure_ascii=False),
+                industry,
                 json.dumps(core_skills, ensure_ascii=False),
                 json.dumps(preferred_locations, ensure_ascii=False),
                 json.dumps(work_modes, ensure_ascii=False),

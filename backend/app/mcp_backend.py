@@ -338,6 +338,7 @@ def offline_get_profile() -> dict[str, Any]:
         "email": raw.get("email") or "",
         "years_experience": float(raw.get("years_experience") or 0),
         "target_roles": _list("target_roles_json"),
+        "industry": (raw.get("industry") or "").strip(),
         "core_skills": _list("core_skills_json"),
         "preferred_locations": _list("preferred_locations_json"),
         "work_modes": _list("work_modes_json"),

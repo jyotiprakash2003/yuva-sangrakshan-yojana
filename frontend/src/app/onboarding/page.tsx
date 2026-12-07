@@ -27,13 +27,14 @@ import {
   LOCATION_PRESETS,
   LOCATION_QUICK_PICKS,
   LOCATION_SUGGESTIONS,
-  ROLE_QUICK_PICKS,
   ROLE_SUGGESTIONS,
+  roleQuickPicksFor,
   SKILL_QUICK_PICKS,
   SKILL_SUGGESTIONS,
 } from "@/lib/suggestions";
 import type { BackgroundAutomationStatus, SecretsStatus, UserProfile } from "@/lib/types";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
+import { IndustryInput } from "@/components/profile/IndustryInput";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
 import { TagInput } from "@/components/profile/TagInput";
 import { CliInstallGuideModal } from "@/components/settings/CliInstallGuideModal";
@@ -93,8 +94,9 @@ export default function OnboardingPage() {
     full_name: "",
     email: "",
     years_experience: 0,
-    target_roles: ["Software Engineer", "Full Stack Engineer"],
-    core_skills: ["Python", "TypeScript", "React"],
+    target_roles: [],
+    industry: "",
+    core_skills: [],
     preferred_locations: ["Bengaluru", "Remote", "India"],
     work_modes: ["Remote", "Hybrid", "Onsite"],
     opportunity_types: ["job", "internship"],
@@ -305,6 +307,7 @@ export default function OnboardingPage() {
         email: profile.email,
         years_experience: profile.years_experience,
         target_roles: profile.target_roles,
+        industry: profile.industry || "",
         core_skills: profile.core_skills,
         preferred_locations: profile.preferred_locations,
         work_modes: profile.work_modes,
@@ -329,6 +332,10 @@ export default function OnboardingPage() {
   };
 
   const handleNext = async () => {
+    if (step === 2 && profile.target_roles.length === 0) {
+      setError("Add at least one target role. Any job title works: type it and press Enter.");
+      return;
+    }
     const ok = await saveProfileDraft();
     if (!ok) return;
     if (step === 1) setStep(2);
@@ -344,6 +351,7 @@ export default function OnboardingPage() {
         email: profile.email,
         years_experience: profile.years_experience,
         target_roles: profile.target_roles,
+        industry: profile.industry || "",
         core_skills: profile.core_skills,
         preferred_locations: profile.preferred_locations,
         work_modes: profile.work_modes,
@@ -629,9 +637,15 @@ export default function OnboardingPage() {
                 What jobs should Collector Sahab hunt for?
               </h2>
               <p className="text-[12.5px] text-[#6B655D]">
-                Press Enter after each tag. Vidhayak Ji uses these to score and shortlist roles every morning.
+                Pick your field, then type any job title and press Enter, even if it isn&apos;t in the suggestions.
+                Vidhayak Ji uses these to score and shortlist roles every morning.
               </p>
             </div>
+
+            <IndustryInput
+              value={profile.industry || ""}
+              onChange={(industry) => setProfile((prev) => ({ ...prev, industry }))}
+            />
 
             <TagInput
               label="Target Roles"
@@ -640,9 +654,9 @@ export default function OnboardingPage() {
                 setProfile((prev) => ({ ...prev, target_roles: vals }))
               }
               suggestions={ROLE_SUGGESTIONS}
-              quickPicks={ROLE_QUICK_PICKS}
+              quickPicks={roleQuickPicksFor(profile.industry)}
               resumeSuggestions={resumeSuggested.roles}
-              placeholder="Type a role (e.g. Product Designer, Backend) or click suggestions…"
+              placeholder="Type any role (e.g. Paint Artist, Staff Nurse, Backend Engineer) and press Enter…"
             />
 
             <TagInput

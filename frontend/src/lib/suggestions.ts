@@ -83,6 +83,74 @@ export const ROLE_SUGGESTIONS: string[] = [
   "Business Development Associate",
   "HR Generalist",
   "Talent Acquisition Specialist",
+  // VFX, Animation & Post-production (v6.0.1)
+  "Paint Artist",
+  "Prep Artist",
+  "Paint & Prep Artist",
+  "Roto Artist",
+  "Roto/Paint Artist",
+  "Cleanup Artist",
+  "Compositor",
+  "2D VFX Artist",
+  "VFX Artist",
+  "Matchmove Artist",
+  "FX Artist",
+  "Lighting Artist",
+  "3D Artist",
+  "3D Modeler",
+  "Texturing Artist",
+  "Rigging Artist",
+  "Animator",
+  "3D Animator",
+  "2D Animator",
+  "Storyboard Artist",
+  "Concept Artist",
+  "Illustrator",
+  // Film, Video & Media
+  "Video Editor",
+  "Colorist",
+  "Motion Graphics Designer",
+  "Sound Designer",
+  "Production Coordinator",
+  "Journalist",
+  "Content Producer",
+  // Games
+  "Game Developer",
+  "Game Designer",
+  "Game Artist",
+  "Unity Developer",
+  "Unreal Developer",
+  // Core Engineering & Manufacturing
+  "Mechanical Engineer",
+  "Electrical Engineer",
+  "Civil Engineer",
+  "Electronics Engineer",
+  "Embedded Systems Engineer",
+  "Production Engineer",
+  "Quality Engineer",
+  "Site Engineer",
+  "CAD Designer",
+  "Architect",
+  "Interior Designer",
+  // Healthcare & Life Sciences
+  "Staff Nurse",
+  "Pharmacist",
+  "Medical Coder",
+  "Clinical Research Associate",
+  "Lab Technician",
+  "Physiotherapist",
+  // Education
+  "Teacher",
+  "Lecturer",
+  "Instructional Designer",
+  "Academic Counsellor",
+  // Banking, Legal & Customer-facing
+  "Relationship Manager",
+  "Credit Analyst",
+  "Chartered Accountant",
+  "Legal Associate",
+  "Company Secretary",
+  "Customer Support Executive",
   // Fresher / Internship
   "Software Engineering Intern",
   "Product Design Intern",
@@ -102,6 +170,53 @@ export const ROLE_QUICK_PICKS: string[] = [
   "Product Manager",
   "DevOps Engineer",
 ];
+
+/** v6.0.1 (GitHub #5): the field / industry the user works in. Free text is fine too. */
+export const INDUSTRY_SUGGESTIONS: string[] = [
+  "Software & IT",
+  "Data & AI",
+  "Product & Design",
+  "VFX & Animation",
+  "Film, TV & Media",
+  "Games",
+  "Marketing & Advertising",
+  "Banking & Finance",
+  "Healthcare & Pharma",
+  "Education",
+  "Core Engineering & Manufacturing",
+  "Construction & Architecture",
+  "Sales & Business",
+  "Legal",
+  "Government & Public Sector",
+];
+
+/** Role quick picks per industry; an empty or unknown industry gets the general list. */
+const ROLE_QUICK_PICKS_BY_INDUSTRY: Array<[RegExp, string[]]> = [
+  [/vfx|visual effects|post[\s-]?production/i, ["Paint Artist", "Prep Artist", "Roto/Paint Artist", "Compositor", "2D VFX Artist", "Matchmove Artist", "FX Artist", "Lighting Artist"]],
+  [/animation/i, ["Animator", "3D Animator", "2D Animator", "3D Modeler", "Rigging Artist", "Storyboard Artist", "Texturing Artist", "Lighting Artist"]],
+  [/film|\btv\b|media|broadcast|journalis/i, ["Video Editor", "Colorist", "Motion Graphics Designer", "Content Producer", "Journalist", "Production Coordinator", "Sound Designer"]],
+  [/game/i, ["Game Developer", "Game Designer", "Game Artist", "Unity Developer", "Unreal Developer", "3D Artist", "Concept Artist"]],
+  [/health|pharma|medical|hospital/i, ["Staff Nurse", "Pharmacist", "Medical Coder", "Clinical Research Associate", "Lab Technician", "Physiotherapist"]],
+  [/educat|teach|school|college/i, ["Teacher", "Lecturer", "Instructional Designer", "Academic Counsellor"]],
+  [/manufactur|core engineering|mechanical|electrical|automobile/i, ["Mechanical Engineer", "Electrical Engineer", "Production Engineer", "Quality Engineer", "Electronics Engineer", "Embedded Systems Engineer", "CAD Designer"]],
+  [/construct|architect|civil|real estate/i, ["Civil Engineer", "Site Engineer", "Architect", "Interior Designer", "CAD Designer"]],
+  [/bank|financ|insurance/i, ["Financial Analyst", "Relationship Manager", "Credit Analyst", "Chartered Accountant", "Accountant", "Business Analyst"]],
+  [/market|advertis/i, ["Digital Marketing Specialist", "SEO Specialist", "Content Writer", "Social Media Manager", "Performance Marketing Manager", "Graphic Designer"]],
+  [/legal|\blaw\b/i, ["Legal Associate", "Company Secretary"]],
+  [/sales|business/i, ["Business Development Associate", "Sales Development Representative (SDR)", "Account Executive", "Customer Success Manager", "Relationship Manager"]],
+  [/data|\bai\b|machine learning/i, ["Data Analyst", "Data Scientist", "Data Engineer", "AI/ML Engineer", "Machine Learning Engineer", "Business Intelligence Analyst"]],
+  [/product|design|\bux\b/i, ["Product Designer", "UI/UX Designer", "Product Manager", "Graphic Designer", "UX Researcher", "Visual Designer"]],
+];
+
+export function roleQuickPicksFor(industry: string | undefined | null): string[] {
+  const ind = (industry || "").trim();
+  if (ind) {
+    for (const [rx, picks] of ROLE_QUICK_PICKS_BY_INDUSTRY) {
+      if (rx.test(ind)) return picks;
+    }
+  }
+  return ROLE_QUICK_PICKS;
+}
 
 export const SKILL_SUGGESTIONS: string[] = [
   // Programming Languages
@@ -202,6 +317,34 @@ export const SKILL_SUGGESTIONS: string[] = [
   "Technical Writing",
   "Stakeholder Management",
   "Financial Modeling",
+  // VFX, Animation, Film & Games (v6.0.1)
+  "Nuke",
+  "Silhouette",
+  "Mocha Pro",
+  "After Effects",
+  "Houdini",
+  "Maya",
+  "Blender",
+  "3ds Max",
+  "ZBrush",
+  "Substance Painter",
+  "Mari",
+  "PFTrack",
+  "3DEqualizer",
+  "Premiere Pro",
+  "DaVinci Resolve",
+  "Final Cut Pro",
+  "Unity",
+  "Unreal Engine",
+  // Core Engineering & Other fields
+  "AutoCAD",
+  "SolidWorks",
+  "CATIA",
+  "Revit",
+  "MATLAB",
+  "PLC Programming",
+  "Tally",
+  "GST",
 ];
 
 export const SKILL_QUICK_PICKS: string[] = [
@@ -465,6 +608,10 @@ const ROLE_ALIASES: Array<[RegExp, string]> = [
   [/\bios developer\b/i, "iOS Developer"],
   [/\bbusiness analyst\b/i, "Business Analyst"],
   [/\btechnical writer\b/i, "Technical Writer"],
+  [/\broto\s*\/\s*paint\b|\bpaint\s*(?:&|and)\s*prep\b/i, "Roto/Paint Artist"],
+  [/\bcompositor\b|\bcompositing artist\b/i, "Compositor"],
+  [/\bmatch\s*-?move\b/i, "Matchmove Artist"],
+  [/\bvideo editor\b/i, "Video Editor"],
 ];
 
 const SKILL_ALIASES: Array<[RegExp, string]> = [

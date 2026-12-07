@@ -53,8 +53,13 @@ def profile_country_scope(profile: dict[str, Any]) -> tuple[str | None, bool]:
 
 
 def _role_tokens(profile: dict[str, Any]) -> set[str]:
-    words: set[str] = set()
-    for item in list(profile.get("target_roles") or []) + list(profile.get("core_skills") or []):
+    from app.agents.role_families import industry_tokens, related_titles
+
+    roles = list(profile.get("target_roles") or [])
+    industry = str(profile.get("industry") or "")
+    # v6.0.1: related titles ("Roto/Paint Artist" for "Paint Artist") and the industry count as role words
+    words: set[str] = set(industry_tokens(industry))
+    for item in roles + related_titles(roles, industry) + list(profile.get("core_skills") or []):
         for tok in re.findall(r"[a-z0-9+#.]+", str(item).lower()):
             tok = tok.strip(".")
             if len(tok) >= 2 and tok not in _STOPWORDS:

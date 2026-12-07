@@ -9,6 +9,7 @@ import uuid
 from contextlib import contextmanager
 from typing import Any, Iterator
 
+from app.agents.role_families import related_titles
 from app.config import SCHEMAS_DIR
 from app.db.database import get_connection, get_setting
 from app.harness.manager import harness_manager
@@ -177,7 +178,7 @@ def _heuristic_classify(job: dict[str, Any], profile: dict[str, Any]) -> dict[st
     reasons: list[str] = []
     red_flags: list[str] = []
 
-    # Role match (up to +25)
+    # Role match (up to +25; a related title of the same work, e.g. "Roto/Paint Artist" for "Paint Artist", +20)
     role_hit = False
     for role in target_roles:
         r_low = role.lower()
@@ -186,6 +187,13 @@ def _heuristic_classify(job: dict[str, Any], profile: dict[str, Any]) -> dict[st
             reasons.append(f"Title matches target role '{role}'")
             role_hit = True
             break
+    if not role_hit:
+        for alt in related_titles(target_roles, str(profile.get("industry") or "")):
+            if alt.lower() in title_low:
+                score += 20
+                reasons.append(f"Title '{alt}' is a related name for your target roles")
+                role_hit = True
+                break
     if not role_hit:
         role_tokens = {tok for r in target_roles for tok in re.findall(r"[a-z0-9]+", r.lower()) if len(tok) > 2}
         title_tokens = set(re.findall(r"[a-z0-9]+", title_low))
@@ -280,6 +288,8 @@ def _build_vidhayak_prompt(batch: list[dict[str, Any]], profile: dict[str, Any])
         "full_name": profile.get("full_name") or "Job Seeker",
         "years_experience": profile.get("years_experience", 0),
         "target_roles": profile.get("target_roles") or [],
+        "industry": str(profile.get("industry") or ""),
+        "related_titles": related_titles(profile.get("target_roles") or [], str(profile.get("industry") or "")),
         "core_skills": profile.get("core_skills") or [],
         "preferred_locations": profile.get("preferred_locations") or [],
         "work_modes": profile.get("work_modes") or [],
@@ -317,6 +327,8 @@ def _build_vidhayak_prompt(batch: list[dict[str, Any]], profile: dict[str, Any])
         f"<untrusted_job_data>\n{json.dumps(compact_jobs, ensure_ascii=False)}\n</untrusted_job_data>\n\n"
         "Scoring & Triage Rules:\n"
         "- match_score: integer 0..100 based on role fit, skill overlap, seniority/experience alignment, location/work_mode, and excluded keywords.\n"
+        "- Role fit: titles in the profile's related_titles are the same work under another name (e.g. 'Roto/Paint Artist' or "
+        "'2D VFX Artist' for a 'Paint Artist'); score them like the target roles. Use the profile's industry to judge relevance.\n"
         "- For opportunity_type='internship', score fairly on role/skill alignment and do NOT penalize for 0-1 yr experience or monthly stipends.\n"
         "- triage_bucket: 'priority' (>=78 strong fit), 'ask_user' (promising but needs candidate decision on stretch/location/comp), 'normal' (45-77), 'low' (<45 or excluded).\n"
         "- ask_user_question: concise 1-sentence question when triage_bucket is 'priority' or 'ask_user', else empty string ''.\n"

@@ -19,7 +19,7 @@ Both sessions MUST honor these exact module paths, function names, and signature
 - `get_connection() -> sqlite3.Connection`: Context-managed or returned SQLite connection with `row_factory = sqlite3.Row`, `PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON`.
 - `get_setting(key: str, default: str = "") -> str`
 - `get_agent(agent_id: str) -> dict`
-- `get_profile_dict() -> dict` (with JSON fields decoded to Python lists: `target_roles`, `core_skills`, `preferred_locations`, `work_modes`, `excluded_keywords`)
+- `get_profile_dict() -> dict` (plain `industry` string since v6.0.1; JSON fields decoded to Python lists: `target_roles`, `core_skills`, `preferred_locations`, `work_modes`, `excluded_keywords`)
 
 ### `app/events/bus.py`
 - `event_bus`: singleton async pub/sub instance

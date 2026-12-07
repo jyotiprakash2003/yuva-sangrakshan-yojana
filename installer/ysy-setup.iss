@@ -2,7 +2,7 @@
 ; Compile with: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ysy-setup.iss
 
 #define MyAppName "Yuva Sangrakshan Yojana"
-#define MyAppVersion "6.0.0"
+#define MyAppVersion "6.0.1"
 #define MyAppPublisher "Yuva Sangrakshan Yojana"
 #define MyAppExeName "YuvaSangrakshanYojana.exe"
 
@@ -20,7 +20,7 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist
-OutputBaseFilename=YuvaSangrakshanYojana-Setup-v6.0
+OutputBaseFilename=YuvaSangrakshanYojana-Setup-v6.0.1
 SetupIconFile=..\desktop\ysy-logo.ico
 Compression=lzma2/normal
 SolidCompression=yes

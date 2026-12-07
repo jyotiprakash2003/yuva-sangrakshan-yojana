@@ -11,13 +11,14 @@ import {
   LOCATION_PRESETS,
   LOCATION_QUICK_PICKS,
   LOCATION_SUGGESTIONS,
-  ROLE_QUICK_PICKS,
   ROLE_SUGGESTIONS,
+  roleQuickPicksFor,
   SKILL_QUICK_PICKS,
   SKILL_SUGGESTIONS,
 } from "@/lib/suggestions";
 import type { UserProfile } from "@/lib/types";
 import { TagInput } from "@/components/profile/TagInput";
+import { IndustryInput } from "@/components/profile/IndustryInput";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
 import { AtsReadinessCard } from "@/components/ats/AtsReadinessCard"; // v6 ats
 import { WatchlistManager } from "@/components/profile/WatchlistManager";
@@ -96,6 +97,7 @@ export default function ProfilePage() {
         email: profile.email,
         years_experience: Number(profile.years_experience) || 0,
         target_roles: profile.target_roles,
+        industry: profile.industry || "",
         core_skills: profile.core_skills,
         preferred_locations: profile.preferred_locations,
         work_modes: profile.work_modes,
@@ -263,15 +265,22 @@ export default function ProfilePage() {
               </div>
             </div>
 
+            <IndustryInput
+              value={profile.industry || ""}
+              onChange={(industry) => patch({ industry })}
+              labelClassName="mb-1.5 block text-[11.5px] font-medium uppercase tracking-[0.05em] text-[#6B655D]"
+              inputClassName="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-1.5 text-[13px] text-[#1C1917] focus:border-[#E6A82E] focus:bg-[#FFFFFF] focus:outline-none"
+            />
+
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <TagInput
                 label="Target Roles"
                 values={profile.target_roles}
                 onChange={(target_roles) => patch({ target_roles })}
                 suggestions={ROLE_SUGGESTIONS}
-                quickPicks={ROLE_QUICK_PICKS}
+                quickPicks={roleQuickPicksFor(profile.industry)}
                 resumeSuggestions={resumeSuggested.roles}
-                placeholder="Type a role (e.g. Product Designer, AI Engineer)…"
+                placeholder="Type any role and press Enter (e.g. Paint Artist, AI Engineer)…"
               />
               <TagInput
                 label="Core Skills"

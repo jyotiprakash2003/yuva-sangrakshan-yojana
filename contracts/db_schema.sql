@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS user_profile (
     email TEXT NOT NULL DEFAULT '',
     years_experience REAL NOT NULL DEFAULT 0,
     target_roles_json TEXT NOT NULL DEFAULT '[]',
+    industry TEXT NOT NULL DEFAULT '',
     core_skills_json TEXT NOT NULL DEFAULT '[]',
     preferred_locations_json TEXT NOT NULL DEFAULT '[]',
     work_modes_json TEXT NOT NULL DEFAULT '["Remote", "Hybrid", "Onsite"]',
@@ -221,7 +222,7 @@ INSERT OR IGNORE INTO agents (id, display_name, role, role_badge, avatar_path, c
 ('pa_sir', 'PA Sir', 'Personal Assistant', 'assistant', '/avatars/pa-sir.png', 'antigravity', 'gemini-4-neon-medium', 'sleeping');
 
 INSERT OR IGNORE INTO user_profile (id, full_name, target_roles_json, core_skills_json, preferred_locations_json, work_modes_json, excluded_keywords_json) VALUES
-(1, '', '["Software Engineer", "Full Stack Engineer", "AI Engineer"]', '["Python", "TypeScript", "React", "FastAPI"]', '["Bengaluru", "Remote", "India"]', '["Remote", "Hybrid", "Onsite"]', '["unpaid", "commission only"]');
+(1, '', '[]', '[]', '["Bengaluru", "Remote", "India"]', '["Remote", "Hybrid", "Onsite"]', '["unpaid", "commission only"]');
 
 INSERT OR IGNORE INTO watchlist_sources (company_name, ats_type, board_slug_or_url, enabled) VALUES
 ('Stripe', 'greenhouse', 'stripe', 1),

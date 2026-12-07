@@ -112,6 +112,8 @@ export interface UserProfile {
   email: string;
   years_experience: number;
   target_roles: string[];
+  /** v6.0.1: field / industry of work (e.g. "VFX & Animation"); steers related job titles in the search */
+  industry?: string;
   core_skills: string[];
   preferred_locations: string[];
   work_modes: string[];

@@ -26,11 +26,11 @@ case "$("$PYTHON" -c 'import platform; print(platform.machine())')" in
   *) echo "Unsupported architecture" >&2; exit 1 ;;
 esac
 
-# major.minor from APP_VERSION, e.g. 6.0.0 -> 6.0
+# full APP_VERSION, e.g. 6.0.1 (patch releases get their own file names)
 VERSION="$("$PYTHON" - <<'PY'
 import re, pathlib
-m = re.search(r'APP_VERSION\s*=\s*"(\d+)\.(\d+)', pathlib.Path("backend/app/config.py").read_text(encoding="utf-8"))
-print(f"{m.group(1)}.{m.group(2)}")
+m = re.search(r'APP_VERSION\s*=\s*"(\d+\.\d+\.\d+)', pathlib.Path("backend/app/config.py").read_text(encoding="utf-8"))
+print(m.group(1))
 PY
 )"
 DMG_NAME="YuvaSangrakshanYojana-macOS-${ARCH_LABEL}-v${VERSION}.dmg"

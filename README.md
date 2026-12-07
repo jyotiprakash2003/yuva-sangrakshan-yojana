@@ -159,15 +159,15 @@ CLI calls run hidden, with no terminal pop-ups. If a quota runs out, YSY tells y
 
 ### Windows 10 / 11 (64-bit)
 
-1. Download **`YuvaSangrakshanYojana-Setup-v6.0.exe`** from the [website](https://yuva-sangrakshan-yojana.vercel.app) or [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest). A portable ZIP is also available.
+1. Download **`YuvaSangrakshanYojana-Setup-v6.0.1.exe`** from the [website](https://yuva-sangrakshan-yojana.vercel.app) or [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest). A portable ZIP is also available.
 2. Run it. It installs for your user only, with no admin password. If SmartScreen says *"Windows protected your PC"*, click **More info → Run anyway** (the installer isn't code-signed yet; compare the SHA-256 on the release page with `Get-FileHash`).
 3. Follow the 3-step setup: your resume, your roles and cities, and an AI provider. Your ATS Readiness score appears right away.
 
 ### macOS 11+ (Beta)
 
 1. Download the DMG for your Mac from [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest):
-   - **Apple silicon** (M1 and newer): `YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg`
-   - **Intel**: `YuvaSangrakshanYojana-macOS-x64-v6.0.dmg`<br>
+   - **Apple silicon** (M1 and newer): `YuvaSangrakshanYojana-macOS-arm64-v6.0.1.dmg`
+   - **Intel**: `YuvaSangrakshanYojana-macOS-x64-v6.0.1.dmg`<br>
    Not sure? Apple menu → **About This Mac**.
 2. Open the DMG and drag **Yuva Sangrakshan Yojana** into **Applications**.
 3. Open it once. macOS says it can't verify the developer: click **Done**.

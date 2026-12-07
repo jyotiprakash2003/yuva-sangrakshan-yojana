@@ -157,6 +157,7 @@ Response:
   "email": "",
   "years_experience": 0,
   "target_roles": ["Software Engineer"],
+  "industry": "",
   "core_skills": ["Python"],
   "preferred_locations": ["Remote"],
   "work_modes": ["Remote", "Hybrid", "Onsite"],

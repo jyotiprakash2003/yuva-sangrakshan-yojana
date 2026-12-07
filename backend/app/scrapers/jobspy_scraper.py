@@ -757,7 +757,8 @@ async def scrape_jobspy_jobs(
         return all_jobs, source_counts, warnings
 
     target_sites = sites or list(DEFAULT_JOBSPY_SITES)
-    queries = [q.strip() for q in search_queries if q and q.strip()][:3] or ["Software Engineer"]
+    # v6.0.1: up to 5 titles (own roles + related titles such as "Roto/Paint Artist" for "Paint Artist")
+    queries = [q.strip() for q in search_queries if q and q.strip()][:5] or ["Software Engineer"]
     locs = [_normalize_search_location(loc) for loc in locations if loc and loc.strip()][:3] or ["Remote"]
     # v6 India: 'Remote'/unknown locations use the user's country (from profile or the other search locations)
     default_country = default_country or default_country_for_locations(list(locations or [])) or "India"

@@ -108,6 +108,9 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE user_profile ADD COLUMN opportunity_types_json TEXT NOT NULL DEFAULT '[\"job\", \"internship\"]'"
             )
+        # v6.0.1: industry / field of work (steers related job titles for the search)
+        if "industry" not in prof_cols:
+            conn.execute("ALTER TABLE user_profile ADD COLUMN industry TEXT NOT NULL DEFAULT ''")
         job_cols = {r["name"] for r in conn.execute("PRAGMA table_info(jobs)").fetchall()}
         if "opportunity_type" not in job_cols:
             conn.execute(
@@ -271,6 +274,7 @@ def get_profile_dict() -> dict[str, Any]:
             "email": raw.get("email", "") or "",
             "years_experience": float(raw.get("years_experience") or 0),
             "target_roles": _safe_json_loads(raw.get("target_roles_json"), []),
+            "industry": (raw.get("industry") or "").strip(),
             "core_skills": _safe_json_loads(raw.get("core_skills_json"), []),
             "preferred_locations": _safe_json_loads(raw.get("preferred_locations_json"), []),
             "work_modes": _safe_json_loads(raw.get("work_modes_json"), ["Remote", "Hybrid", "Onsite"]),
