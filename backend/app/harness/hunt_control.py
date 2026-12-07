@@ -43,25 +43,10 @@ _stop_requested: set[str] = set()
 
 
 def _kill_tree(proc: subprocess.Popen[str]) -> None:
-    if proc.poll() is not None:
-        return
-    if sys.platform == "win32":
-        from app.harness.base import hidden_subprocess_kwargs
+    # Windows: taskkill /T; macOS/Linux: kill the child's own process group (see run_tracked)
+    from app.platform.proc import kill_process_tree
 
-        try:
-            # /T also ends child processes the CLI spawned
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                capture_output=True,
-                timeout=10,
-                **hidden_subprocess_kwargs(),
-            )
-        except Exception:
-            pass
-    try:
-        proc.kill()
-    except Exception:
-        pass
+    kill_process_tree(proc)
 
 
 def run_tracked(
@@ -79,6 +64,9 @@ def run_tracked(
         popen_kwargs["stdin"] = subprocess.PIPE
     run_id = CURRENT_HUNT.get()
 
+    if sys.platform != "win32":
+        # Own process group, so a stop can kill the CLI and everything it spawned
+        popen_kwargs.setdefault("start_new_session", True)
     proc: subprocess.Popen[str] = subprocess.Popen(cmd, **popen_kwargs)
     if run_id:
         with _lock:

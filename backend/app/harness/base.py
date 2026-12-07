@@ -33,6 +33,14 @@ def build_utf8_env() -> dict[str, str]:
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
+    if sys.platform != "win32":
+        # v6 mac: GUI apps get launchd's bare PATH; add Homebrew/npm/nvm dirs so `#!/usr/bin/env node` CLIs run
+        try:
+            from app.platform.cli_paths import augmented_path
+
+            env["PATH"] = augmented_path(env.get("PATH", ""))
+        except Exception:
+            pass
     return env
 
 

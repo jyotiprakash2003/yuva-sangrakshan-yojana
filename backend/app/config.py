@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Yuva Sangrakshan Yojana"
-APP_VERSION = "5.0.0"
+APP_VERSION = "6.0.0"
 FEEDBACK_ENDPOINT = "https://yuva-sangrakshan-yojana.vercel.app/api/feedback"
 
 IS_FROZEN = bool(getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"))
@@ -36,9 +36,11 @@ def _resolve_data_dir() -> Path:
     if override:
         return Path(override)
     if IS_FROZEN or os.environ.get("YSY_DESKTOP_MODE", "") == "1":
-        local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
-        base = Path(local_app_data) if local_app_data else (Path.home() / "AppData" / "Local")
-        return base / "YuvaSangrakshanYojana" / "data"
+        # Windows: %LOCALAPPDATA%\YuvaSangrakshanYojana\data (unchanged);
+        # macOS: ~/Library/Application Support/YuvaSangrakshanYojana/data
+        from app.platform.paths import default_data_dir
+
+        return default_data_dir()
     return BACKEND_DIR / "data"
 
 

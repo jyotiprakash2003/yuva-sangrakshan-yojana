@@ -156,6 +156,9 @@ from app.api.india_routes import router as india_router  # noqa: E402  v6 India:
 
 app.include_router(india_router)
 app.include_router(ats_router)  # v6 ats: readiness, job fit, paste any job
+from app.api.platform_routes import router as platform_router  # noqa: E402  v6 mac/platform: OS info, digest toggle, unregister task
+
+app.include_router(platform_router)  # v6 mac/platform
 
 
 @app.get("/", include_in_schema=False)

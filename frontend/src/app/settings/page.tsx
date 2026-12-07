@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { formatScheduleTime } from "@/lib/format";
 import { useAppVersion } from "@/lib/app-version";
 import { useOffice } from "@/lib/office-context";
+import { usePlatformInfo } from "@/lib/platform";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { CliInstallGuideModal } from "@/components/settings/CliInstallGuideModal";
 import { McpConnectCard } from "@/components/settings/McpConnectCard"; // v6 MCP
@@ -57,6 +58,9 @@ const HARNESS_SETTING_KEYS = [
 
 export default function SettingsPage() {
   const appVersion = useAppVersion();
+  // v6 mac: OS-aware copy (Windows text unchanged)
+  const plat = usePlatformInfo();
+  const isMac = plat.platform === "macos";
   const {
     theme,
     setTheme,
@@ -418,7 +422,7 @@ export default function SettingsPage() {
       setAnthropicKeyInput("");
       setSecretsMsg(
         updated.vault_encrypted
-          ? "API keys encrypted with Windows DPAPI and saved locally."
+          ? `API keys encrypted with ${plat.vault_label} and saved locally.`
           : "API keys saved locally."
       );
       await refreshHarness(true);
@@ -672,7 +676,7 @@ export default function SettingsPage() {
               AI API Keys (Optional — No CLI Required)
             </h2>
             <p className="text-[12px] text-[#6B655D]">
-              Use your own Gemini, OpenAI (or OpenRouter/Ollama), or Anthropic key encrypted on this Windows PC.
+              Use your own Gemini, OpenAI (or OpenRouter/Ollama), or Anthropic key encrypted on this {isMac ? "Mac (Keychain)" : "Windows PC"}.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1282,10 +1286,12 @@ export default function SettingsPage() {
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#ECE8E0] pb-3">
           <div>
             <h2 className="text-[15px] font-semibold text-[#1C1917]">
-              Background Office &amp; Windows Startup
+              Background Office &amp; {isMac ? "Login Items" : "Windows Startup"}
             </h2>
             <p className="text-[12px] text-[#6B655D]">
-              Keep the office running in the system tray when closed so daily hunts run on schedule, and optionally start minimized on Windows boot.
+              {isMac
+                ? "Keep the office running in the menu bar when closed so daily hunts run on schedule, and optionally open it quietly at login."
+                : "Keep the office running in the system tray when closed so daily hunts run on schedule, and optionally start minimized on Windows boot."}
             </p>
           </div>
           {bgMsg && (
@@ -1309,7 +1315,9 @@ export default function SettingsPage() {
             <div>
               <div className="font-semibold">Run in background when closed</div>
               <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
-                Closing the window hides it to the Windows system tray instead of stopping automation.
+                {isMac
+                  ? "Closing the window keeps the office in the menu bar (and Dock) instead of stopping automation. Cmd+Q quits."
+                  : "Closing the window hides it to the Windows system tray instead of stopping automation."}
               </div>
             </div>
           </label>
@@ -1325,9 +1333,11 @@ export default function SettingsPage() {
               className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
             />
             <div>
-              <div className="font-semibold">Start on Windows startup</div>
+              <div className="font-semibold">{plat.startup_label}</div>
               <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
-                Launches silently into the tray at login. Also manageable in Windows Task Manager → Startup apps.
+                {isMac
+                  ? `Opens quietly in the menu bar when you log in. ${plat.startup_hint}`
+                  : "Launches silently into the tray at login. Also manageable in Windows Task Manager → Startup apps."}
               </div>
               {bgStatus?.startup?.task_manager_disabled && (
                 <div className="mt-1 rounded bg-[#FEF3DC] px-2 py-0.5 text-[11px] font-medium text-[#9A6300]">
@@ -1352,7 +1362,7 @@ export default function SettingsPage() {
               <label htmlFor="settings-auto-hunt" className="cursor-pointer">
                 <div className="font-semibold">Daily auto-hunt</div>
                 <div className="mt-0.5 text-[11.5px] text-[#6B655D]">
-                  Runs your Morning Hunt every day at the time below (tray app or Windows Task, never both).
+                  Runs your Morning Hunt every day at the time below ({isMac ? "menu-bar app or LaunchAgent" : "tray app or Windows Task"}, never both).
                 </div>
               </label>
               <div className="mt-2 flex items-center gap-2">

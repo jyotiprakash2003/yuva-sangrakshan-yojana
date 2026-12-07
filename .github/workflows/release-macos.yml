@@ -1,0 +1,116 @@
+name: Release macOS (Beta)
+
+# Builds the unsigned macOS beta on GitHub-hosted runners (free for public repos):
+#   Apple silicon (arm64) on macos-15, Intel (x86_64) on macos-15-intel.
+# (macos-13, the old Intel image, was retired in Dec 2025; macos-15-intel is GitHub's
+#  replacement and is documented as the last x86_64 macOS image, supported until ~Aug 2027.)
+# Manual runs upload the DMGs as workflow artifacts; tag pushes (v*) also attach them to the Release.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend (static export)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          test -f out/index.html
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            desktop/requirements-desktop.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r desktop/requirements-desktop.txt
+          python -c "import platform, sys; print(sys.version, platform.machine())"
+
+      - name: Platform unit tests
+        working-directory: backend
+        env:
+          YSY_SMOKE_TEST: "1"
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_platform_layer.py
+
+      - name: Build .app, self-test, package DMG
+        env:
+          PYTHON: python
+        run: bash desktop/build-macos.sh
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YuvaSangrakshanYojana-macOS-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.dmg.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Attach to GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download DMGs
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: YuvaSangrakshanYojana-macOS-*
+          merge-multiple: true
+
+      - name: List assets
+        run: ls -la release-assets
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            release-assets/*.dmg
+            release-assets/*.dmg.sha256
+          fail_on_unmatched_files: true

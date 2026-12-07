@@ -1,4 +1,4 @@
-"""Standalone Windows Desktop Launcher for Yuva Sangrakshan Yojana."""
+"""Standalone desktop launcher for Yuva Sangrakshan Yojana (Windows; macOS beta)."""
 
 from __future__ import annotations
 
@@ -60,10 +60,10 @@ def _run_mcp_server_and_exit() -> None:
 if __name__ == "__main__" and "--mcp" in sys.argv[1:]:
     _run_mcp_server_and_exit()
 
-from app.config import APP_NAME, BUNDLE_DIR, DATA_DIR  # noqa: E402
+from app.config import APP_NAME, APP_VERSION, BUNDLE_DIR, DATA_DIR  # noqa: E402
 from app.db.database import get_or_create_service_token, get_setting, init_db  # noqa: E402
 
-_WAKEUP_EVENT_NAME = "Local\\YuvaSangrakshanYojana_Wakeup_Event"
+_IS_MAC = sys.platform == "darwin"
 
 
 def _setup_logging() -> Path:
@@ -176,28 +176,62 @@ def _run_headless_morning_hunt(args: argparse.Namespace) -> int:
 
 
 def _acquire_single_instance_mutex() -> object | None:
-    if sys.platform != "win32":
-        return object()
-    kernel32 = ctypes.windll.kernel32
-    handle = kernel32.CreateMutexW(None, False, "Local\\YuvaSangrakshanYojana_Desktop_Mutex")
-    err = kernel32.GetLastError()
-    if err == 183:  # ERROR_ALREADY_EXISTS
-        return None
-    return handle
+    # Windows: named mutex; macOS/Linux: flock lock file (app.platform.instance)
+    from app.platform.instance import acquire_single_instance
+
+    return acquire_single_instance()
 
 
 def _signal_existing_instance_to_show() -> bool:
-    if sys.platform != "win32":
-        return False
-    kernel32 = ctypes.windll.kernel32
-    EVENT_MODIFY_STATE = 0x0002
-    h = kernel32.OpenEventW(EVENT_MODIFY_STATE, False, _WAKEUP_EVENT_NAME)
-    if not h:
-        return False
+    from app.platform.instance import signal_existing_instance
+
+    return signal_existing_instance()
+
+
+def _alert(message: str, error: bool = False) -> None:
+    """Native message box on Windows; a notification elsewhere."""
+    if sys.platform == "win32":
+        ctypes.windll.user32.MessageBoxW(None, message, APP_NAME, 0x10 if error else 0x40)
+        return
     try:
-        return bool(kernel32.SetEvent(h))
-    finally:
-        kernel32.CloseHandle(h)
+        from app.platform.notify import notify
+
+        notify(APP_NAME, message)
+    except Exception:
+        pass
+
+
+def _run_self_test(args: argparse.Namespace) -> int:
+    """Boot the embedded backend headlessly, check /api/health and the frontend, exit. Used by CI."""
+    os.environ["YSY_SMOKE_TEST"] = "1"
+    import httpx
+    import uvicorn
+    from app.main import app as fastapi_app
+
+    port = _pick_port(0)
+    config = uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_config=None, access_log=False)
+    server = uvicorn.Server(config)
+    t = threading.Thread(target=server.run, daemon=True)
+    t.start()
+    ok = _wait_for_health(port, timeout=60.0)
+    detail = ""
+    if ok:
+        try:
+            body = httpx.get(f"http://127.0.0.1:{port}/api/health", timeout=5.0).json()
+            detail = f"version={body.get('version')} agents={body.get('agents_count')}"
+            # The packaged frontend must be served too
+            ok = httpx.get(f"http://127.0.0.1:{port}/", timeout=5.0).status_code == 200
+            if not ok:
+                detail += " frontend=missing"
+        except Exception as exc:
+            ok = False
+            detail = f"error={exc}"
+    server.should_exit = True
+    t.join(timeout=10.0)
+    line = f"SELF_TEST={'OK' if ok else 'FAILED'} platform={sys.platform} {detail}".strip()
+    print(line, flush=True)
+    logging.getLogger(__name__).info(line)
+    return 0 if ok else 1
 
 
 def main() -> int:
@@ -211,7 +245,13 @@ def main() -> int:
     parser.add_argument("--smoke-test", action="store_true", help="Start embedded server and print URL without GUI.")
     parser.add_argument("--port", type=int, default=18420, help="Preferred localhost port.")
     parser.add_argument("--mcp", action="store_true", help="Serve the YSY MCP server over stdio (for Claude Code, Claude Desktop, Antigravity, Cursor) and exit.")  # v6 MCP
-    args = parser.parse_args()
+    parser.add_argument("--self-test", action="store_true", help="Boot the backend headlessly, check /api/health and the frontend, then exit (0 = OK).")
+    parser.add_argument("--version", action="store_true", help="Print the app version and exit.")
+    args, _unknown = parser.parse_known_args()  # macOS may pass -psn_* when launched from Finder
+
+    if args.version:
+        print(f"{APP_NAME} {APP_VERSION}", flush=True)
+        return 0
 
     if args.mcp:  # v6 MCP: normally handled at import time above; kept for main() callers
         _run_mcp_server_and_exit()
@@ -220,6 +260,9 @@ def main() -> int:
 
     if args.run_morning_hunt:
         return _run_headless_morning_hunt(args)
+
+    if args.self_test:
+        return _run_self_test(args)
 
     if args.smoke_test:
         os.environ["YSY_SMOKE_TEST"] = "1"
@@ -255,6 +298,8 @@ def main() -> int:
                 APP_NAME,
                 0x40,
             )
+        elif not _IS_MAC:
+            _alert(f"{APP_NAME} is already running.")
         return 0
 
     import uvicorn
@@ -275,6 +320,8 @@ def main() -> int:
                 APP_NAME,
                 0x10,
             )
+        elif not args.background:
+            _alert(f"Failed to start the local office backend. Check desktop.log in {DATA_DIR}.", error=True)
         return 1
 
     # v6 MCP: tell out-of-process MCP clients which port this instance listens on
@@ -310,6 +357,35 @@ def main() -> int:
         except Exception:
             pass
 
+    def _hunt_is_running() -> bool:
+        try:
+            from app.db.database import get_connection
+
+            conn = get_connection()
+            try:
+                return conn.execute("SELECT 1 FROM hunt_runs WHERE status = 'running' LIMIT 1").fetchone() is not None
+            finally:
+                conn.close()
+        except Exception:
+            return False
+
+    def _post_api(path: str, payload: dict, timeout: float, what: str) -> None:
+        def _do() -> None:
+            try:
+                import httpx
+
+                token = get_or_create_service_token()
+                httpx.post(
+                    f"http://127.0.0.1:{port}{path}",
+                    json=payload,
+                    headers={"X-YSY-Service-Token": token},
+                    timeout=timeout,
+                )
+            except Exception:
+                logging.getLogger(__name__).exception("%s failed", what)
+
+        threading.Thread(target=_do, daemon=True).start()
+
     def _on_closing() -> bool:
         # pywebview semantics: returning False CANCELS the close; True/None lets it proceed.
         if state["force_quit"]:
@@ -318,7 +394,8 @@ def main() -> int:
             run_bg = get_setting("run_in_background", "true").strip().lower() != "false"
         except Exception:
             run_bg = True
-        if not run_bg or tray_icon is None:
+        # macOS: the Dock icon always brings the window back, even if the menu-bar icon failed
+        if not run_bg or (tray_icon is None and not _IS_MAC):
             return True  # Background mode off (or no tray to come back from) -> normal exit
 
         # Hide to the system tray instead of exiting so the daily automation keeps running
@@ -328,29 +405,29 @@ def main() -> int:
             pass
         if not state["tray_notified"]:
             state["tray_notified"] = True
-            try:
-                tray_icon.notify(
-                    "Still running in the background for your daily hunt. Right-click the tray icon to quit.",
-                    APP_NAME,
-                )
-            except Exception:
-                pass
+            if _IS_MAC:
+                from app.platform.notify import notify
+
+                threading.Thread(
+                    target=notify,
+                    args=(APP_NAME, "Still running in the menu bar for your daily hunt. Use the menu-bar icon or Cmd+Q to quit."),
+                    daemon=True,
+                ).start()
+            else:
+                try:
+                    tray_icon.notify(
+                        "Still running in the background for your daily hunt. Right-click the tray icon to quit.",
+                        APP_NAME,
+                    )
+                except Exception:
+                    pass
         return False  # Cancel the close: window is hidden, app keeps running
 
     window.events.closing += _on_closing
 
-    wakeup_handle = None
-    if sys.platform == "win32":
-        kernel32 = ctypes.windll.kernel32
-        wakeup_handle = kernel32.CreateEventW(None, False, False, _WAKEUP_EVENT_NAME)
+    from app.platform.instance import start_wakeup_listener
 
-        def _watch_wakeup() -> None:
-            while not state["stopping"] and wakeup_handle:
-                res = kernel32.WaitForSingleObject(wakeup_handle, 500)
-                if res == 0 and not state["stopping"]:  # WAIT_OBJECT_0
-                    _show_window()
-
-        threading.Thread(target=_watch_wakeup, daemon=True).start()
+    stop_wakeup_listener = start_wakeup_listener(_show_window, lambda: bool(state["stopping"]))
 
     def _start_tray() -> None:
         nonlocal tray_icon
@@ -400,17 +477,8 @@ def main() -> int:
 
                 threading.Thread(target=_do, daemon=True).start()
 
-            def _hunt_is_running(_item: object) -> bool:
-                try:
-                    from app.db.database import get_connection
-
-                    conn = get_connection()
-                    try:
-                        return conn.execute("SELECT 1 FROM hunt_runs WHERE status = 'running' LIMIT 1").fetchone() is not None
-                    finally:
-                        conn.close()
-                except Exception:
-                    return False
+            def _hunt_is_running_item(_item: object) -> bool:
+                return _hunt_is_running()
 
             def _quit_app(_icon: object, _item: object) -> None:
                 state["force_quit"] = True
@@ -426,36 +494,75 @@ def main() -> int:
                 menu=pystray.Menu(
                     pystray.MenuItem("Open Office", _open_app, default=True),
                     pystray.MenuItem("Run Morning Hunt Now", _trigger_hunt_from_tray),
-                    pystray.MenuItem("Stop Running Hunt", _stop_hunt_from_tray, enabled=_hunt_is_running),
+                    pystray.MenuItem("Stop Running Hunt", _stop_hunt_from_tray, enabled=_hunt_is_running_item),
                     pystray.Menu.SEPARATOR,
                     pystray.MenuItem("Quit Completely", _quit_app),
                 ),
             )
+            # v6 digest: hunts in this process notify through the tray icon (Windows toast)
+            from app.platform.notify import set_desktop_notifier
+
+            # Shell_NotifyIcon limits: 256-char text, 64-char title
+            set_desktop_notifier(lambda title, body: tray_icon.notify(body[:250], title[:63]))
             tray_icon.run()
         except Exception:
             logging.getLogger(__name__).exception("Tray icon could not start")
 
-    tray_thread = threading.Thread(target=_start_tray, daemon=True)
-    tray_thread.start()
+    def _quit_completely() -> None:
+        state["force_quit"] = True
+        try:
+            window.destroy()
+        except Exception:
+            pass
+
+    if _IS_MAC:
+        # pystray and pywebview share the main-thread Cocoa run loop (see desktop/macos_shell.py)
+        import macos_shell
+
+        def _mark_force_quit() -> None:
+            state["force_quit"] = True
+
+        macos_shell.install_app_delegate(on_reopen=_show_window, on_quit_requested=_mark_force_quit)
+        menu_icon_path = BUNDLE_DIR / "frontend_out" / "avatars" / "ysy-logo.png"
+        if not menu_icon_path.is_file():
+            menu_icon_path = BUNDLE_DIR / "desktop" / "ysy-logo.ico"
+        tray_icon = macos_shell.start_menu_bar_icon(
+            icon_path=menu_icon_path,
+            tooltip=f"{APP_NAME} (Background Office)",
+            on_open=_show_window,
+            on_run_hunt=lambda: _post_api("/api/hunt/run", {"trigger_type": "manual"}, 10.0, "Menu-bar hunt trigger"),
+            on_stop_hunt=lambda: _post_api("/api/hunt/stop", {}, 20.0, "Menu-bar hunt stop"),
+            hunt_running=_hunt_is_running,
+            on_quit=_quit_completely,
+            is_stopping=lambda: bool(state["stopping"]),
+        )
+    else:
+        tray_thread = threading.Thread(target=_start_tray, daemon=True)
+        tray_thread.start()
 
     # Resume export (DOCX/PDF/MD) uses normal browser downloads -> pywebview shows a native Save dialog
     webview.settings["ALLOW_DOWNLOADS"] = True
 
     try:
         webview.start(
-            gui="edgechromium",
+            gui="edgechromium" if sys.platform == "win32" else None,  # macOS: Cocoa/WKWebView
             private_mode=False,
             storage_path=str(webview_dir),
         )
     finally:
         state["stopping"] = True
-        if wakeup_handle and sys.platform == "win32":
-            try:
-                ctypes.windll.kernel32.SetEvent(wakeup_handle)
-                ctypes.windll.kernel32.CloseHandle(wakeup_handle)
-            except Exception:
-                pass
-        if tray_icon is not None:
+        stop_wakeup_listener()
+        try:
+            from app.platform.notify import set_desktop_notifier
+
+            set_desktop_notifier(None)
+        except Exception:
+            pass
+        if _IS_MAC:
+            import macos_shell
+
+            macos_shell.stop_menu_bar_icon(tray_icon)
+        elif tray_icon is not None:
             try:
                 tray_icon.stop()
             except Exception:

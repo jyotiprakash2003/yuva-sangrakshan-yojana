@@ -18,6 +18,7 @@ import {
 import { api } from "@/lib/api";
 import { formatScheduleTime } from "@/lib/format";
 import { useOffice } from "@/lib/office-context";
+import { usePlatformInfo } from "@/lib/platform";
 import {
   EXCLUDED_KEYWORD_QUICK_PICKS,
   EXCLUDED_KEYWORD_SUGGESTIONS,
@@ -45,6 +46,9 @@ const OPPORTUNITY_TYPE_OPTIONS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
+  // v6 mac: OS-aware copy (Windows text unchanged)
+  const plat = usePlatformInfo();
+  const isMac = plat.platform === "macos";
   const {
     theme,
     toggleTheme,
@@ -155,7 +159,7 @@ export default function OnboardingPage() {
         if (st.registered) {
           setTaskStatusMsg({
             ok: true,
-            text: `Daily Windows Task is already registered (${st.state || "Ready"}).`,
+            text: `Daily ${plat.task_label} is already registered (${st.state || "Ready"}).`,
           });
         }
       })
@@ -432,7 +436,7 @@ export default function OnboardingPage() {
       setTaskStatusMsg({
         ok: Boolean(st.registered),
         text: st.registered
-          ? `Windows Task registered for ${formatScheduleTime(huntTime)} daily.`
+          ? `${plat.task_label} registered for ${formatScheduleTime(huntTime)} daily.`
           : `Task not registered (${st.state || "Unknown"}).`,
       });
     } catch (err) {
@@ -784,7 +788,7 @@ export default function OnboardingPage() {
                 </div>
               </div>
               <p className="text-[12.5px] text-[#6B655D]">
-                Your 3 office helpers can use local AI CLIs (<code className="font-mono">agy</code> / <code className="font-mono">claude</code>) OR your own Gemini / OpenAI / Anthropic API key encrypted on this Windows PC.
+                Your 3 office helpers can use local AI CLIs (<code className="font-mono">agy</code> / <code className="font-mono">claude</code>) OR your own Gemini / OpenAI / Anthropic API key encrypted on this {isMac ? "Mac (Keychain)" : "Windows PC"}.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 flex items-center justify-between">
@@ -1005,7 +1009,7 @@ export default function OnboardingPage() {
                     </h2>
                   </div>
                   <p className="text-[12.5px] text-[#6B655D] mt-0.5">
-                    Pick when fresh jobs should be collected &amp; ranked each day. The office runs it from the tray; the optional Windows Task also runs it when the app is fully closed.
+                    Pick when fresh jobs should be collected &amp; ranked each day. The office runs it from the {plat.tray_label}; the optional {plat.task_label} also runs it when the app is fully closed.
                   </p>
                 </div>
               </div>
@@ -1037,7 +1041,7 @@ export default function OnboardingPage() {
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#1E7A44]" />
                   )}
                   <span>
-                    {taskRegistered ? "Update Windows Task (optional)" : "Also add Windows Task (optional)"}
+                    {taskRegistered ? `Update ${plat.task_label} (optional)` : `Also add ${plat.task_label} (optional)`}
                   </span>
                 </button>
               </div>
@@ -1088,9 +1092,11 @@ export default function OnboardingPage() {
                       className="mt-0.5 h-4 w-4 accent-[#E6A82E]"
                     />
                     <span>
-                      <strong className="font-semibold">Start on Windows startup</strong>
+                      <strong className="font-semibold">{plat.startup_label}</strong>
                       <span className="block text-[11px] text-[#6B655D]">
-                        Boots quietly into tray (you can also toggle anytime in Task Manager).
+                        {isMac
+                          ? "Opens quietly in the menu bar at login (turn off anytime in System Settings → General → Login Items)."
+                          : "Boots quietly into tray (you can also toggle anytime in Task Manager)."}
                       </span>
                     </span>
                   </label>
