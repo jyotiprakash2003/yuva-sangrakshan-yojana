@@ -26,7 +26,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
-from app.config import APP_NAME, APP_VERSION, DB_PATH, IS_FROZEN, SCHEDULED_TASK_NAME, SCRIPTS_DIR
+from app.config import APP_NAME, APP_VERSION, DB_PATH, FEEDBACK_ENDPOINT, IS_FROZEN, SCHEDULED_TASK_NAME, SCRIPTS_DIR
 from app.db.database import (
     create_auth_session,
     delete_auth_session,
@@ -56,6 +56,7 @@ from app.events.bus import event_bus
 from app.harness.base import build_utf8_env, hidden_subprocess_kwargs
 from app.harness.manager import harness_manager
 from app.harness.secrets_store import get_secrets_status, update_secrets
+from app.scrapers.jobspy_scraper import fetch_linkedin_applicants
 
 router = APIRouter(prefix="/api")
 
@@ -135,6 +136,7 @@ class ProfilePutRequest(BaseModel):
     core_skills: list[str] | None = None
     preferred_locations: list[str] | None = None
     work_modes: list[str] | None = None
+    opportunity_types: list[Literal["job", "internship"]] | None = None
     salary_expectation: str | None = None
     excluded_keywords: list[str] | None = None
     resume_filename: str | None = None
@@ -185,6 +187,12 @@ class ChatSendRequest(BaseModel):
 
 class RegisterTaskRequest(BaseModel):
     schedule_time: str = "08:00"
+
+
+class FeedbackSubmitRequest(BaseModel):
+    category: Literal["bug", "feature", "ux", "other"] = "other"
+    message: str = Field(..., min_length=5, max_length=3000)
+    include_version: bool = True
 
 
 # ---------------------------------------------------------------------------
@@ -740,6 +748,11 @@ async def put_profile(
         body.preferred_locations if body.preferred_locations is not None else current["preferred_locations"]
     )
     work_modes = body.work_modes if body.work_modes is not None else current["work_modes"]
+    opportunity_types = (
+        body.opportunity_types
+        if body.opportunity_types is not None and len(body.opportunity_types) > 0
+        else current.get("opportunity_types") or ["job", "internship"]
+    )
     salary_expectation = (
         body.salary_expectation if body.salary_expectation is not None else current["salary_expectation"]
     )
@@ -762,6 +775,7 @@ async def put_profile(
                 core_skills_json = ?,
                 preferred_locations_json = ?,
                 work_modes_json = ?,
+                opportunity_types_json = ?,
                 salary_expectation = ?,
                 excluded_keywords_json = ?,
                 resume_filename = ?,
@@ -778,6 +792,7 @@ async def put_profile(
                 json.dumps(core_skills, ensure_ascii=False),
                 json.dumps(preferred_locations, ensure_ascii=False),
                 json.dumps(work_modes, ensure_ascii=False),
+                json.dumps(opportunity_types, ensure_ascii=False),
                 salary_expectation,
                 json.dumps(excluded_keywords, ensure_ascii=False),
                 resume_filename,
@@ -1121,6 +1136,9 @@ async def list_jobs(
     window: str = Query("all"),
     status_filter: str = Query("all", alias="status"),
     triage_bucket: str = Query("all"),
+    opportunity_type: str = Query("all"),
+    max_applicants: int | None = Query(None, ge=1, le=10000),
+    sort_by: str = Query("score"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
@@ -1176,6 +1194,23 @@ async def list_jobs(
         clauses.append("j.triage_bucket = ?")
         params.append(triage_bucket.lower())
 
+    ot = (opportunity_type or "all").strip().lower()
+    if ot in ("job", "internship"):
+        clauses.append("j.opportunity_type = ?")
+        params.append(ot)
+
+    if max_applicants is not None:
+        clauses.append("j.applicants_count IS NOT NULL AND j.applicants_count <= ?")
+        params.append(int(max_applicants))
+
+    sb = (sort_by or "score").strip().lower()
+    if sb == "newest":
+        order_sql = "ORDER BY COALESCE(j.posted_at, j.scraped_at) DESC, j.match_score DESC"
+    elif sb == "applicants_asc":
+        order_sql = "ORDER BY CASE WHEN j.applicants_count IS NULL THEN 1 ELSE 0 END ASC, j.applicants_count ASC, j.match_score DESC"
+    else:
+        order_sql = "ORDER BY j.match_score DESC, j.scraped_at DESC"
+
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
 
     conn = get_connection()
@@ -1189,7 +1224,7 @@ async def list_jobs(
                    EXISTS(SELECT 1 FROM job_drafts d WHERE d.job_id = j.id) AS has_draft
             FROM jobs j
             {where_sql}
-            ORDER BY j.match_score DESC, j.scraped_at DESC
+            {order_sql}
             LIMIT ? OFFSET ?
             """,
             [*params, limit, offset],
@@ -1221,6 +1256,80 @@ async def get_job_detail(job_id: str) -> dict[str, Any]:
         return detail
     finally:
         conn.close()
+
+
+@router.post("/jobs/{job_id}/check-applicants", dependencies=[Depends(require_auth)])
+async def check_job_applicants(job_id: str) -> dict[str, Any]:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """
+            SELECT j.*, EXISTS(SELECT 1 FROM job_drafts d WHERE d.job_id = j.id) AS has_draft
+            FROM jobs j WHERE j.id = ?
+            """,
+            (job_id,),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
+        apply_url = str(row["apply_url"] or "")
+    finally:
+        conn.close()
+
+    cnt, disp = await fetch_linkedin_applicants(apply_url)
+    conn = get_connection()
+    try:
+        if disp:
+            conn.execute(
+                "UPDATE jobs SET applicants_count = ?, applicants_display = ? WHERE id = ?",
+                (cnt, disp, job_id),
+            )
+            conn.commit()
+        updated_row = conn.execute(
+            """
+            SELECT j.*, EXISTS(SELECT 1 FROM job_drafts d WHERE d.job_id = j.id) AS has_draft
+            FROM jobs j WHERE j.id = ?
+            """,
+            (job_id,),
+        ).fetchone()
+        return serialize_job_row(updated_row)
+    finally:
+        conn.close()
+
+
+@router.post("/feedback", dependencies=[Depends(require_auth)])
+async def submit_feedback(body: FeedbackSubmitRequest) -> dict[str, Any]:
+    """Relay anonymous feedback from desktop UI to the Vercel feedback endpoint (zero PII)."""
+    msg = body.message.strip()
+    if len(msg) < 5:
+        raise HTTPException(status_code=400, detail="Please enter at least 5 characters of feedback.")
+
+    payload = {
+        "category": body.category,
+        "message": msg,
+        "source": "desktop-app",
+        "app_version": APP_VERSION if body.include_version else "",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(FEEDBACK_ENDPOINT, json=payload)
+        if resp.status_code >= 400:
+            detail = "Feedback server rejected the request."
+            try:
+                err_json = resp.json()
+                if isinstance(err_json, dict) and err_json.get("error"):
+                    detail = str(err_json["error"])
+            except Exception:
+                pass
+            raise HTTPException(status_code=502, detail=detail)
+        data = resp.json() if resp.content else {}
+        return {"ok": True, "id": data.get("id")}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not reach feedback server (check internet connection): {exc}",
+        )
 
 
 @router.patch("/jobs/{job_id}", dependencies=[Depends(require_auth)])

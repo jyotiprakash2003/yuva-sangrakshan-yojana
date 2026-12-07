@@ -81,6 +81,7 @@ export function JobsTable({
             <th className="px-3 py-2.5">Location &amp; Mode</th>
             <th className="px-3 py-2.5">Exp</th>
             <th className="px-3 py-2.5">Match</th>
+            <th className="px-3 py-2.5">Applicants</th>
             <th className="px-3 py-2.5">Source</th>
             <th className="px-3 py-2.5">Posted</th>
             <th className="px-3 py-2.5">Status</th>
@@ -117,9 +118,16 @@ export function JobsTable({
                   isSelected ? "bg-[#FDF6E3]" : "hover:bg-[#FAF9F5]"
                 }`}
               >
-                {/* Role Title + Normalized Role */}
+                {/* Role Title + Normalized Role + Internship Badge */}
                 <td className="max-w-[270px] px-4 py-3">
-                  <div className="truncate font-semibold text-[#1C1917]">{job.title}</div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate font-semibold text-[#1C1917]">{job.title}</span>
+                    {job.opportunity_type === "internship" && (
+                      <span className="shrink-0 rounded-full border border-[#EED9A4] bg-[#FDF6E3] px-1.5 py-0.5 text-[10px] font-semibold text-[#9A6300]">
+                        Intern
+                      </span>
+                    )}
+                  </div>
                   {job.normalized_role && job.normalized_role !== job.title && (
                     <div className="truncate text-[11.5px] text-[#6B655D]">
                       {job.normalized_role}
@@ -162,6 +170,27 @@ export function JobsTable({
                   >
                     {job.match_score}%
                   </span>
+                </td>
+
+                {/* No. of Applicants */}
+                <td className="whitespace-nowrap px-3 py-3 font-mono text-[12px] tabular-nums">
+                  {job.applicants_display ? (
+                    <span
+                      className="inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold"
+                      style={
+                        typeof job.applicants_count === "number" && job.applicants_count <= 50
+                          ? { backgroundColor: "#EAF6EE", color: "#1E7A44" }
+                          : { backgroundColor: "#F1EFEA", color: "#6B655D" }
+                      }
+                      title="Disclosed applicant count from job source"
+                    >
+                      {job.applicants_display}
+                    </span>
+                  ) : (
+                    <span className="text-[#9A9389]" title="Not disclosed by this job source">
+                      —
+                    </span>
+                  )}
                 </td>
 
                 {/* Source badge */}

@@ -115,6 +115,7 @@ export interface UserProfile {
   core_skills: string[];
   preferred_locations: string[];
   work_modes: string[];
+  opportunity_types?: ("job" | "internship" | string)[];
   salary_expectation: string;
   excluded_keywords: string[];
   resume_filename: string;
@@ -162,6 +163,9 @@ export interface JobOut {
   experience_max: number | null;
   seniority: string;
   salary_display: string;
+  opportunity_type?: "job" | "internship" | string;
+  applicants_count?: number | null;
+  applicants_display?: string;
   source: string;
   source_layer: string;
   apply_url: string;

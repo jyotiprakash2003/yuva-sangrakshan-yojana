@@ -102,6 +102,23 @@ def init_db() -> None:
                 """
             )
         conn.executescript(schema_sql)
+        # Idempotent v3 column migrations for existing v1/v2 user databases
+        prof_cols = {r["name"] for r in conn.execute("PRAGMA table_info(user_profile)").fetchall()}
+        if "opportunity_types_json" not in prof_cols:
+            conn.execute(
+                "ALTER TABLE user_profile ADD COLUMN opportunity_types_json TEXT NOT NULL DEFAULT '[\"job\", \"internship\"]'"
+            )
+        job_cols = {r["name"] for r in conn.execute("PRAGMA table_info(jobs)").fetchall()}
+        if "opportunity_type" not in job_cols:
+            conn.execute(
+                "ALTER TABLE jobs ADD COLUMN opportunity_type TEXT NOT NULL DEFAULT 'job'"
+            )
+        if "applicants_count" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN applicants_count INTEGER")
+        if "applicants_display" not in job_cols:
+            conn.execute(
+                "ALTER TABLE jobs ADD COLUMN applicants_display TEXT NOT NULL DEFAULT ''"
+            )
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.commit()
@@ -232,6 +249,7 @@ def get_profile_dict() -> dict[str, Any]:
             "core_skills": _safe_json_loads(raw.get("core_skills_json"), []),
             "preferred_locations": _safe_json_loads(raw.get("preferred_locations_json"), []),
             "work_modes": _safe_json_loads(raw.get("work_modes_json"), ["Remote", "Hybrid", "Onsite"]),
+            "opportunity_types": _safe_json_loads(raw.get("opportunity_types_json"), ["job", "internship"]),
             "salary_expectation": raw.get("salary_expectation", "") or "",
             "excluded_keywords": _safe_json_loads(raw.get("excluded_keywords_json"), []),
             "resume_filename": raw.get("resume_filename", "") or "",
@@ -257,6 +275,9 @@ def serialize_job_row(row: sqlite3.Row | dict[str, Any], *, include_raw: bool = 
         "experience_max": r.get("experience_max"),
         "seniority": r.get("seniority") or "Unknown",
         "salary_display": r.get("salary_display") or "",
+        "opportunity_type": r.get("opportunity_type") or "job",
+        "applicants_count": r.get("applicants_count"),
+        "applicants_display": r.get("applicants_display") or "",
         "source": r["source"],
         "source_layer": r.get("source_layer") or "ats",
         "apply_url": r["apply_url"],

@@ -94,6 +94,7 @@ export function JobDrawer({
   const [customInstruction, setCustomInstruction] = useState("");
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [checkingApplicants, setCheckingApplicants] = useState(false);
 
   // Editable draft fields
   const [coverLetter, setCoverLetter] = useState("");
@@ -188,6 +189,27 @@ export function JobDrawer({
     }
   }
 
+  async function handleCheckApplicants() {
+    if (!job || checkingApplicants) return;
+    setCheckingApplicants(true);
+    try {
+      const updated = await api.checkJobApplicants(job.id);
+      setJob((prev) =>
+        prev
+          ? {
+              ...prev,
+              applicants_count: updated.applicants_count,
+              applicants_display: updated.applicants_display,
+            }
+          : prev
+      );
+    } catch {
+      // ignore transiently
+    } finally {
+      setCheckingApplicants(false);
+    }
+  }
+
   const draft = job?.draft ?? null;
   const fallbackNotice = isFallbackDraft(draft);
   const safeApply = isSafeHttpUrl(job?.apply_url);
@@ -229,6 +251,11 @@ export function JobDrawer({
                   >
                     {job.match_score}% match
                   </span>
+                  {job.opportunity_type === "internship" && (
+                    <span className="rounded-full border border-[#EED9A4] bg-[#FDF6E3] px-2 py-0.5 text-[11px] font-semibold text-[#9A6300]">
+                      Internship
+                    </span>
+                  )}
                 </div>
                 <p className="mt-0.5 text-[13px] text-[#6B655D]">
                   <span className="font-medium text-[#1C1917]">{job.company}</span>
@@ -246,6 +273,27 @@ export function JobDrawer({
                   </span>
                   <span className="rounded-full border border-[#E3DFD6] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[#6B655D]">
                     {job.source}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E3DFD6] bg-[#FFFFFF] px-2.5 py-0.5 font-mono text-[#6B655D]"
+                    title="Number of applicants"
+                  >
+                    <span>
+                      No. of Applicants:{" "}
+                      <strong className="text-[#1C1917]">
+                        {job.applicants_display || "Not disclosed"}
+                      </strong>
+                    </span>
+                    {job.source?.toLowerCase() === "linkedin" && !job.applicants_display && (
+                      <button
+                        type="button"
+                        disabled={checkingApplicants}
+                        onClick={() => void handleCheckApplicants()}
+                        className="underline text-[#9A6300] hover:opacity-80 disabled:opacity-50 cursor-pointer"
+                      >
+                        {checkingApplicants ? "Checking…" : "Check"}
+                      </button>
+                    )}
                   </span>
                   {job.salary_display && (
                     <span className="rounded-full border border-[#E3DFD6] bg-[#FDF6E3] px-2 py-0.5 font-mono text-[#9A6300]">

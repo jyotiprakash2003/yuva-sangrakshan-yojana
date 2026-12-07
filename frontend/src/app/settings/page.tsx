@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useOffice } from "@/lib/office-context";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
+import { CliInstallGuideModal } from "@/components/settings/CliInstallGuideModal";
 import type {
   AgentId,
   AgentOut,
@@ -101,6 +102,14 @@ export default function SettingsPage() {
   const [switchingProvider, setSwitchingProvider] = useState<CLIProvider | null>(null);
   const [switchMsg, setSwitchMsg] = useState<string | null>(null);
   const [switchErr, setSwitchErr] = useState<string | null>(null);
+
+  const [cliGuideOpen, setCliGuideOpen] = useState(false);
+
+  const [fbCategory, setFbCategory] = useState<"bug" | "feature" | "ux" | "other">("bug");
+  const [fbMessage, setFbMessage] = useState("");
+  const [fbIncludeVersion, setFbIncludeVersion] = useState(true);
+  const [fbSending, setFbSending] = useState(false);
+  const [fbResult, setFbResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const syncAgentForms = useCallback((list: AgentOut[]) => {
     setAgents(list);
@@ -427,6 +436,36 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleSendFeedback(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = fbMessage.trim();
+    if (trimmed.length < 5) {
+      setFbResult({ ok: false, text: "Please enter at least 5 characters." });
+      return;
+    }
+    setFbSending(true);
+    setFbResult(null);
+    try {
+      const res = await api.submitFeedback({
+        category: fbCategory,
+        message: trimmed,
+        include_version: fbIncludeVersion,
+      });
+      setFbMessage("");
+      setFbResult({
+        ok: true,
+        text: `Feedback sent anonymously${res.id ? ` (#${res.id})` : ""}. Thank you!`,
+      });
+    } catch (err) {
+      setFbResult({
+        ok: false,
+        text: err instanceof Error ? err.message : "Could not send feedback.",
+      });
+    } finally {
+      setFbSending(false);
+    }
+  }
+
   const agyProvider = harness?.antigravity;
   const claudeProvider = harness?.claude_code;
 
@@ -736,6 +775,13 @@ export default function SettingsPage() {
             <span className="rounded-full border border-[#E3DFD6] bg-[#FAF9F5] px-2.5 py-1 text-[11.5px] font-medium text-[#1C1917]">
               {currentModeSummary}
             </span>
+            <button
+              type="button"
+              onClick={() => setCliGuideOpen(true)}
+              className="rounded-[8px] border border-[#EED9A4] bg-[#FDF6E3] px-3 py-1.5 text-[12px] font-semibold text-[#9A6300] hover:bg-[#FAF0D1] cursor-pointer"
+            >
+              How to install CLIs?
+            </button>
             <button
               type="button"
               disabled={refreshingModels}
@@ -1130,6 +1176,100 @@ export default function SettingsPage() {
           </div>
         </div>
       </form>
+
+      {/* Anonymous Feedback Card */}
+      <form
+        onSubmit={handleSendFeedback}
+        className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#ECE8E0] pb-3">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#1C1917]">
+              Anonymous Feedback
+            </h2>
+            <p className="text-[12px] text-[#6B655D]">
+              Spot a bug or want a feature? Send feedback straight to the builder — 100% anonymous (never shares your name, email, resume, or API keys).
+            </p>
+          </div>
+          <button
+            type="submit"
+            disabled={fbSending}
+            className="rounded-[8px] bg-[#E6A82E] px-4 py-1.5 text-[12.5px] font-semibold text-[#1C1917] hover:bg-[#D4961F] disabled:opacity-50 cursor-pointer"
+          >
+            {fbSending ? "Sending…" : "Send Feedback"}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "bug", label: "Bug Report" },
+              { id: "feature", label: "Feature Idea" },
+              { id: "ux", label: "UI / UX" },
+              { id: "other", label: "Other" },
+            ] as const
+          ).map((cat) => {
+            const active = fbCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setFbCategory(cat.id)}
+                className={`rounded-[7px] border px-3 py-1 text-[12px] font-medium cursor-pointer ${
+                  active
+                    ? "border-[#E6A82E] bg-[#FDF6E3] text-[#1C1917] font-semibold"
+                    : "border-[#E3DFD6] bg-[#FAF9F5] text-[#6B655D] hover:text-[#1C1917]"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div>
+          <textarea
+            rows={3}
+            value={fbMessage}
+            onChange={(e) => {
+              setFbMessage(e.target.value);
+              if (fbResult) setFbResult(null);
+            }}
+            placeholder="Describe what happened or what you'd love to see in the next release…"
+            className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] p-3 text-[13px] text-[#1C1917] placeholder:text-[#9A9389] focus:border-[#E6A82E] focus:bg-[#FFFFFF] focus:outline-none"
+          />
+          <label className="mt-2 inline-flex items-center gap-2 text-[12px] text-[#6B655D] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={fbIncludeVersion}
+              onChange={(e) => setFbIncludeVersion(e.target.checked)}
+              className="h-3.5 w-3.5 accent-[#E6A82E]"
+            />
+            <span>Include app version tag (v3.0.0)</span>
+          </label>
+        </div>
+
+        {fbResult && (
+          <div
+            className={`rounded-[8px] border px-3 py-1.5 text-[12px] ${
+              fbResult.ok
+                ? "border-[#C9E8D4] bg-[#EAF6EE] text-[#1E7A44]"
+                : "border-[#F3C6C6] bg-[#FDECEC] text-[#B42318]"
+            }`}
+          >
+            {fbResult.text}
+          </div>
+        )}
+      </form>
+
+      <CliInstallGuideModal
+        open={cliGuideOpen}
+        onClose={() => setCliGuideOpen(false)}
+        harnessStatus={harness}
+        onRedetect={() => refreshHarness(true)}
+        onSwitchAll={handleSwitchAll}
+        switchingProvider={switchingProvider}
+      />
     </div>
   );
 }

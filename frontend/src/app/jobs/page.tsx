@@ -20,6 +20,9 @@ const DEFAULT_FILTERS: JobFilters = {
   window: "all",
   status: "all",
   triage_bucket: "all",
+  opportunity_type: "all",
+  low_competition: false,
+  sort_by: "score",
 };
 
 function JobsLedgerContent() {
@@ -91,6 +94,9 @@ function JobsLedgerContent() {
         window: f.window !== "all" ? f.window : undefined,
         status: f.status !== "all" ? f.status : undefined,
         triage_bucket: f.triage_bucket !== "all" ? f.triage_bucket : undefined,
+        opportunity_type: f.opportunity_type !== "all" ? f.opportunity_type : undefined,
+        max_applicants: f.low_competition ? 50 : undefined,
+        sort_by: f.sort_by !== "score" ? f.sort_by : undefined,
         limit: PAGE_SIZE,
         offset: pageIndex * PAGE_SIZE,
       });

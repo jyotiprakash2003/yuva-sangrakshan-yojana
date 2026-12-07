@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Yuva Sangrakshan Yojana"
-APP_VERSION = "2.0.0"
+APP_VERSION = "3.0.0"
+FEEDBACK_ENDPOINT = "https://yuva-sangrakshan-yojana.vercel.app/api/feedback"
 
 IS_FROZEN = bool(getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"))
 

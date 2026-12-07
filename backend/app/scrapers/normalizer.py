@@ -39,9 +39,9 @@ _SALARY_PATTERNS = [
         r"([\$€£]\s?\d{2,3}(?:,\d{3})*(?:\.\d+)?\s?[kK]?\s*(?:-|–|—|to)\s*[\$€£]?\s?\d{2,3}(?:,\d{3})*(?:\.\d+)?\s?[kK]?(?:\s*(?:/|\bper\b)\s*(?:yr|year|annum|hr|hour|mo|month))?)",
         re.IGNORECASE,
     ),
-    # INR LPA ranges e.g. ₹15 - 25 LPA or 18-24 LPA
+    # INR LPA / monthly stipend ranges e.g. ₹15 - 25 LPA or ₹25,000 - ₹40,000 /month
     re.compile(
-        r"((?:₹|INR|Rs\.?)\s*\d{1,3}(?:\.\d+)?\s*(?:-|–|—|to)\s*(?:₹|INR|Rs\.?)?\s*\d{1,3}(?:\.\d+)?\s*(?:LPA|lakhs?|L|K|CR)?|\b\d{1,2}(?:\.\d+)?\s*(?:-|–|—|to)\s*\d{1,2}(?:\.\d+)?\s*LPA\b)",
+        r"((?:₹|INR|Rs\.?)\s*\d{1,3}(?:,\d{3})*(?:\.\d+)?\s?[kK]?\s*(?:-|–|—|to)\s*(?:₹|INR|Rs\.?)?\s*\d{1,3}(?:,\d{3})*(?:\.\d+)?\s*(?:LPA|lakhs?|L|K|CR|/\s*(?:mo|month)|per\s+month)?|\b\d{1,2}(?:\.\d+)?\s*(?:-|–|—|to)\s*\d{1,2}(?:\.\d+)?\s*LPA\b|(?:₹|INR|Rs\.?)\s*\d{1,3}(?:,\d{3})+(?:\s*(?:/|\bper\b)\s*(?:mo|month))?)",
         re.IGNORECASE,
     ),
     # USD/EUR/GBP explicit currency code e.g. USD 100,000 - 140,000
@@ -199,6 +199,58 @@ def extract_experience(description: str = "", title: str = "") -> tuple[float | 
         return 0.0, 2.0
 
     return None, None
+
+
+_INTERNSHIP_TITLE_RE = re.compile(
+    r"\b(?:intern|internship|internships|co-?op|apprentice|apprenticeship|summer\s+analyst|trainee)\b",
+    re.IGNORECASE,
+)
+_APPLICANTS_FIRST_RE = re.compile(
+    r"(?:be\s+among\s+the\s+first|less\s+than|under|fewer\s+than)\s+(\d{1,4})\s+applicants?",
+    re.IGNORECASE,
+)
+_APPLICANTS_OVER_RE = re.compile(
+    r"(?:over|more\s+than|at\s+least)\s+(\d{1,5})\s+applicants?",
+    re.IGNORECASE,
+)
+_APPLICANTS_NUM_RE = re.compile(
+    r"\b(\d{1,5})(\+?)\s+applicants?\b",
+    re.IGNORECASE,
+)
+
+
+def infer_opportunity_type(title: str = "", job_type: str = "", description: str = "") -> str:
+    """Classify posting as 'internship' or 'job' from source job_type and title/description."""
+    if str(job_type or "").strip().lower() == "internship":
+        return "internship"
+    t = clean_inline(title)
+    if _INTERNSHIP_TITLE_RE.search(t):
+        return "internship"
+    d_head = (description or "")[:500]
+    if re.search(r"\b(?:summer|winter|paid)\s+internship\b", d_head, re.IGNORECASE):
+        return "internship"
+    return "job"
+
+
+def extract_applicants_from_text(text: str | None) -> tuple[int | None, str]:
+    """Parse disclosed applicant counts (e.g. from LinkedIn) into (numeric_upper_bound, display)."""
+    if not text:
+        return None, ""
+    plain = strip_html(text) if "<" in text and ">" in text else str(text)
+    m_first = _APPLICANTS_FIRST_RE.search(plain)
+    if m_first:
+        n = int(m_first.group(1))
+        return n, f"< {n}"
+    m_over = _APPLICANTS_OVER_RE.search(plain)
+    if m_over:
+        n = int(m_over.group(1))
+        return n, f"{n}+"
+    m_num = _APPLICANTS_NUM_RE.search(plain)
+    if m_num:
+        n = int(m_num.group(1))
+        plus = m_num.group(2) or ""
+        return n, f"{n}{plus}"
+    return None, ""
 
 
 def infer_seniority(title: str = "", experience_min: float | None = None) -> str:
@@ -422,6 +474,19 @@ def normalize_job(raw: dict[str, Any]) -> dict[str, Any]:
 
     source = clean_inline(raw.get("source")).lower() or "unknown"
     source_layer = clean_inline(raw.get("source_layer")).lower() or "ats"
+    opportunity_type = (
+        str(raw.get("opportunity_type") or "").strip().lower()
+        if str(raw.get("opportunity_type") or "").strip().lower() in ("job", "internship")
+        else infer_opportunity_type(
+            title=title,
+            job_type=str(raw.get("job_type") or ""),
+            description=description_clean,
+        )
+    )
+    app_count = raw.get("applicants_count")
+    app_display = clean_inline(raw.get("applicants_display"))
+    if app_count is None and not app_display:
+        app_count, app_display = extract_applicants_from_text(description_raw or description_clean)
     posted_at = normalize_timestamp(raw.get("posted_at"))
     dedupe_hash = compute_dedupe_hash(company, title, apply_url, location)
 
@@ -436,6 +501,9 @@ def normalize_job(raw: dict[str, Any]) -> dict[str, Any]:
         "experience_max": exp_max,
         "seniority": seniority,
         "salary_display": salary_display,
+        "opportunity_type": opportunity_type,
+        "applicants_count": int(app_count) if app_count is not None else None,
+        "applicants_display": app_display[:40],
         "source": source,
         "source_layer": source_layer,
         "apply_url": apply_url,

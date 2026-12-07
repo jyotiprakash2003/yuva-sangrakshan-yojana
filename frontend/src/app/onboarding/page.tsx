@@ -32,8 +32,13 @@ import type { SecretsStatus, UserProfile } from "@/lib/types";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
 import { TagInput } from "@/components/profile/TagInput";
+import { CliInstallGuideModal } from "@/components/settings/CliInstallGuideModal";
 
 const WORK_MODE_OPTIONS = ["Remote", "Hybrid", "Onsite"];
+const OPPORTUNITY_TYPE_OPTIONS = [
+  { id: "job", label: "Full-Time Jobs" },
+  { id: "internship", label: "Internships" },
+] as const;
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -70,6 +75,7 @@ export default function OnboardingPage() {
   const [redetectingClis, setRedetectingClis] = useState(false);
   const [connectingByok, setConnectingByok] = useState(false);
   const [byokMsg, setByokMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [cliGuideOpen, setCliGuideOpen] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile>({
     id: 1,
@@ -80,6 +86,7 @@ export default function OnboardingPage() {
     core_skills: ["Python", "TypeScript", "React"],
     preferred_locations: ["Bengaluru", "Remote", "India"],
     work_modes: ["Remote", "Hybrid", "Onsite"],
+    opportunity_types: ["job", "internship"],
     salary_expectation: "",
     excluded_keywords: ["unpaid", "commission only"],
     resume_filename: "",
@@ -112,6 +119,10 @@ export default function OnboardingPage() {
           ...p,
           full_name: cleanName,
           email: cleanEmail,
+          opportunity_types:
+            p.opportunity_types && p.opportunity_types.length > 0
+              ? p.opportunity_types
+              : ["job", "internship"],
         });
       })
       .catch(() => {
@@ -246,6 +257,20 @@ export default function OnboardingPage() {
     });
   };
 
+  const toggleOpportunityType = (kind: "job" | "internship") => {
+    setProfile((prev) => {
+      const current = prev.opportunity_types?.length
+        ? prev.opportunity_types
+        : ["job", "internship"];
+      const exists = current.includes(kind);
+      if (exists && current.length <= 1) {
+        return prev; // Keep at least one enabled
+      }
+      const next = exists ? current.filter((k) => k !== kind) : [...current, kind];
+      return { ...prev, opportunity_types: next };
+    });
+  };
+
   const saveProfileDraft = async () => {
     setError(null);
     setSaving(true);
@@ -258,6 +283,11 @@ export default function OnboardingPage() {
         core_skills: profile.core_skills,
         preferred_locations: profile.preferred_locations,
         work_modes: profile.work_modes,
+        opportunity_types: (
+          profile.opportunity_types && profile.opportunity_types.length > 0
+            ? profile.opportunity_types
+            : ["job", "internship"]
+        ) as ("job" | "internship")[],
         salary_expectation: profile.salary_expectation,
         excluded_keywords: profile.excluded_keywords,
         resume_text: profile.resume_text,
@@ -292,6 +322,11 @@ export default function OnboardingPage() {
         core_skills: profile.core_skills,
         preferred_locations: profile.preferred_locations,
         work_modes: profile.work_modes,
+        opportunity_types: (
+          profile.opportunity_types && profile.opportunity_types.length > 0
+            ? profile.opportunity_types
+            : ["job", "internship"]
+        ) as ("job" | "internship")[],
         salary_expectation: profile.salary_expectation,
         excluded_keywords: profile.excluded_keywords,
         resume_text: profile.resume_text,
@@ -563,6 +598,32 @@ export default function OnboardingPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1.5">
+                  What are you hunting for?
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {OPPORTUNITY_TYPE_OPTIONS.map((opt) => {
+                    const current = profile.opportunity_types ?? ["job", "internship"];
+                    const checked = current.includes(opt.id);
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => toggleOpportunityType(opt.id)}
+                        className={`px-3 py-1.5 rounded-[7px] text-[12.5px] font-medium border cursor-pointer ${
+                          checked
+                            ? "bg-[#FDF6E3] border-[#E6A82E] text-[#1C1917]"
+                            : "bg-[#FAF9F5] border-[#E3DFD6] text-[#6B655D]"
+                        }`}
+                      >
+                        {checked ? "✓ " : ""}{opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1.5">
                   Preferred Work Modes
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -585,21 +646,21 @@ export default function OnboardingPage() {
                   })}
                 </div>
               </div>
+            </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1.5">
-                  Salary Expectation (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={profile.salary_expectation}
-                  onChange={(e) =>
-                    setProfile((prev) => ({ ...prev, salary_expectation: e.target.value }))
-                  }
-                  placeholder="e.g. 18–30 LPA or $100k+"
-                  className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-1.5 text-[13px] text-[#1C1917] placeholder:text-[#9A9389] focus:outline-none focus:border-[#E6A82E]"
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1.5">
+                Salary / Stipend Expectation (Optional)
+              </label>
+              <input
+                type="text"
+                value={profile.salary_expectation}
+                onChange={(e) =>
+                  setProfile((prev) => ({ ...prev, salary_expectation: e.target.value }))
+                }
+                placeholder="e.g. 18–30 LPA, ₹25k/mo stipend, or $100k+"
+                className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-1.5 text-[13px] text-[#1C1917] placeholder:text-[#9A9389] focus:outline-none focus:border-[#E6A82E]"
+              />
             </div>
 
             <TagInput
@@ -632,15 +693,24 @@ export default function OnboardingPage() {
                     Local AI CLI Status
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleRedetectClis()}
-                  disabled={redetectingClis}
-                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] hover:bg-[#EFECE5] px-2.5 py-1 text-[12px] font-medium text-[#1C1917] disabled:opacity-60 cursor-pointer"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${redetectingClis ? "animate-spin" : ""}`} />
-                  <span>{redetectingClis ? "Checking..." : "Re-detect CLIs"}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCliGuideOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#EED9A4] bg-[#FDF6E3] hover:bg-[#FAF0D1] px-2.5 py-1 text-[12px] font-semibold text-[#9A6300] cursor-pointer"
+                  >
+                    <span>How to install CLIs?</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRedetectClis()}
+                    disabled={redetectingClis}
+                    className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#E3DFD6] bg-[#FAF9F5] hover:bg-[#EFECE5] px-2.5 py-1 text-[12px] font-medium text-[#1C1917] disabled:opacity-60 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${redetectingClis ? "animate-spin" : ""}`} />
+                    <span>{redetectingClis ? "Checking..." : "Re-detect CLIs"}</span>
+                  </button>
+                </div>
               </div>
               <p className="text-[12.5px] text-[#6B655D]">
                 Your 3 office helpers can use local AI CLIs (<code className="font-mono">agy</code> / <code className="font-mono">claude</code>) OR your own Gemini / OpenAI / Anthropic API key encrypted on this Windows PC.
@@ -947,6 +1017,13 @@ export default function OnboardingPage() {
           )}
         </div>
       </div>
+
+      <CliInstallGuideModal
+        open={cliGuideOpen}
+        onClose={() => setCliGuideOpen(false)}
+        harnessStatus={harnessStatus}
+        onRedetect={() => refreshHarness(true)}
+      />
     </div>
   );
 }

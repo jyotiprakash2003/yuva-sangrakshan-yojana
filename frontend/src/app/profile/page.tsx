@@ -20,6 +20,10 @@ import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
 import { WatchlistManager } from "@/components/profile/WatchlistManager";
 
 const ALL_WORK_MODES = ["Remote", "Hybrid", "Onsite"] as const;
+const ALL_OPPORTUNITY_TYPES = [
+  { id: "job", label: "Full-Time Jobs" },
+  { id: "internship", label: "Internships" },
+] as const;
 
 export default function ProfilePage() {
   const { refreshSummary, refreshProfile } = useOffice();
@@ -65,6 +69,17 @@ export default function ProfilePage() {
     patch({ work_modes: next });
   }
 
+  function toggleOpportunityType(kind: "job" | "internship") {
+    if (!profile) return;
+    const current = profile.opportunity_types?.length
+      ? profile.opportunity_types
+      : ["job", "internship"];
+    const exists = current.includes(kind);
+    if (exists && current.length <= 1) return;
+    const next = exists ? current.filter((k) => k !== kind) : [...current, kind];
+    patch({ opportunity_types: next });
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!profile) return;
@@ -80,6 +95,11 @@ export default function ProfilePage() {
         core_skills: profile.core_skills,
         preferred_locations: profile.preferred_locations,
         work_modes: profile.work_modes,
+        opportunity_types: (
+          profile.opportunity_types && profile.opportunity_types.length > 0
+            ? profile.opportunity_types
+            : ["job", "internship"]
+        ) as ("job" | "internship")[],
         salary_expectation: profile.salary_expectation,
         excluded_keywords: profile.excluded_keywords,
         resume_text: profile.resume_text,
@@ -271,7 +291,32 @@ export default function ProfilePage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div>
+                <div className="mb-1.5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-[#6B655D]">
+                  Hunt For
+                </div>
+                <div className="flex flex-wrap gap-3 rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-2">
+                  {ALL_OPPORTUNITY_TYPES.map((opt) => {
+                    const current = profile.opportunity_types ?? ["job", "internship"];
+                    return (
+                      <label
+                        key={opt.id}
+                        className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-[#1C1917]"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={current.includes(opt.id)}
+                          onChange={() => toggleOpportunityType(opt.id)}
+                          className="h-4 w-4 accent-[#E6A82E]"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div>
                 <div className="mb-1.5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-[#6B655D]">
                   Work Modes

@@ -243,6 +243,23 @@ export const api = {
     });
   },
 
+  checkJobApplicants(jobId: string): Promise<JobOut> {
+    return request<JobOut>(`/api/jobs/${encodeURIComponent(jobId)}/check-applicants`, {
+      method: "POST",
+    });
+  },
+
+  submitFeedback(payload: {
+    category: "bug" | "feature" | "ux" | "other";
+    message: string;
+    include_version?: boolean;
+  }): Promise<{ ok: boolean; id?: number }> {
+    return request<{ ok: boolean; id?: number }>("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
   askPaSirForJob(jobId: string, customInstruction?: string): Promise<JobDraft> {
     return request<JobDraft>(`/api/jobs/${encodeURIComponent(jobId)}/pa-sir`, {
       method: "POST",

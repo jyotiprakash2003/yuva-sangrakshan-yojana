@@ -430,7 +430,7 @@ export function Sidebar() {
           </div>
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="text-[10.5px] font-mono px-1.5 py-0.5 rounded-full bg-[#EFECE5] text-[#6B655D] border border-[#E3DFD6]">
-              v2.0
+              v3.0
             </span>
             <span className="text-[11px] text-[#9A9389] truncate">
               Local Office

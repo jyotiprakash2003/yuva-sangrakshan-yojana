@@ -5,9 +5,12 @@ from __future__ import annotations
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import math
+import re
 from typing import Any
 
-from .normalizer import normalize_job
+import httpx
+
+from .normalizer import extract_applicants_from_text, normalize_job
 
 DEFAULT_JOBSPY_SITES = ["linkedin", "indeed", "glassdoor", "google", "naukri"]
 _JOBSPY_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="jobspy")
@@ -83,6 +86,7 @@ def _scrape_single_site_sync(
     location: str,
     hours_old: int,
     results_wanted: int,
+    job_type: str | None = None,
 ) -> list[dict[str, Any]]:
     from jobspy import scrape_jobs  # imported lazily so module loads even if jobspy is absent
 
@@ -95,9 +99,12 @@ def _scrape_single_site_sync(
         "country_indeed": _country_for_location(location),
         "verbose": 0,
     }
+    if job_type == "internship":
+        kwargs["job_type"] = "internship"
     if site == "google":
         recency = _google_recency_phrase(hours_old)
-        kwargs["google_search_term"] = f"{search_term} jobs in {location} {recency}".strip()
+        kind_word = "internship" if job_type == "internship" else "jobs"
+        kwargs["google_search_term"] = f"{search_term} {kind_word} in {location} {recency}".strip()
     if site == "linkedin":
         kwargs["linkedin_fetch_description"] = False
 
@@ -120,6 +127,7 @@ def _scrape_single_site_sync(
             "max_amount": None if _is_nan(row.get("max_amount")) else row.get("max_amount"),
             "currency": _safe_str(row.get("currency")),
             "interval": _safe_str(row.get("interval")),
+            "job_type": _safe_str(row.get("job_type")) or ("internship" if job_type == "internship" else ""),
             "source": _safe_str(row.get("site")) or site,
             "source_layer": "jobspy",
             "apply_url": apply_url,
@@ -132,15 +140,81 @@ def _scrape_single_site_sync(
     return out
 
 
+_LINKEDIN_JOB_ID_RE = re.compile(
+    r"(?:linkedin\.com/jobs/(?:view/[^/?#]*-|view/)|currentJobId=)(\d{6,15})",
+    re.IGNORECASE,
+)
+
+
+async def fetch_linkedin_applicants(
+    apply_url: str,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[int | None, str]:
+    """Fetch public LinkedIn guest posting snippet and parse disclosed applicant count."""
+    m = _LINKEDIN_JOB_ID_RE.search(apply_url or "")
+    if not m:
+        return None, ""
+    job_id = m.group(1)
+    guest_url = f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}"
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
+
+    async def _do(c: httpx.AsyncClient) -> tuple[int | None, str]:
+        resp = await c.get(guest_url, headers=headers)
+        if resp.status_code != 200:
+            return None, ""
+        return extract_applicants_from_text(resp.text)
+
+    try:
+        if client is not None:
+            return await _do(client)
+        async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as owned:
+            return await _do(owned)
+    except Exception:
+        return None, ""
+
+
+async def enrich_linkedin_applicants(
+    jobs: list[dict[str, Any]],
+    max_fetches: int = 25,
+) -> None:
+    """Enrich up to `max_fetches` LinkedIn postings in-place with disclosed applicant counts."""
+    targets = [
+        j
+        for j in jobs
+        if not j.get("applicants_display")
+        and _LINKEDIN_JOB_ID_RE.search(str(j.get("apply_url") or ""))
+    ][:max_fetches]
+    if not targets:
+        return
+
+    sem = asyncio.Semaphore(4)
+    async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as client:
+
+        async def _enrich_one(job: dict[str, Any]) -> None:
+            async with sem:
+                cnt, disp = await fetch_linkedin_applicants(str(job.get("apply_url") or ""), client=client)
+                if disp:
+                    job["applicants_count"] = cnt
+                    job["applicants_display"] = disp
+
+        await asyncio.gather(*[_enrich_one(j) for j in targets], return_exceptions=True)
+
+
 async def scrape_jobspy_jobs(
     search_queries: list[str],
     locations: list[str],
     hours_old: int = 24,
     max_jobs_per_source: int = 30,
     sites: list[str] | None = None,
+    opportunity_types: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int], list[str]]:
     """
-    Scrape Layer 1 job boards via python-jobspy.
+    Scrape Layer 1 job boards via python-jobspy for full-time jobs and/or internships.
 
     Partial failures per site/query are caught and returned as warnings without crashing.
     """
@@ -157,8 +231,20 @@ async def scrape_jobspy_jobs(
     target_sites = sites or list(DEFAULT_JOBSPY_SITES)
     queries = [q.strip() for q in search_queries if q and q.strip()][:3] or ["Software Engineer"]
     locs = [loc.strip() for loc in locations if loc and loc.strip()][:2] or ["Remote"]
+    enabled_types = [t for t in (opportunity_types or ["job", "internship"]) if t in ("job", "internship")]
+    if not enabled_types:
+        enabled_types = ["job", "internship"]
 
-    per_query_limit = max(5, max_jobs_per_source // max(1, len(queries)))
+    # Build (query, job_type) pairs
+    sweep_specs: list[tuple[str, str | None]] = []
+    if "job" in enabled_types:
+        for q in queries:
+            sweep_specs.append((q, None))
+    if "internship" in enabled_types:
+        for q in queries[:2]:
+            sweep_specs.append((q, "internship"))
+
+    per_query_limit = max(5, max_jobs_per_source // max(1, len(sweep_specs)))
     semaphore = asyncio.Semaphore(3)
 
     loop = asyncio.get_running_loop()
@@ -168,7 +254,7 @@ async def scrape_jobspy_jobs(
         site_warnings: list[str] = []
         seen_hashes: set[str] = set()
 
-        for query in queries:
+        for query, jt in sweep_specs:
             if len(site_jobs) >= max_jobs_per_source:
                 break
             for loc in locs:
@@ -188,6 +274,7 @@ async def scrape_jobspy_jobs(
                                 loc,
                                 hours_old,
                                 min(per_query_limit, max_jobs_per_source - len(site_jobs)),
+                                jt,
                             ),
                             timeout=45.0,
                         )

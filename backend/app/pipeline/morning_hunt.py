@@ -15,7 +15,7 @@ from app.db.database import get_connection, get_profile_dict
 from app.events.bus import event_bus
 from app.scrapers.ats_scraper import scrape_ats_sources
 from app.scrapers.feed_scraper import scrape_feed_sources
-from app.scrapers.jobspy_scraper import scrape_jobspy_jobs
+from app.scrapers.jobspy_scraper import enrich_linkedin_applicants, scrape_jobspy_jobs
 from app.scrapers.normalizer import is_safe_http_url, soft_dedupe_key
 
 
@@ -245,6 +245,9 @@ async def run_morning_hunt(
         )
 
         profile = get_profile_dict()
+        raw_opp_types = profile.get("opportunity_types") or ["job", "internship"]
+        opportunity_types = [t for t in raw_opp_types if t in ("job", "internship")] or ["job", "internship"]
+        allowed_opp_types = set(opportunity_types)
         with _db_session() as conn:
             src_rows = conn.execute(
                 "SELECT * FROM watchlist_sources WHERE enabled = 1 ORDER BY id ASC"
@@ -281,6 +284,7 @@ async def run_morning_hunt(
                         locations=expansion.get("location_queries") or [],
                         hours_old=hours_old,
                         max_jobs_per_source=max_jobs_per_source,
+                        opportunity_types=opportunity_types,
                     )
                 )
 
@@ -319,12 +323,18 @@ async def run_morning_hunt(
         raw_scraped.extend(feed_jobs)
         raw_scraped.extend(js_jobs)
 
-        # Filter out jobs with invalid/missing apply_url BEFORE counting jobs_found / duplicates
+        # Filter out jobs with invalid/missing apply_url or deselected opportunity types
         all_scraped = [
             job
             for job in raw_scraped
-            if job.get("dedupe_hash") and is_safe_http_url(job.get("apply_url"))
+            if job.get("dedupe_hash")
+            and is_safe_http_url(job.get("apply_url"))
+            and (job.get("opportunity_type") or "job") in allowed_opp_types
         ]
+        try:
+            await enrich_linkedin_applicants(all_scraped, max_fetches=25)
+        except Exception as exc:
+            warnings.append(f"Applicant enrichment skipped: {exc}")
 
         # Record fetch timestamps & errors on watchlist_sources
         source_errors = {**ats_errors, **feed_errors}
@@ -402,10 +412,11 @@ async def run_morning_hunt(
                     INSERT OR IGNORE INTO jobs (
                         id, dedupe_hash, title, normalized_role, company, location,
                         work_mode, experience_min, experience_max, seniority, salary_display,
+                        opportunity_type, applicants_count, applicants_display,
                         source, source_layer, apply_url, description_raw, description_clean,
                         hunt_run_id, posted_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         job_id,
@@ -419,6 +430,9 @@ async def run_morning_hunt(
                         job.get("experience_max"),
                         job.get("seniority", "Unknown"),
                         job.get("salary_display", ""),
+                        job.get("opportunity_type", "job"),
+                        job.get("applicants_count"),
+                        job.get("applicants_display", ""),
                         job["source"],
                         job.get("source_layer", "ats"),
                         job["apply_url"],
