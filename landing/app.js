@@ -38,30 +38,96 @@
     });
   }
 
+  var DEFAULT_CFG = {
+    version: "6.0.0",
+    installerFilename: "YuvaSangrakshanYojana-Setup-v6.0.exe",
+    installerUrl: "./downloads/YuvaSangrakshanYojana-Setup-v6.0.exe",
+    portableZipFilename: "YuvaSangrakshanYojana-Windows-v6.0.zip",
+    portableZipUrl: "./downloads/YuvaSangrakshanYojana-Windows-v6.0.zip",
+    installerSizeLabel: "",
+    portableZipSizeLabel: "",
+    sha256: "",
+    osRequirement: "Windows 10 / 11 (64-bit)",
+    macArmFilename: "YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg",
+    macArmUrl: "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg",
+    macArmSizeLabel: "",
+    macX64Filename: "YuvaSangrakshanYojana-macOS-x64-v6.0.dmg",
+    macX64Url: "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-x64-v6.0.dmg",
+    macX64SizeLabel: "",
+    macOsRequirement: "macOS 11 Big Sur or later",
+    allDownloadsUrl: "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases"
+  };
+
+  function getCfg() {
+    var cfg = {};
+    var src = window.YSY_DOWNLOAD || {};
+    Object.keys(DEFAULT_CFG).forEach(function (k) {
+      cfg[k] = src[k] != null ? src[k] : DEFAULT_CFG[k];
+    });
+    return cfg;
+  }
+
+  // Values like "__WIN_SETUP_SIZE__" are release placeholders the maintainer has not filled yet.
+  function isPlaceholder(value) {
+    return !value || /^__.*__$/.test(String(value)) || value === "TBD";
+  }
+
+  /* ---------- OS detection (Windows vs macOS) ----------
+     `?os=mac` or `?os=windows` overrides detection (handy for QA). */
+  function detectOS() {
+    try {
+      var q = new URLSearchParams(window.location.search).get("os");
+      if (q) {
+        q = q.toLowerCase();
+        if (q === "mac" || q === "macos") return "mac";
+        if (q === "win" || q === "windows") return "windows";
+      }
+    } catch (e) {}
+    var platform = "";
+    try {
+      platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    } catch (e) {}
+    var ua = navigator.userAgent || "";
+    var looksMac = /mac/i.test(platform) || /Macintosh|Mac OS X/.test(ua);
+    // iPadOS reports itself as a Mac; it can't run the app, so keep the default.
+    var isTouchIpad = looksMac && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
+    if (looksMac && !isTouchIpad && !/iPhone|iPad|iPod/.test(ua)) return "mac";
+    return "windows";
+  }
+
+  function applyOS(os) {
+    document.documentElement.setAttribute("data-os", os);
+    document.querySelectorAll("[data-set-os]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-set-os") === os));
+    });
+  }
+
+  function initOSSwitch() {
+    applyOS(detectOS());
+    document.querySelectorAll("[data-set-os]").forEach(function (btn) {
+      btn.addEventListener("click", function (evt) {
+        evt.preventDefault();
+        applyOS(btn.getAttribute("data-set-os") === "mac" ? "mac" : "windows");
+      });
+    });
+  }
+
+  function setLink(selector, url, filename) {
+    document.querySelectorAll(selector).forEach(function (el) {
+      el.setAttribute("href", url);
+      if (filename) el.setAttribute("download", filename);
+    });
+  }
+
   function bindDownloadConfig() {
-    var cfg = window.YSY_DOWNLOAD || {
-      version: "5.0.0",
-      installerFilename: "YuvaSangrakshanYojana-Setup-v5.0.exe",
-      installerUrl: "./downloads/YuvaSangrakshanYojana-Setup-v5.0.exe",
-      portableZipFilename: "YuvaSangrakshanYojana-Windows-v5.0.zip",
-      portableZipUrl: "./downloads/YuvaSangrakshanYojana-Windows-v5.0.zip",
-      installerSizeLabel: "45.30 MB",
-      portableZipSizeLabel: "57.11 MB",
-      sha256: "TBD",
-      osRequirement: "Windows 10 / 11 (64-bit)"
-    };
+    var cfg = getCfg();
 
-    var installerLinks = document.querySelectorAll("[data-download-installer]");
-    installerLinks.forEach(function (el) {
-      el.setAttribute("href", cfg.installerUrl);
-      el.setAttribute("download", cfg.installerFilename);
-    });
-
-    var portableLinks = document.querySelectorAll("[data-download-portable]");
-    portableLinks.forEach(function (el) {
-      el.setAttribute("href", cfg.portableZipUrl);
-      el.setAttribute("download", cfg.portableZipFilename);
-    });
+    setLink("[data-download-installer]", cfg.installerUrl, cfg.installerFilename);
+    setLink("[data-download-portable]", cfg.portableZipUrl, cfg.portableZipFilename);
+    // GitHub Release assets: no `download` attribute (cross-origin), the browser downloads them anyway.
+    setLink("[data-download-mac-arm]", cfg.macArmUrl, "");
+    setLink("[data-download-mac-x64]", cfg.macX64Url, "");
+    setLink("[data-all-downloads]", cfg.allDownloadsUrl, "");
 
     var textBindings = {
       version: "v" + cfg.version,
@@ -71,13 +137,29 @@
       installerSize: cfg.installerSizeLabel,
       portableZipSize: cfg.portableZipSizeLabel,
       sha256: cfg.sha256,
-      osRequirement: cfg.osRequirement
+      osRequirement: cfg.osRequirement,
+      macArmFilename: cfg.macArmFilename,
+      macX64Filename: cfg.macX64Filename,
+      macArmSize: cfg.macArmSizeLabel,
+      macX64Size: cfg.macX64SizeLabel,
+      macOsRequirement: cfg.macOsRequirement
     };
 
     Object.keys(textBindings).forEach(function (key) {
-      var nodes = document.querySelectorAll('[data-ysy="' + key + '"]');
-      nodes.forEach(function (node) {
-        node.textContent = textBindings[key];
+      var value = textBindings[key];
+      var missing = isPlaceholder(value);
+      document.querySelectorAll('[data-ysy="' + key + '"]').forEach(function (node) {
+        if (missing && key === "sha256") {
+          node.textContent = "On GitHub Releases";
+          var copyBtn = document.getElementById("copy-sha-btn");
+          if (copyBtn) copyBtn.hidden = true;
+          return;
+        }
+        node.textContent = missing ? "" : value;
+        // Hide the wrapper (e.g. "(45 MB)") rather than show an empty or raw placeholder.
+        var wrap = node.closest("[data-hide-if-empty]");
+        if (wrap) wrap.hidden = missing;
+        else node.hidden = missing;
       });
     });
   }
@@ -100,7 +182,8 @@
     }
 
     btn.addEventListener("click", function () {
-      var sha = (window.YSY_DOWNLOAD && window.YSY_DOWNLOAD.sha256) || "TBD";
+      var sha = getCfg().sha256;
+      if (isPlaceholder(sha)) return;
 
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         navigator.clipboard.writeText(sha).then(markCopied).catch(function () {
@@ -274,7 +357,7 @@
       statusEl.className = "fb-status";
       statusEl.textContent = "";
 
-      var ver = (window.YSY_DOWNLOAD && window.YSY_DOWNLOAD.version) || "5.0.0";
+      var ver = getCfg().version;
       fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -316,7 +399,7 @@
     var backdrop = document.getElementById("changenote-backdrop");
     if (!backdrop) return;
 
-    var ver = (window.YSY_DOWNLOAD && window.YSY_DOWNLOAD.version) || "5.0.0";
+    var ver = getCfg().version;
     var seenKey = "ysy_changenote_seen_" + ver;
 
     function openChangenote() {
@@ -353,6 +436,9 @@
       alreadySeen = localStorage.getItem(seenKey) === "1";
     } catch (e) {}
 
+    // `?nochangelog` suppresses the automatic popup (handy for screenshots / QA).
+    if (/[?&]nochangelog(?:[=&]|$)/.test(window.location.search)) alreadySeen = true;
+
     if (!alreadySeen) {
       setTimeout(openChangenote, 220);
     }
@@ -360,6 +446,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     initThemeToggle();
+    initOSSwitch();
     bindDownloadConfig();
     initCopySha();
     initFaqAccordion();

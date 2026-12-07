@@ -1,81 +1,315 @@
-# Yuva Sangrakshan Yojana — Desktop Office
+<div align="center">
 
-> **Local-first AI career & internship hunting assistant for Windows.**  
-> **Download:** https://yuva-sangrakshan-yojana.vercel.app · **Releases:** https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases · **Issues:** https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues
+<img src="landing/assets/avatars/ysy-logo.png" alt="Yuva Sangrakshan Yojana logo" width="112" height="112">
 
-Yuva Sangrakshan Yojana runs an organized 3-agent office directly on your PC (`100% local SQLite + Windows DPAPI vault`) to gather, rank, and draft applications for **full-time jobs and internships** automatically every day at a time you choose.
+# Yuva Sangrakshan Yojana
 
----
+**Know your ATS score before you hit Apply.**<br>
+A free, open-source desktop job-hunt office for Indian freshers: it finds jobs and internships every morning, scores how well your resume fits each one, and tailors your resume using only your real experience.
 
-## Key Features
+[![Latest release](https://img.shields.io/github/v/release/jyotiprakash2003/yuva-sangrakshan-yojana?label=release&color=E6A82E)](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/jyotiprakash2003/yuva-sangrakshan-yojana/total?color=1E7A44)](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases)
+[![License: MIT](https://img.shields.io/github/license/jyotiprakash2003/yuva-sangrakshan-yojana?color=6B655D)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20beta-1C1917)](#install)
+[![Stars](https://img.shields.io/github/stars/jyotiprakash2003/yuva-sangrakshan-yojana?style=flat&color=E6A82E)](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/stargazers)
 
-- **3-Layer Scraping Engine (Jobs + Internships):**
-  - **Layer 1 (`python-jobspy`):** Sweeps LinkedIn, Indeed, Naukri, Glassdoor, and Google Jobs for both `fulltime` and `internship` roles.
-  - **Layer 2 (Company ATS):** Directly fetches Greenhouse, Lever, and Ashby watchlists.
-  - **Layer 3 (Remote Feeds):** Parses RSS, Remotive, and Arbeitnow feeds.
-- **No. of Applicants Tracking:** Enriches LinkedIn postings with disclosed applicant counts, lets you check on demand inside any job drawer, and supports **Low competition (< 50)** filtering + sorting.
-- **3 Specialized Office Agents:**
-  - **Collector Sahab:** Expands search queries and deduplicates across boards/ATS/feeds.
-  - **Vidhayak Ji:** Scores roles `0–100` honestly against your real resume, handles internships fairly, and escalates borderline roles to your **Ask Me Inbox**.
-  - **PA Sir:** Drafts cover letters, cold emails, and LinkedIn DMs grounded strictly in your real experience, and tailors your resume to any Job Description with `.docx` / `.pdf` export.
-- **Zero-Login Local Onboarding & Virtual Office Walkthrough:** Starts straight into the 3-step guide with resume-derived role/skill chips, Indian & global city alias autocomplete (e.g., `BBSR` → `Bhubaneswar`), and a live multi-page interactive walkthrough of the whole office.
-- **Silent Background Tray & Windows Auto-Startup:** Closing the window hides it quietly to the system tray so the daily hunt runs at **your chosen time**, with Task Manager-controllable Windows boot startup and no terminal pop-ups. The tray app and the optional Windows Task share one daily claim, so the hunt never runs twice.
-- **Flexible AI Engine (BYOK or Local CLIs):**
-  - Start immediately with a **Gemini**, **OpenAI / OpenRouter / Ollama**, or **Anthropic** API key (encrypted with **Windows DPAPI**).
-  - Install **Antigravity CLI (`agy`)** or **Claude Code (`claude`)** anytime using the built-in guide, and **Switch All 3 Agents** in one click inside Settings. Runs silently with zero terminal pop-ups.
-  - **Plan-aware models:** the app reads your Antigravity model list (`agy models`) or your Claude Code plan tier and gives each agent the best model it allows; unavailable models are swapped automatically, and quota exhaustion is reported with its reset date.
-- **Resizable PA Sir chat** (drag the top edge, or maximize).
-- **Warm Parchment Light & Warm Charcoal Dark Mode.**
+### [Download for Windows](https://yuva-sangrakshan-yojana.vercel.app) &nbsp;·&nbsp; [macOS Beta (DMG)](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest) &nbsp;·&nbsp; [Website](https://yuva-sangrakshan-yojana.vercel.app) &nbsp;·&nbsp; [Report a bug](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues/new/choose)
 
----
+</div>
 
-## Repository Structure
+<br>
 
+<p align="center">
+  <img src="docs/images/jobs.png" alt="The Jobs Ledger: ranked jobs and internships in Bhubaneswar, Bengaluru, Pune and remote, with match scores, applicant counts and status" width="900">
+</p>
+
+## Why
+
+Applying as a fresher in India means refreshing ten job boards, guessing why your resume never gets a reply, and dodging "pay ₹1,999 to confirm your joining" scams. YSY does the searching for you every morning, tells you **exactly** what a hiring system sees in your resume and what to fix, and never invents experience you don't have.
+
+## What's new in v6
+
+| Feature | What it does |
+|---|---|
+| **ATS Readiness** | Your resume scored out of 100 across Parseability, Structure, Content and Completeness. Every point is a check you can read and fix. **ATS View** shows the plain text a hiring system extracts from your file. |
+| **Job Fit** | Every job gets a fit score out of 100 (must-have and nice-to-have skills with synonyms, experience, title, education). Tailor your resume for a job and see the before and after, e.g. **58 → 84**. |
+| **Your job hunt, inside Claude** | YSY is now an MCP server. Ask Claude Code, Claude Desktop, Antigravity or Cursor about your jobs, applications and scores. Read-only by default. |
+| **Paste any job** | Add a job from a link or pasted text (a WhatsApp forward, an email) and get its fit score straight away. |
+| **Scam shield** | Flags fees and deposits, Telegram/WhatsApp-only contact, free-mail "recruiters" and too-good-to-be-true pay, with the reasons. Hide high-risk jobs in one click. |
+| **Morning digest** | A desktop notification with the top five new matches after each daily hunt. |
+| **India relevance pack** | Location presets (Bhubaneswar, All Odisha, Remote India, tech hubs), skips jobs needing far more experience *before* spending AI quota, and Indian employers in the default watchlist. |
+| **macOS Beta** | Apple silicon and Intel builds. |
+
+The scores are **deterministic**: the same resume and the same job always give the same number. The quick Job Fit score needs no AI at all; *Deep check* uses AI only to read a job's requirements, and the number is still calculated, not guessed. Tips are phrased "if you have this experience, add it", and keyword stuffing lowers your score.
+
+<details>
+<summary><b>v6 also fixes</b></summary>
+
+- Local Ollama and LM Studio servers (`http://localhost:11434/v1`) can now be set as the AI provider.
+- Smaller Odisha towns (Berhampur, Balasore, Jharsuguda, …) are no longer searched as if they were in the USA.
+- LinkedIn jobs now include their descriptions.
+- Resume PDF export keeps Hindi and Odia text.
+- The same role in two different cities is no longer merged into one job.
+
+</details>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/home.png" alt="Home dashboard with the completed Morning Hunt pipeline, token usage and the Ask Me inbox"></td>
+    <td width="50%"><img src="docs/images/job-detail.png" alt="Job drawer with PA Sir's honest fit assessment, missing gaps, talking points and a cover letter draft"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Home</b>: today's Morning Hunt at a glance</sub></td>
+    <td align="center"><sub><b>Job drawer</b>: honest fit review, drafts and "Tailor Resume to JD"</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/profile.png" alt="Profile page with the parsed resume, target roles and skills"></td>
+    <td width="50%"><img src="docs/images/home-dark.png" alt="Home dashboard in the Warm Charcoal dark theme"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Profile &amp; Memory</b>: your resume, roles and skills</sub></td>
+    <td align="center"><sub><b>Warm Charcoal</b> dark theme</sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots use made-up demo data and show the v5 interface; v6 adds the Fit column, the ATS Readiness card and the scam warnings to these same screens.</sub>
+
+## How it works
+
+### Three agents, one office
+
+| Agent | Role | What it does for you |
+|---|---|---|
+| <img src="landing/assets/avatars/collector-sahab.png" width="40" alt=""><br>**Collector Sahab** | Job gatherer | Expands your roles into smart search queries and pulls jobs from three layers: job boards (LinkedIn, Indeed, Naukri, Glassdoor, Google Jobs via JobSpy), company career pages (Greenhouse, Lever, Ashby) and remote feeds (Remotive, Arbeitnow, RSS). Deduplicates everything. |
+| <img src="landing/assets/avatars/vidhayak-ji.png" width="40" alt=""><br>**Vidhayak Ji** | Ranker | Scores each role 0–100 against your real resume, sorts them into Priority / Review / Skip, and sends borderline ones to your **Ask Me** inbox instead of guessing. |
+| <img src="landing/assets/avatars/pa-sir.png" width="40" alt=""><br>**PA Sir** | Personal assistant | Chats with you, drafts cover letters, cold emails and LinkedIn DMs, tailors your resume to a job (DOCX / PDF / Markdown), and answers "what's my ATS score?". Uses only facts from your resume. |
+
+### Morning Hunt
+
+Every day at **the time you choose**, YSY runs the hunt in the background: gather, deduplicate, filter out jobs that clearly don't fit, score, and draft. You get a notification with the best new matches.
+
+- **Runs in the background:** closing the window hides it to the system tray; quit from the tray icon.
+- **Starts on login:** on by default; turn it off in Settings (or Task Manager → Startup apps on Windows).
+- **Custom hunt time:** set during onboarding or in Settings. An optional OS-scheduled task uses the same time, and a hunt never runs twice in a day.
+- **Stop a hunt:** from the sidebar, the Home or Automations page, or the tray menu. Jobs found so far are kept.
+- Also tracks **internships** and LinkedIn **applicant counts**, with a "low competition (< 50)" filter.
+
+### Architecture
+
+```mermaid
+flowchart LR
+    subgraph PC["Your computer"]
+        UI["Desktop window<br/>(Next.js UI in a native WebView)"]
+        API["FastAPI backend<br/>127.0.0.1"]
+        DB[("SQLite<br/>jobs, resume, scores, drafts")]
+        Vault["Encrypted keys<br/>DPAPI / Keychain"]
+        Agents["Collector Sahab · Vidhayak Ji · PA Sir"]
+        ATS["ATS Readiness + Job Fit<br/>(deterministic scorer)"]
+        MCP["MCP server<br/>(--mcp, stdio)"]
+        Tray["Tray + daily scheduler"]
+    end
+    Boards["Job boards, company<br/>career pages, feeds"]
+    LLM["Your AI provider<br/>Claude Code · Antigravity · API key<br/>or local Ollama / LM Studio"]
+    Claude["Claude Code / Claude Desktop<br/>Antigravity / Cursor"]
+
+    UI <--> API
+    Tray --> API
+    API --> DB
+    API --> Vault
+    API --> Agents
+    API --> ATS
+    Agents -->|search| Boards
+    Agents -->|resume + job text| LLM
+    Claude <-->|stdio| MCP
+    MCP <-->|localhost HTTP| API
 ```
-.
-├── backend/       # FastAPI server, SQLite WAL DB, scrapers, agents, DPAPI vault, CLI/API adapters
-├── frontend/      # Next.js static export bundled cleanly inside the desktop app (zero Node runtime needed)
-├── desktop/       # PyInstaller native Edge WebView2 GUI + system tray launcher (--run-morning-hunt)
-├── installer/     # Inno Setup 6 script (YuvaSangrakshanYojana-Setup-v5.0.exe)
-├── landing/       # Static Vercel landing page + Serverless /api/feedback -> GitHub Issues relay
-├── contracts/     # SQLite schema & agent JSON schemas
-├── build-exe.ps1  # Full build pipeline (Next.js export -> PyInstaller EXE -> Portable ZIP -> Setup.exe)
-├── MACOS_PLAN.md  # Architectural & CI plan for macOS (.dmg) support
-└── LICENSE        # MIT License
-```
 
----
+## Choose your AI
 
-## Quick Start (End Users)
+YSY uses **your own** AI account. Pick one in onboarding and switch any time in Settings; **Switch All** moves all three agents in one click.
 
-1. Download **`YuvaSangrakshanYojana-Setup-v5.0.exe`** from the [Landing Page](https://yuva-sangrakshan-yojana.vercel.app) or [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases).
-2. Double-click to install per-user (no Admin password required; click **More info → Run anyway** if SmartScreen prompts for the unsigned beta build).
-3. Complete the 3-step Guided Setup (Name, Resume, Roles/Skills, and API Key or Local CLI).
+| Provider | Cost | Setup | Good for |
+|---|---|---|---|
+| **Claude Code** (`claude` CLI) | Uses your Claude plan | Install the CLI, sign in once | Strong drafts and resume tailoring. YSY picks the best model your plan allows. |
+| **Antigravity** (`agy` CLI) | Uses your Google plan | Install the CLI, sign in once | Sign in with Google; YSY reads `agy models` and assigns a model per agent. |
+| **API key** (Gemini, OpenAI, OpenRouter, Anthropic) | Free tier or pay per use | Paste the key in onboarding | Fastest start, no CLI needed. Gemini has a free tier. |
+| **Local** (Ollama, LM Studio) | Free | Set the OpenAI-compatible base URL, e.g. `http://localhost:11434/v1` | Maximum privacy: nothing leaves your machine. Slower and less accurate on small models. |
 
----
+CLI calls run hidden, with no terminal pop-ups. If a quota runs out, YSY tells you when it resets.
 
-## Building From Source (Windows 10/11 64-bit)
+## Privacy
+
+- **Your data stays on your computer.** Resume, Jobs Ledger, scores and drafts live in a local SQLite database: `%LOCALAPPDATA%\YuvaSangrakshanYojana\data\` on Windows, `~/Library/Application Support/YuvaSangrakshanYojana` on macOS.
+- **No YSY account, server or telemetry.** Anonymous feedback is sent only if you choose to send it.
+- **Your AI provider does see your resume and job text.** That's how scoring and drafting work: the text goes directly from your computer to the provider you picked, under their terms. Use a local Ollama / LM Studio model if you want it to stay on your machine.
+- **Keys are encrypted** with Windows DPAPI or the macOS Keychain, never stored as plain text.
+
+## Install
+
+### Windows 10 / 11 (64-bit)
+
+1. Download **`YuvaSangrakshanYojana-Setup-v6.0.exe`** from the [website](https://yuva-sangrakshan-yojana.vercel.app) or [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest). A portable ZIP is also available.
+2. Run it. It installs for your user only, with no admin password. If SmartScreen says *"Windows protected your PC"*, click **More info → Run anyway** (the installer isn't code-signed yet; compare the SHA-256 on the release page with `Get-FileHash`).
+3. Follow the 3-step setup: your resume, your roles and cities, and an AI provider. Your ATS Readiness score appears right away.
+
+### macOS 11+ (Beta)
+
+1. Download the DMG for your Mac from [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest):
+   - **Apple silicon** (M1 and newer): `YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg`
+   - **Intel**: `YuvaSangrakshanYojana-macOS-x64-v6.0.dmg`<br>
+   Not sure? Apple menu → **About This Mac**.
+2. Open the DMG and drag the app into **Applications**.
+3. Open it once. macOS says it can't verify the developer: click **Done**.
+4. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the message about the app. Confirm with your password. You only do this once per version.
+
+Prefer Terminal? `xattr -dr com.apple.quarantine "/Applications/YuvaSangrakshanYojana.app"`
+
+The Mac build is an **unsigned beta**. Please report what works and what doesn't: see the [macOS beta testing guide](docs/MAC_BETA_TESTING.md).
+
+## Use YSY inside Claude (MCP)
+
+YSY ships an MCP server, so Claude can work with your job hunt directly.
+
+**The easy way:** open **Settings → Use YSY inside Claude (MCP)** and click **Connect** for Claude Code or Antigravity. The same card shows a ready-to-copy config for Claude Desktop and Cursor, and lets you **Disconnect**.
+
+**Manually, with Claude Code** (PowerShell):
 
 ```powershell
-# 1. Create Python 3.11+ venv in backend\.venv & install dependencies
+claude mcp add --scope user ysy -- "$env:LOCALAPPDATA\Programs\YuvaSangrakshanYojana\YuvaSangrakshanYojana.exe" --mcp
+```
+
+Then ask things like:
+
+> *"Which of today's jobs fit me best? Skip anything the scam shield flagged."*<br>
+> *"What's missing from my resume for the Konark Analytics data analyst role?"*<br>
+> *"Prep me for my interview at Konark Analytics."*
+
+<details>
+<summary><b>Claude Desktop / Cursor config, tools and safety</b></summary>
+
+Add this to your client's MCP config (adjust the path to your user folder):
+
+```json
+{
+  "mcpServers": {
+    "ysy": {
+      "command": "C:\\Users\\YOU\\AppData\\Local\\Programs\\YuvaSangrakshanYojana\\YuvaSangrakshanYojana.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+On macOS the command is the binary inside the app bundle; the Settings card shows the exact path for your install.
+
+**Read tools:** `search_jobs`, `get_job`, `list_applications`, `get_profile`, `get_hunt_status`, `get_ats_readiness`, `get_job_fit`<br>
+**Action tools** (off until you enable them in Settings): `update_application_status`, `tailor_resume`, `deep_job_fit`, `paste_job`, `start_hunt`, `stop_hunt`<br>
+**Resources:** `ysy://profile`, `ysy://resume`, `ysy://jobs/top` &nbsp;·&nbsp; **Prompts:** interview prep for a company, weekly application summary
+
+- **Read-only by default.** Action tools stay disabled until you turn them on.
+- **Local only.** The MCP server talks to the YSY app over stdio and `127.0.0.1`; keep the app running for actions. Anything Claude reads to answer you becomes part of your Claude conversation.
+- `tailor_resume` never overwrites a resume you edited by hand.
+
+</details>
+
+## Build from source
+
+<details>
+<summary><b>Windows: build the app, installer and portable ZIP</b></summary>
+
+Requirements: Python 3.11+, Node.js 20+, and optionally [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer.
+
+```powershell
+# 1. Backend dependencies
 python -m venv backend\.venv
 backend\.venv\Scripts\pip install -r backend\requirements.txt
 
-# 2. Build Next.js static export + PyInstaller EXE + ZIP + Inno Setup Setup.exe
+# 2. Frontend dependencies
+cd frontend; npm ci; cd ..
+
+# 3. Build: Next.js static export -> PyInstaller exe -> portable ZIP -> Setup.exe
 .\build-exe.ps1
 ```
 
-*(Note: Installing **Inno Setup 6** compiles `dist\YuvaSangrakshanYojana-Setup-v5.0.exe`; without it, `build-exe.ps1` still builds the standalone `.exe` and portable `.zip`.)*
+Outputs go to `dist\`. Without Inno Setup, you still get the `.exe` and the portable `.zip`.
 
----
+**Run from source** without packaging: `.\start-ysy.ps1` (add `-Dev` for the Next.js dev server with hot reload).
 
-## Roadmap & Feedback
+</details>
 
-- **macOS Support (`.dmg`):** See [MACOS_PLAN.md](MACOS_PLAN.md) for the planned macOS Keychain, LaunchAgent, and GitHub Actions build plan.
-- **Report a Bug / Suggest a Feature:** Open a [GitHub Issue](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues/new/choose) or use the built-in **Anonymous Feedback** form in Settings (or on the landing page).
+<details>
+<summary><b>macOS</b></summary>
 
----
+Mac builds are produced by GitHub Actions on macOS runners (`.github/workflows/release-macos.yml`) for both Apple silicon and Intel, and attached to each release as DMGs with SHA-256 files. See [docs/MAC_BETA_TESTING.md](docs/MAC_BETA_TESTING.md).
+
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
+
+```
+backend/     FastAPI server: agents, harness (CLI/API adapters), scrapers, pipeline, ATS scorer, MCP server, SQLite
+frontend/    Next.js UI, exported as static files and bundled into the app
+desktop/     Native window + tray launcher (pywebview, pystray) and PyInstaller specs
+installer/   Inno Setup script for the Windows installer
+landing/     Website (static) + /api/feedback relay to GitHub Issues
+contracts/   SQLite schema and agent JSON schemas
+docs/        Screenshots and the macOS beta testing guide
+```
+
+</details>
+
+## FAQ
+
+<details>
+<summary><b>Is the ATS score what recruiters see?</b></summary>
+
+No tool can promise that: every company's applicant tracking system is different and there's no official score. YSY checks what commonly trips these systems up (unreadable layouts, missing headings, missing contact details) and compares your resume with each job's requirements. Every point shows the check behind it.
+
+</details>
+
+<details>
+<summary><b>Do I need to know how to code or install Python?</b></summary>
+
+No. The installer and the Mac app bundle everything. The CLIs (Claude Code, Antigravity) are optional; an API key or a local model works too.
+
+</details>
+
+<details>
+<summary><b>Does it apply to jobs for me?</b></summary>
+
+No. YSY finds, scores and prepares; you review and click Apply yourself.
+
+</details>
+
+<details>
+<summary><b>Which job sources does it use?</b></summary>
+
+LinkedIn, Indeed, Naukri, Glassdoor and Google Jobs (via JobSpy), Greenhouse / Lever / Ashby company career pages from your watchlist, and Remotive, Arbeitnow and custom RSS feeds. You can also paste any job yourself.
+
+</details>
+
+<details>
+<summary><b>How do I uninstall?</b></summary>
+
+Windows: Settings → Apps → Installed apps → Yuva Sangrakshan Yojana → Uninstall. macOS: drag the app to the Bin. Your data folder is kept unless you delete it yourself.
+
+</details>
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome.
+
+- **Found a bug or have an idea?** [Open an issue](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues/new/choose), or use **Anonymous Feedback** in the app's Settings or on the website.
+- **Mac users:** the beta needs testers. The [testing guide](docs/MAC_BETA_TESTING.md) has a checklist.
+- **Pull requests:** keep changes focused, and test against a throwaway data folder (`YSY_DATA_DIR`) so your real data stays untouched.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE). Free to use, change and share.
+
+<div align="center">
+<sub>Made in Odisha for every <i>yuva</i> looking for their first break.</sub>
+</div>

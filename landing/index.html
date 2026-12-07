@@ -3,20 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Yuva Sangrakshan Yojana — Automated Local Job-Hunt Office for Windows</title>
-  <meta name="description" content="Download Yuva Sangrakshan Yojana for Windows 10/11 (64-bit). Automated daily local job hunting across 3 scraping layers, honest resume-grounded cover letters, and 100% local privacy.">
+  <title>Yuva Sangrakshan Yojana — Know your ATS score before you apply · Windows &amp; macOS (Beta)</title>
+  <meta name="description" content="Free, open-source desktop job-hunt assistant for Indian freshers. ATS Readiness and Job Fit scores you can actually fix, resume tailoring, a daily Morning Hunt, a scam shield, and your job hunt inside Claude via MCP. Windows 10/11 and macOS (Beta).">
   <link rel="icon" type="image/png" href="./assets/avatars/ysy-logo.png">
 
-  <!-- Anti-flash theme initialization -->
+  <!-- Anti-flash theme + OS initialization (app.js repeats the OS detection with ?os= override support) -->
   <script>
     (function () {
+      var root = document.documentElement;
       try {
         var saved = localStorage.getItem("ysy_landing_theme");
         var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         if (saved === "dark" || (!saved && prefersDark)) {
-          document.documentElement.classList.add("dark");
+          root.classList.add("dark");
         }
       } catch (e) {}
+      try {
+        var q = (new URLSearchParams(location.search).get("os") || "").toLowerCase();
+        var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+        var ua = navigator.userAgent || "";
+        var mac = /mac/i.test(p) || /Macintosh|Mac OS X/.test(ua);
+        if (mac && (navigator.maxTouchPoints > 1 || /iPhone|iPad|iPod/.test(ua))) mac = false;
+        if (q === "mac" || q === "macos") mac = true;
+        if (q === "win" || q === "windows") mac = false;
+        root.setAttribute("data-os", mac ? "mac" : "windows");
+      } catch (e) {
+        root.setAttribute("data-os", "windows");
+      }
     })();
   </script>
 
@@ -35,17 +48,17 @@
       <a class="brand" href="#top" aria-label="Yuva Sangrakshan Yojana Home">
         <img class="brand-logo pixel-art" src="./assets/avatars/ysy-logo.png" alt="Yuva Sangrakshan Yojana logo" width="32" height="32">
         <span>Yuva Sangrakshan Yojana</span>
-        <span class="brand-tag tabular" data-ysy="version">v5.0.0</span>
+        <span class="brand-tag tabular" data-ysy="version">v6.0.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#how-it-works">How It Works</a>
-        <a href="#meet-your-office">Meet Your Office</a>
-        <a href="#ai-privacy">AI &amp; Privacy</a>
-        <a href="#install-guide">Install Guide</a>
+        <a href="#ats">ATS Score</a>
+        <a href="#mcp">Inside Claude</a>
+        <a href="#whats-new">What&apos;s New</a>
+        <a href="#ai-privacy">Privacy</a>
+        <a href="#install-guide">Install</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues" target="_blank" rel="noopener noreferrer">Issues</a>
       </nav>
 
       <div class="header-actions">
@@ -75,13 +88,21 @@
           </svg>
         </button>
 
-        <a class="btn btn--primary btn--sm header-cta" href="./downloads/YuvaSangrakshanYojana-Setup-v5.0.exe" data-download-installer>
+        <a class="btn btn--primary btn--sm header-cta only-win" href="./downloads/YuvaSangrakshanYojana-Setup-v6.0.exe" data-download-installer>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-          <span>Download Setup.exe</span>
+          <span>Download for Windows</span>
+        </a>
+        <a class="btn btn--primary btn--sm header-cta only-mac" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg" data-download-mac-arm>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download for Mac (Beta)</span>
         </a>
 
         <button
@@ -104,113 +125,515 @@
     <!-- Mobile Navigation Drawer -->
     <div id="mobile-drawer" class="mobile-drawer">
       <nav class="mobile-drawer-links" aria-label="Mobile navigation">
-        <a href="#how-it-works">How It Works</a>
-        <a href="#meet-your-office">Meet Your Office</a>
+        <a href="#ats">ATS Score</a>
+        <a href="#mcp">Inside Claude</a>
+        <a href="#whats-new">What&apos;s New</a>
+        <a href="#meet-your-office">Your Office</a>
         <a href="#ai-privacy">AI &amp; Privacy</a>
-        <a href="#install-guide">Install Guide</a>
+        <a href="#install-guide">Install</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <a class="btn btn--primary" style="width: 100%;" href="./downloads/YuvaSangrakshanYojana-Setup-v5.0.exe" data-download-installer>
-        Download Setup.exe (<span class="tabular" data-ysy="installerSize">45.30 MB</span>)
+      <a class="btn btn--primary only-win" style="width: 100%;" href="./downloads/YuvaSangrakshanYojana-Setup-v6.0.exe" data-download-installer>
+        Download for Windows<span data-hide-if-empty>&nbsp;(<span class="tabular" data-ysy="installerSize"></span>)</span>
+      </a>
+      <a class="btn btn--primary only-mac" style="width: 100%;" href="#mac-beta">
+        Download for Mac (Beta)
       </a>
     </div>
   </header>
 
   <main id="top">
-    <!-- Hero Section -->
+    <!-- Hero: ATS score story -->
     <section class="hero">
       <div class="container">
-        <div class="hero-top">
-          <div class="hero-badges">
-            <span class="badge badge--success badge--dot">
-              <span data-ysy="osRequirement">Windows 10 / 11 (64-bit)</span> · 100% Local · Free &amp; Open Source
-            </span>
-            <button type="button" class="badge badge--amber" data-open-changenote style="cursor: pointer;">
-              What&apos;s New in v5.0.0 &#8594;
-            </button>
-          </div>
-
-          <h1 class="hero-title">
-            Wake up to ranked jobs and honest cover letters — right on your PC.
-          </h1>
-
-          <p class="hero-subtitle">
-            Yuva Sangrakshan Yojana is a calm, local Windows desktop office that runs your daily job hunt automatically across 3 scraping layers — JobSpy multi-board searches, Greenhouse / Lever / Ashby company watchlists, and RSS / Remotive / Arbeitnow feeds — then scores every role against your real resume.
-          </p>
-
-          <div class="hero-cta-row">
-            <a class="btn btn--primary btn--lg" href="./downloads/YuvaSangrakshanYojana-Setup-v5.0.exe" data-download-installer>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              <span>Download for Windows (Setup.exe)</span>
-            </a>
-
-            <a class="btn btn--secondary btn--lg" href="./downloads/YuvaSangrakshanYojana-Windows-v5.0.zip" data-download-portable>
-              <span>Portable ZIP</span>
-              <span class="mono tabular" style="font-size: 12.5px; color: var(--text-secondary);" data-ysy="portableZipSize">57.11 MB</span>
-            </a>
-
-            <button type="button" class="btn btn--secondary btn--lg" data-open-changenote>
-              Changelog
-            </button>
-
-            <button type="button" class="btn btn--secondary btn--lg" data-open-feedback>
-              Send Anonymous Feedback
-            </button>
-          </div>
-
-          <!-- Dynamic Release Metadata Bar -->
-          <div class="meta-bar" aria-label="Release details">
-            <div class="meta-item">
-              <span class="meta-label">Version</span>
-              <span class="meta-value tabular" data-ysy="version">v5.0.0</span>
-            </div>
-            <span class="meta-sep" aria-hidden="true"></span>
-            <div class="meta-item">
-              <span class="meta-label">Installer</span>
-              <span class="meta-value tabular" data-ysy="installerSize">45.30 MB</span>
-            </div>
-            <span class="meta-sep" aria-hidden="true"></span>
-            <div class="meta-item">
-              <span class="meta-label">File</span>
-              <span class="meta-value" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v5.0.exe</span>
-            </div>
-            <span class="meta-sep" aria-hidden="true"></span>
-            <div class="sha-group">
-              <span class="meta-label">SHA-256</span>
-              <code class="sha-code tabular" data-ysy="sha256">TBD</code>
-              <button type="button" id="copy-sha-btn" class="copy-sha-btn" aria-label="Copy SHA-256 checksum">
-                <span data-copy-label>Copy</span>
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="hero-badges">
+              <span class="badge badge--success badge--dot">
+                Free &amp; open source · Windows · macOS Beta
+              </span>
+              <button type="button" class="badge badge--amber" data-open-changenote style="cursor: pointer;">
+                What&apos;s new in <span data-ysy="version">v6.0.0</span> &#8594;
               </button>
             </div>
+
+            <h1 class="hero-title">
+              Know your ATS score <span class="hero-title-accent">before</span> you hit Apply.
+            </h1>
+
+            <p class="hero-subtitle">
+              Yuva Sangrakshan Yojana is a free desktop job-hunt office for Indian freshers. It finds jobs and internships every morning, shows how well your resume fits each one out of 100, explains every point, and tailors your resume using only your real experience.
+            </p>
+
+            <!-- OS-aware download block -->
+            <div class="dl-block">
+              <div class="hero-cta-row only-win">
+                <a class="btn btn--primary btn--lg" href="./downloads/YuvaSangrakshanYojana-Setup-v6.0.exe" data-download-installer>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Download for Windows</span>
+                </a>
+                <a class="btn btn--secondary btn--lg" href="./downloads/YuvaSangrakshanYojana-Windows-v6.0.zip" data-download-portable>
+                  <span>Portable ZIP</span>
+                  <span class="mono tabular btn-meta" data-ysy="portableZipSize"></span>
+                </a>
+              </div>
+
+              <div class="hero-cta-row only-mac">
+                <a class="btn btn--primary btn--lg" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg" data-download-mac-arm>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Download for macOS (Beta)</span>
+                  <span class="btn-sub">Apple silicon</span>
+                </a>
+                <a class="btn btn--secondary btn--lg" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-x64-v6.0.dmg" data-download-mac-x64>
+                  <span>Intel Mac</span>
+                  <span class="mono tabular btn-meta" data-ysy="macX64Size"></span>
+                </a>
+              </div>
+
+              <p class="dl-note only-mac">
+                Unsigned beta. After the first launch, open <strong>System Settings &#8594; Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. <a href="#mac-beta">See the steps</a>
+              </p>
+
+              <div class="dl-alt">
+                <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/tag/v6.0.0" data-all-downloads target="_blank" rel="noopener noreferrer">All downloads &amp; checksums</a>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="link-btn only-win" data-set-os="mac">On a Mac?</button>
+                <button type="button" class="link-btn only-mac" data-set-os="windows">On Windows?</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="link-btn" data-open-changenote>Changelog</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="link-btn" data-open-feedback>Send feedback</button>
+              </div>
+            </div>
           </div>
 
-          <!-- Requirements Strip -->
-          <div class="req-strip">
-            <span class="req-item">
-              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>Windows 10/11 (64-bit)</span>
-            </span>
-            <span class="req-item">
-              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>No Python or Node.js required</span>
-            </span>
-            <span class="req-item">
-              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>Hunts Full-Time Jobs &amp; Internships + Applicant Counts</span>
-            </span>
-            <span class="req-item">
-              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>Data stays 100% on your PC</span>
-            </span>
+          <!-- Visual: Job Fit score card (HTML/CSS mock, example data) -->
+          <div class="hero-visual">
+            <div class="ats-card" role="img" aria-label="Example Job Fit card: score goes from 58 to 84 after tailoring the resume">
+              <div class="ats-card-head">
+                <div>
+                  <div class="ats-eyebrow">Job Fit</div>
+                  <div class="ats-job">Junior Data Analyst</div>
+                  <div class="ats-company">Konark Analytics · Bhubaneswar · Fresher</div>
+                </div>
+                <span class="badge ats-example">Example</span>
+              </div>
+
+              <div class="ats-scores">
+                <div class="ats-ring ats-ring--before" style="--val: 58;">
+                  <div class="ats-ring-inner">
+                    <span class="ats-ring-num tabular">58</span>
+                    <span class="ats-ring-label">Before</span>
+                  </div>
+                </div>
+                <div class="ats-arrow" aria-hidden="true">
+                  <svg width="34" height="16" viewBox="0 0 34 16" fill="none"><path d="M1 8h29m0 0-6-6m6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span class="ats-arrow-label">Tailor resume</span>
+                </div>
+                <div class="ats-ring ats-ring--after" style="--val: 84;">
+                  <div class="ats-ring-inner">
+                    <span class="ats-ring-num tabular">84</span>
+                    <span class="ats-ring-label">After</span>
+                  </div>
+                </div>
+                <span class="ats-delta tabular">+26</span>
+              </div>
+
+              <div class="ats-bars">
+                <div class="ats-bar"><span>Must-have skills</span><span class="ats-track"><i style="width: 85%;"></i></span><span class="tabular">34/40</span></div>
+                <div class="ats-bar"><span>Nice-to-have</span><span class="ats-track"><i style="width: 73%;"></i></span><span class="tabular">11/15</span></div>
+                <div class="ats-bar"><span>Experience fit</span><span class="ats-track"><i style="width: 87%;"></i></span><span class="tabular">13/15</span></div>
+                <div class="ats-bar"><span>Title alignment</span><span class="ats-track"><i style="width: 90%;"></i></span><span class="tabular">9/10</span></div>
+                <div class="ats-bar"><span>Education</span><span class="ats-track"><i style="width: 80%;"></i></span><span class="tabular">8/10</span></div>
+                <div class="ats-bar"><span>Parseability</span><span class="ats-track"><i style="width: 90%;"></i></span><span class="tabular">9/10</span></div>
+              </div>
+
+              <div class="ats-kw">
+                <span class="kw kw--ok">SQL</span>
+                <span class="kw kw--ok">Python</span>
+                <span class="kw kw--ok">Excel</span>
+                <span class="kw kw--ok">Power BI</span>
+                <span class="kw kw--miss">Tableau <em>nice</em></span>
+                <span class="kw kw--miss">Statistics <em>must</em></span>
+              </div>
+
+              <p class="ats-tip">
+                <strong>Tip:</strong> If you have used Tableau in a project or course, add it to your Skills section. Never add skills you don&apos;t have.
+              </p>
+            </div>
           </div>
         </div>
 
+        <!-- Release metadata bar -->
+        <div class="meta-bar only-win" aria-label="Windows release details">
+          <div class="meta-item">
+            <span class="meta-label">Version</span>
+            <span class="meta-value tabular" data-ysy="version">v6.0.0</span>
+          </div>
+          <span class="meta-sep" aria-hidden="true"></span>
+          <div class="meta-item" data-hide-if-empty>
+            <span class="meta-label">Installer</span>
+            <span class="meta-value tabular" data-ysy="installerSize"></span>
+          </div>
+          <span class="meta-sep" aria-hidden="true"></span>
+          <div class="meta-item">
+            <span class="meta-label">File</span>
+            <span class="meta-value" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v6.0.exe</span>
+          </div>
+          <span class="meta-sep" aria-hidden="true"></span>
+          <div class="sha-group">
+            <span class="meta-label">SHA-256</span>
+            <code class="sha-code tabular" data-ysy="sha256">On GitHub Releases</code>
+            <button type="button" id="copy-sha-btn" class="copy-sha-btn" aria-label="Copy SHA-256 checksum">
+              <span data-copy-label>Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="meta-bar only-mac" aria-label="macOS release details">
+          <div class="meta-item">
+            <span class="meta-label">Version</span>
+            <span class="meta-value tabular"><span data-ysy="version">v6.0.0</span> Beta</span>
+          </div>
+          <span class="meta-sep" aria-hidden="true"></span>
+          <div class="meta-item">
+            <span class="meta-label">Apple silicon</span>
+            <span class="meta-value" data-ysy="macArmFilename">YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg</span>
+            <span class="meta-value tabular" data-ysy="macArmSize"></span>
+          </div>
+          <span class="meta-sep" aria-hidden="true"></span>
+          <div class="meta-item">
+            <span class="meta-label">Requires</span>
+            <span class="meta-value" data-ysy="macOsRequirement">macOS 11 Big Sur or later</span>
+          </div>
+        </div>
+
+        <div class="req-strip">
+          <span class="req-item">
+            <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Windows 10/11 · macOS 11+ (Beta)</span>
+          </span>
+          <span class="req-item">
+            <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>No Python or Node.js required</span>
+          </span>
+          <span class="req-item">
+            <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Jobs &amp; internships, tuned for India</span>
+          </span>
+          <span class="req-item">
+            <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Your data stays on your computer</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ATS Readiness + Job Fit -->
+    <section id="ats" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">New in v6 · ATS Readiness &amp; Job Fit</span>
+          <h2 class="section-title">A score you can see through, and fix.</h2>
+          <p class="section-lead">
+            There is no single official &ldquo;ATS score&rdquo;. So instead of a mystery number, every point here maps to a check you can read and act on. The same resume and the same job always give the same score.
+          </p>
+        </div>
+
+        <div class="ats-grid">
+          <article class="card ats-readiness">
+            <div class="ats-readiness-head">
+              <div class="ats-ring ats-ring--after ats-ring--sm" style="--val: 76;">
+                <div class="ats-ring-inner">
+                  <span class="ats-ring-num tabular">76</span>
+                </div>
+              </div>
+              <div>
+                <h3 class="card-title" style="margin-bottom: 4px;">ATS Readiness</h3>
+                <p class="card-text">Your resume on its own, out of 100. Can a hiring system read it, and is it complete?</p>
+              </div>
+            </div>
+            <div class="ats-bars">
+              <div class="ats-bar"><span>Parseability</span><span class="ats-track"><i style="width: 80%;"></i></span><span class="tabular">24/30</span></div>
+              <div class="ats-bar"><span>Structure</span><span class="ats-track"><i style="width: 85%;"></i></span><span class="tabular">17/20</span></div>
+              <div class="ats-bar"><span>Content quality</span><span class="ats-track"><i style="width: 67%;"></i></span><span class="tabular">20/30</span></div>
+              <div class="ats-bar"><span>Completeness</span><span class="ats-track"><i style="width: 75%;"></i></span><span class="tabular">15/20</span></div>
+            </div>
+            <ul class="check-list">
+              <li class="is-pass">Standard section headings found (Education, Projects, Skills)</li>
+              <li class="is-fail">Two-column layout: some text may be read out of order</li>
+              <li class="is-fail">3 of 9 bullets don&apos;t start with an action verb</li>
+              <li class="is-fail">LinkedIn URL is missing from the resume body</li>
+            </ul>
+          </article>
+
+          <article class="card ats-view">
+            <div class="ats-view-head">
+              <h3 class="card-title" style="margin: 0;">ATS View</h3>
+              <span class="tag">plain text</span>
+            </div>
+            <p class="card-text">This is what an applicant tracking system reads from your file. If something is missing here, a recruiter&apos;s search won&apos;t find it.</p>
+            <pre class="ats-view-text" aria-label="Example of extracted resume text">DEMO USER
+Bhubaneswar, Odisha · demo.user@example.com
+
+EDUCATION
+B.Tech, Computer Science · 2026 · CGPA 8.1
+
+PROJECTS
+Built a bus-route finder for Bhubaneswar
+in React and Flask; 1,200 monthly users.
+
+SKILLS
+Python, SQL, Excel, Power BI, Git</pre>
+          </article>
+
+          <article class="card ats-points">
+            <h3 class="card-title">How Job Fit is scored</h3>
+            <ul class="helper-list">
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Must-have and nice-to-have skills</strong> from the job post, with synonyms handled (React, React.js and ReactJS count as one).</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Experience fit</strong>: a fresher isn&apos;t pushed towards &ldquo;3+ years&rdquo; roles.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Works without AI.</strong> The quick score needs no model quota. <em>Deep check</em> uses AI only to read the job&apos;s requirements; the number itself is calculated, not guessed.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>No fake skills.</strong> Tips say &ldquo;if you have this experience, add it&rdquo;, and keyword stuffing lowers your score.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Tailor, then re-score.</strong> Tailor your resume for a job and see the before and after.</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- MCP: Your job hunt, inside Claude -->
+    <section id="mcp" class="section">
+      <div class="container">
+        <div class="mcp-grid">
+          <div class="mcp-copy">
+            <span class="eyebrow">New in v6 · MCP server</span>
+            <h2 class="section-title">Your job hunt, inside Claude.</h2>
+            <p class="section-lead">
+              YSY now works as an MCP server. Ask Claude Code, Claude Desktop, Antigravity or Cursor about your jobs, your applications and your ATS score, in plain language.
+            </p>
+            <ul class="helper-list" style="margin-top: 20px;">
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>One-click connect</strong> for Claude Code and Antigravity in <strong>Settings &#8594; Use YSY inside Claude</strong>, plus a copyable config for Claude Desktop and Cursor.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Read-only by default.</strong> Actions like tailoring a resume, updating an application or starting a hunt stay off until you turn them on.</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span><strong>Local connection.</strong> Claude talks to the YSY app on your computer; there&apos;s no YSY server in between.</span></li>
+            </ul>
+          </div>
+
+          <div class="terminal" role="img" aria-label="Example terminal session using YSY from Claude Code">
+            <div class="terminal-bar">
+              <span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span>
+              <span class="terminal-title">PowerShell</span>
+            </div>
+            <pre class="terminal-body"><span class="t-dim"># Or just click "Connect" in YSY Settings</span>
+<span class="t-prompt">&gt;</span> claude mcp add --scope user ysy -- "$env:LOCALAPPDATA\Programs\YuvaSangrakshanYojana\YuvaSangrakshanYojana.exe" --mcp
+<span class="t-ok">Added stdio MCP server ysy</span>
+
+<span class="t-prompt">&gt;</span> claude
+<span class="t-user">You:</span> Which of today's jobs fit me best? Skip anything risky.
+
+<span class="t-tool">&#9679; ysy.search_jobs</span><span class="t-dim">(min_fit: 75, limit: 5)</span>
+<span class="t-tool">&#9679; ysy.get_job_fit</span><span class="t-dim">(job_id: 412)</span>
+
+<span class="t-claude">Claude:</span> Three strong matches today. The Konark
+Analytics data role fits best (84/100); you're only
+missing Tableau, which is a nice-to-have. I left out one
+listing that the scam shield flagged for asking a fee.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What's new in v6 -->
+    <section id="whats-new" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">What&apos;s new in v6</span>
+          <h2 class="section-title">Built for how freshers in India actually find jobs.</h2>
+          <p class="section-lead">
+            Job links arrive on WhatsApp, fake &ldquo;registration fee&rdquo; offers are everywhere, and half of the listings want five years of experience. v6 handles all three.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <!-- Scam shield -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="scam-panel">
+                <div class="scam-head"><span class="scam-badge">High risk</span><span>Data Entry Executive · Work from home</span></div>
+                <ul>
+                  <li>Asks for a &ldquo;refundable&rdquo; registration fee of &#8377;1,999</li>
+                  <li>Contact only on Telegram</li>
+                  <li>&ldquo;No interview, direct joining&rdquo;</li>
+                </ul>
+                <div class="scam-foot">Never pay to get a job.</div>
+              </div>
+            </div>
+            <h3 class="card-title">Scam shield</h3>
+            <p class="card-text">Every job is checked for common fraud signs: fees or deposits, Telegram or WhatsApp-only contact, free-mail recruiters claiming to be big companies, and &ldquo;earn &#8377;50,000 a week from home&rdquo; promises. Risky jobs get a clear warning with the reasons, and you can hide them.</p>
+          </article>
+
+          <!-- Paste any job -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="paste-mock">
+                <div class="paste-tabs"><span class="is-active">Link</span><span>Text</span></div>
+                <div class="paste-input mono">Hiring freshers! Junior Developer, Bhubaneswar. Skills: Java, SQL&hellip;</div>
+                <div class="paste-foot"><span class="tag">From a WhatsApp forward</span><span class="btn btn--primary btn--sm" aria-hidden="true">Add job</span></div>
+              </div>
+            </div>
+            <h3 class="card-title">Paste any job</h3>
+            <p class="card-text">Found a job on a careers page, in a WhatsApp group or in an email? Paste the link or the text. It lands in your Jobs Ledger with a Job Fit score, ready to tailor your resume for.</p>
+          </article>
+
+          <!-- Morning digest -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="notif-mock">
+                <img class="pixel-art" src="./assets/avatars/ysy-logo.png" alt="" width="28" height="28">
+                <div>
+                  <div class="notif-title">7 new matches today</div>
+                  <div class="notif-body">Junior Data Analyst &middot; 84 &nbsp;|&nbsp; Python Intern &middot; 79 &nbsp;|&nbsp; Support Engineer &middot; 74 &hellip;</div>
+                </div>
+              </div>
+            </div>
+            <h3 class="card-title">Morning digest</h3>
+            <p class="card-text">When the daily hunt finds new jobs, a desktop notification shows the top five by fit. It works whether the app window is open or the hunt ran in the background. You can turn it off in Settings.</p>
+          </article>
+
+          <!-- India relevance pack -->
+          <article class="card feature-card">
+            <div class="feature-visual">
+              <div class="india-mock">
+                <div class="india-chips">
+                  <span class="kw kw--ok">Bhubaneswar</span>
+                  <span class="kw kw--ok">All Odisha</span>
+                  <span class="kw">Remote (India)</span>
+                  <span class="kw">Bengaluru + Hyderabad + Pune</span>
+                </div>
+                <div class="india-log mono">Skipped 34 jobs needing 5+ years</div>
+              </div>
+            </div>
+            <h3 class="card-title">India relevance pack</h3>
+            <p class="card-text">Location presets for Bhubaneswar, all of Odisha, Remote (India) and the big tech hubs. Jobs that clearly need far more experience than you have are skipped before AI scoring, which saves your quota, and borderline ones are kept and marked instead. New installs also get Indian employers in the company watchlist.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- macOS Beta -->
+    <section id="mac-beta" class="section">
+      <div class="container">
+        <div class="mac-grid">
+          <div>
+            <span class="eyebrow">New in v6 · macOS Beta</span>
+            <h2 class="section-title">Now on Mac, in beta.</h2>
+            <p class="section-lead">
+              Builds for Apple silicon (M1 and newer) and Intel Macs, with the same daily hunt, background mode, start at login and notifications as on Windows. It&apos;s an unsigned beta, so macOS asks you to allow it once.
+            </p>
+            <div class="hero-cta-row" style="margin-top: 22px;">
+              <a class="btn btn--primary" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg" data-download-mac-arm>
+                Apple silicon DMG<span data-hide-if-empty>&nbsp;<span class="mono tabular btn-meta" data-ysy="macArmSize"></span></span>
+              </a>
+              <a class="btn btn--secondary" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-x64-v6.0.dmg" data-download-mac-x64>
+                Intel DMG<span data-hide-if-empty>&nbsp;<span class="mono tabular btn-meta" data-ysy="macX64Size"></span></span>
+              </a>
+            </div>
+            <p class="dl-note">
+              Not sure which? Apple menu &#8594; <strong>About This Mac</strong>: &ldquo;Apple M&hellip;&rdquo; means Apple silicon, &ldquo;Intel&rdquo; means Intel.
+              Found a bug? <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/blob/main/docs/MAC_BETA_TESTING.md" target="_blank" rel="noopener noreferrer">Read the beta testing guide</a>.
+            </p>
+          </div>
+
+          <ol class="mac-steps">
+            <li><strong>Open the DMG</strong> and drag <em>YuvaSangrakshanYojana</em> into <em>Applications</em>.</li>
+            <li><strong>Open the app once.</strong> macOS says it can&apos;t verify the developer. Click <strong>Done</strong> (not Move to Trash).</li>
+            <li>Open <strong>System Settings &#8594; Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong> next to the YSY message. Confirm with your password.</li>
+            <li>The app opens. You only do this once per version.
+              <span class="mac-alt">Prefer Terminal? <code>xattr -dr com.apple.quarantine "/Applications/YuvaSangrakshanYojana.app"</code></span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works (3-Layer Scraping Pipeline) -->
+    <section id="how-it-works" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">How It Works · Daily Pipeline</span>
+          <h2 class="section-title">Three scraping layers so you stop refreshing ten tabs every morning.</h2>
+          <p class="section-lead">
+            Instead of relying on a single noisy job board, Yuva Sangrakshan Yojana combines three independent discovery layers, deduplicates every listing locally, and hands only fresh roles to your office helpers.
+          </p>
+        </div>
+
+        <div class="layers-grid">
+          <article class="card">
+            <span class="layer-num tabular">LAYER 01</span>
+            <h3 class="card-title">JobSpy Multi-Board Search</h3>
+            <p class="card-text">
+              Runs targeted keyword and location queries across major job boards automatically each morning, capturing fresh postings without manual copy-pasting.
+            </p>
+            <div class="tag-row">
+              <span class="tag">LinkedIn</span>
+              <span class="tag">Indeed</span>
+              <span class="tag">Glassdoor</span>
+              <span class="tag">Naukri</span>
+              <span class="tag">Google Jobs</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="layer-num tabular">LAYER 02</span>
+            <h3 class="card-title">Company ATS Watchlists</h3>
+            <p class="card-text">
+              Polls direct career pages from your target companies before aggregators pick them up — catching roles straight from the hiring team's applicant tracking system.
+            </p>
+            <div class="tag-row">
+              <span class="tag">Greenhouse</span>
+              <span class="tag">Lever</span>
+              <span class="tag">Ashby</span>
+              <span class="tag">Indian employers</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="layer-num tabular">LAYER 03</span>
+            <h3 class="card-title">Remote &amp; Curated Feeds</h3>
+            <p class="card-text">
+              Pulls structured listings from clean remote-first boards and custom RSS feeds, then normalizes and deduplicates everything into your local Jobs Ledger.
+            </p>
+            <div class="tag-row">
+              <span class="tag">Remotive</span>
+              <span class="tag">Arbeitnow</span>
+              <span class="tag">Custom RSS</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meet Your 3 Office Helpers -->
+    <section id="meet-your-office" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Meet Your Office</span>
+          <h2 class="section-title">Three focused desk helpers working on your machine.</h2>
+          <p class="section-lead">
+            Each helper has one clear responsibility in the morning workflow — gathering roles, auditing fit honestly against your real background, and preparing outreach drafts you can send with confidence.
+          </p>
+        </div>
+
+        <!-- Annotated desktop office window mockup -->
         <!-- Annotated Desktop Office Window Mockup -->
-        <div class="mockup-wrapper" aria-label="Preview of Yuva Sangrakshan Yojana desktop application">
+        <div class="mockup-wrapper office-mockup" aria-label="Preview of Yuva Sangrakshan Yojana desktop application">
           <div class="mockup-titlebar">
             <div class="mockup-titlebar-left">
               <img class="pixel-art" src="./assets/avatars/ysy-logo.png" alt="" width="18" height="18">
@@ -256,8 +679,8 @@
               </div>
 
               <div class="mockup-sidebar-foot">
-                <strong>AI Engine: Gemini API</strong>
-                <span>Encrypted via Windows DPAPI · Switch to CLI anytime</span>
+                <strong>AI Engine: Claude Code</strong>
+                <span>Or Antigravity, an API key, or a local model</span>
               </div>
             </aside>
 
@@ -310,9 +733,9 @@
 
                 <div class="desk-card">
                   <div class="desk-head">
-                    <img class="desk-avatar pixel-art" src="./assets/avatars/pa-sir.png" alt="PA avatar" width="38" height="38">
+                    <img class="desk-avatar pixel-art" src="./assets/avatars/pa-sir.png" alt="PA Sir avatar" width="38" height="38">
                     <div>
-                      <div class="desk-name">PA</div>
+                      <div class="desk-name">PA Sir</div>
                       <div class="desk-role">Your Personal Assistant</div>
                     </div>
                   </div>
@@ -327,7 +750,7 @@
               <!-- Sample Tailored Cover Letter Card -->
               <div class="mockup-draft-card">
                 <div class="mockup-draft-head">
-                  <div class="mockup-draft-title">PA Draft · Backend Engineer (Python / FastAPI) — Priority Match 92%</div>
+                  <div class="mockup-draft-title">PA Sir Draft · Backend Engineer (Python / FastAPI) — Fit 92</div>
                   <span class="badge badge--success">Resume-Grounded</span>
                 </div>
                 <p class="mockup-draft-body">
@@ -338,77 +761,9 @@
           </div>
 
           <div class="mockup-caption">
-            <span>Actual Warm Parchment &amp; Warm Charcoal interface — toggle light/dark mode in the top bar to preview both.</span>
-            <span class="mono tabular">100% Local · No Cloud Account</span>
+            <span>Warm Parchment &amp; Warm Charcoal themes — toggle light/dark mode in the top bar to preview both.</span>
+            <span class="mono tabular">Local database · No YSY account</span>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- How It Works (3-Layer Scraping Pipeline) -->
-    <section id="how-it-works" class="section section--tinted">
-      <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">How It Works · Daily Pipeline</span>
-          <h2 class="section-title">Three scraping layers so you stop refreshing ten tabs every morning.</h2>
-          <p class="section-lead">
-            Instead of relying on a single noisy job board, Yuva Sangrakshan Yojana combines three independent discovery layers, deduplicates every listing locally, and hands only fresh roles to your office helpers.
-          </p>
-        </div>
-
-        <div class="layers-grid">
-          <article class="card">
-            <span class="layer-num tabular">LAYER 01</span>
-            <h3 class="card-title">JobSpy Multi-Board Search</h3>
-            <p class="card-text">
-              Runs targeted keyword and location queries across major job boards automatically each morning, capturing fresh postings without manual copy-pasting.
-            </p>
-            <div class="tag-row">
-              <span class="tag">LinkedIn</span>
-              <span class="tag">Indeed</span>
-              <span class="tag">Glassdoor</span>
-              <span class="tag">Naukri / Regional</span>
-            </div>
-          </article>
-
-          <article class="card">
-            <span class="layer-num tabular">LAYER 02</span>
-            <h3 class="card-title">Company ATS Watchlists</h3>
-            <p class="card-text">
-              Polls direct career pages from your target companies before aggregators pick them up — catching roles straight from the hiring team's applicant tracking system.
-            </p>
-            <div class="tag-row">
-              <span class="tag">Greenhouse</span>
-              <span class="tag">Lever</span>
-              <span class="tag">Ashby</span>
-            </div>
-          </article>
-
-          <article class="card">
-            <span class="layer-num tabular">LAYER 03</span>
-            <h3 class="card-title">Remote &amp; Curated Feeds</h3>
-            <p class="card-text">
-              Pulls structured listings from clean remote-first boards and custom RSS feeds, then normalizes and deduplicates everything into your local Jobs Ledger.
-            </p>
-            <div class="tag-row">
-              <span class="tag">Remotive</span>
-              <span class="tag">Arbeitnow</span>
-              <span class="tag">Custom RSS</span>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Meet Your 3 Office Helpers -->
-    <section id="meet-your-office" class="section">
-      <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">Meet Your Office</span>
-          <h2 class="section-title">Three focused desk helpers working on your machine.</h2>
-          <p class="section-lead">
-            Each helper has one clear responsibility in the morning workflow — gathering roles, auditing fit honestly against your real background, and preparing outreach drafts you can send with confidence.
-          </p>
         </div>
 
         <div class="helpers-grid">
@@ -426,8 +781,9 @@
             </p>
             <ul class="helper-list">
               <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Ranks roles into Priority, Review, and Skip tiers</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Skips jobs needing far more experience before using AI</span></li>
               <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Calls out missing requirements honestly</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Routes edge-case roles to Ask Me instead of guessing</span></li>
+              
             </ul>
           </article>
 
@@ -446,26 +802,26 @@
             <ul class="helper-list">
               <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Combines board searches, ATS pages, and RSS feeds</span></li>
               <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Deduplicates across sources before AI scoring</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Logs every run cleanly into your local Jobs Ledger</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Flags likely scams before they reach your shortlist</span></li>
             </ul>
           </article>
 
           <!-- PA -->
           <article class="helper-card">
             <div class="helper-head">
-              <img class="helper-avatar pixel-art" src="./assets/avatars/pa-sir.png" alt="PA pixel-art portrait" width="64" height="64">
+              <img class="helper-avatar pixel-art" src="./assets/avatars/pa-sir.png" alt="PA Sir pixel-art portrait" width="64" height="64">
               <div>
-                <h3 class="helper-name">PA</h3>
+                <h3 class="helper-name">PA Sir</h3>
                 <div class="helper-role">Your Personal Assistant</div>
               </div>
             </div>
             <p class="helper-desc">
-              Your PA drafts honest cover letters, recruiter cold emails, and LinkedIn DMs — and can modify your resume for any JD with 1-click DOCX/PDF export, strictly grounded in your real profile.
+              PA Sir drafts honest cover letters, recruiter cold emails, and LinkedIn DMs — and can modify your resume for any JD with 1-click DOCX/PDF export, strictly grounded in your real profile.
             </p>
             <ul class="helper-list">
               <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Tailors your resume to each JD &amp; exports .DOCX / .PDF</span></li>
               <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Prepares cover letters, cold emails &amp; LinkedIn DMs</span></li>
-              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Strictly grounded in your real resume and projects</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Answers &ldquo;what&apos;s my ATS score?&rdquo; right in chat</span></li>
             </ul>
           </article>
         </div>
@@ -491,12 +847,12 @@
               <span class="badge badge--success">Recommended for Day 1</span>
             </div>
             <p class="card-text">
-              Paste a free-tier <strong>Gemini API key</strong>, an <strong>OpenAI / OpenRouter / Ollama</strong> key, or an <strong>Anthropic</strong> key right inside Onboarding Step 3. Your key is encrypted locally with <strong>Windows DPAPI</strong> and never written in plaintext.
+              Paste a free-tier <strong>Gemini API key</strong>, an <strong>OpenAI / OpenRouter</strong> key, or an <strong>Anthropic</strong> key during onboarding, or point YSY at a local <strong>Ollama</strong> or <strong>LM Studio</strong> model (for example <code>http://localhost:11434/v1</code>). Keys are encrypted on your device (Windows DPAPI, macOS Keychain) and never stored in plain text.
             </p>
             <div class="tag-row" style="margin-top: auto;">
               <span class="tag">Gemini API (Free Tier)</span>
               <span class="tag">OpenAI / OpenRouter</span>
-              <span class="tag">Ollama (Offline)</span>
+              <span class="tag">Ollama / LM Studio (local)</span>
               <span class="tag">Anthropic</span>
             </div>
           </article>
@@ -508,7 +864,7 @@
               <span class="badge badge--amber">Switch Back Anytime</span>
             </div>
             <p class="card-text">
-              Already use or later install <strong>Antigravity CLI (<code>agy</code>)</strong> or <strong>Claude Code (<code>claude</code>)</strong>? Open Settings and move all 3 office helpers (Vidhayak Ji, Collector Sahab, and your PA) at once with a single button.
+              Already use or later install <strong>Antigravity CLI (<code>agy</code>)</strong> or <strong>Claude Code (<code>claude</code>)</strong>? Open Settings and move all 3 office helpers (Vidhayak Ji, Collector Sahab, and PA Sir) at once with a single button. YSY picks the best model your plan allows.
             </p>
             <div class="ai-action-preview" aria-label="Settings one-click switch actions preview">
               <span class="mock-switch-pill">Switch All &#8594; Antigravity CLI</span>
@@ -521,7 +877,7 @@
         <article class="cli-guide-card" aria-label="How to install Antigravity CLI or Claude Code on Windows">
           <div class="ai-card-head">
             <div>
-              <h3 class="card-title" style="margin: 0 0 4px;">How to Install Antigravity CLI (<code>agy</code>) or Claude Code (<code>claude</code>) on Windows</h3>
+              <h3 class="card-title" style="margin: 0 0 4px;">How to Install Antigravity CLI (<code>agy</code>) or Claude Code (<code>claude</code>)</h3>
               <p class="card-text">Already want higher limits than free-tier API keys? Install either local CLI in 60 seconds and click <strong>Switch All</strong> inside Settings.</p>
             </div>
             <span class="badge badge--amber">Runs Silently (No Terminal Pop-ups)</span>
@@ -571,6 +927,11 @@
                 <code>winget install Anthropic.ClaudeCode</code>
                 <button type="button" class="copy-sha-btn" data-copy-cmd="winget install Anthropic.ClaudeCode">Copy</button>
               </div>
+              <p class="card-text" style="font-size: 13px;">On a Mac, run this in Terminal instead:</p>
+              <div class="cli-cmd-row">
+                <code>curl -fsSL https://claude.ai/install.sh | bash</code>
+                <button type="button" class="copy-sha-btn" data-copy-cmd="curl -fsSL https://claude.ai/install.sh | bash">Copy</button>
+              </div>
             </div>
             <div class="cli-step-box">
               <strong style="font-size: 13px;">2. Sign in with Claude</strong>
@@ -597,11 +958,12 @@
                 <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
               </svg>
             </div>
-            <h3 class="card-title">SQLite Database on Your PC</h3>
+            <h3 class="card-title">Your data stays on your computer</h3>
             <p class="card-text">
-              Your resume, target roles, Jobs Ledger, and cover letter drafts live in a local SQLite database you own and can back up anytime.
+              Your resume, Jobs Ledger, scores and drafts live in a local SQLite database you own and can back up anytime.
             </p>
-            <code class="path-chip">%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code>
+            <code class="path-chip only-win">%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code>
+            <code class="path-chip only-mac">~/Library/Application Support/YuvaSangrakshanYojana</code>
           </article>
 
           <article class="privacy-card">
@@ -611,9 +973,9 @@
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
             </div>
-            <h3 class="card-title">Windows DPAPI Encrypted Vault</h3>
+            <h3 class="card-title">Keys encrypted on your device</h3>
             <p class="card-text">
-              API keys are sealed using Windows Data Protection API (DPAPI) tied to your Windows user account — never stored as plaintext files on disk.
+              API keys are sealed with Windows DPAPI (tied to your Windows account) or the macOS Keychain, never stored as plain text.
             </p>
           </article>
 
@@ -623,9 +985,9 @@
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
               </svg>
             </div>
-            <h3 class="card-title">Zero Cloud Tracking or Lock-In</h3>
+            <h3 class="card-title">You choose who sees your resume</h3>
             <p class="card-text">
-              No SaaS account, no telemetry, and no subscription fees. Uninstall cleanly from Windows Apps &amp; Features whenever you want — your local data stays safe by default.
+              No YSY account, no telemetry, no subscription. To score and draft, your resume and job text are sent to the AI provider you pick. Use a local Ollama or LM Studio model and they never leave your computer.
             </p>
           </article>
         </div>
@@ -636,10 +998,10 @@
     <section id="install-guide" class="section">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow">4-Step Windows Install Guide</span>
+          <span class="eyebrow">Windows Install Guide</span>
           <h2 class="section-title">From download to your first ranked job list in 3 minutes.</h2>
           <p class="section-lead">
-            Everything needed to run the desktop office is bundled inside the Windows installer. No terminal commands, no Python setup, and no administrator password required.
+            Everything needed to run the desktop office is bundled inside the installer. No terminal commands, no Python setup, and no administrator password required. On a Mac? Follow the <a class="text-link" href="#mac-beta">macOS Beta steps</a>.
           </p>
         </div>
 
@@ -651,7 +1013,7 @@
               <h3 class="step-title">Download &amp; Double-Click Setup.exe</h3>
             </div>
             <p class="card-text">
-              Download <code class="mono" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v5.0.exe</code> (<span class="tabular" data-ysy="installerSize">45.30 MB</span>) and double-click it to install per-user into your Windows profile — no Admin password needed.
+              Download <code class="mono" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v6.0.exe</code><span data-hide-if-empty> (<span class="tabular" data-ysy="installerSize"></span>)</span> and double-click it to install per-user into your Windows profile — no Admin password needed.
             </p>
           </article>
 
@@ -676,7 +1038,7 @@
               <h3 class="step-title">Complete Guided Setup &amp; Virtual Office Tour</h3>
             </div>
             <p class="card-text">
-              Jump straight in with zero login wall: upload your resume, pick roles and cities (including BBSR &amp; 60+ hubs), connect a Gemini/OpenAI/Anthropic key (or local CLI), and take the built-in interactive walkthrough of your office.
+              Jump straight in with no login: upload your resume, pick roles and cities (or a preset like <em>All Odisha</em>), connect Claude Code, Antigravity, an API key or a local model, and see your ATS Readiness score right away.
             </p>
           </article>
 
@@ -684,10 +1046,10 @@
           <article class="step-card">
             <div class="step-head">
               <span class="step-num tabular">4</span>
-              <h3 class="step-title">Let the Background Tray Hunt Every Morning</h3>
+              <h3 class="step-title">Let It Hunt Every Morning</h3>
             </div>
             <p class="card-text">
-              Closing the window keeps YSY running quietly in your Windows system tray (with optional Windows startup controllable in Task Manager) so ranked jobs, JD-tailored resumes, and PA drafts are ready each morning.
+              Closing the window keeps YSY running quietly in the system tray. It starts with Windows (turn that off in Settings or Task Manager), hunts at the time you choose, and tells you when new matches arrive. Stop a hunt any time.
             </p>
           </article>
         </div>
@@ -711,7 +1073,7 @@
             <div class="faq-panel">
               <div class="faq-panel-inner">
                 <div class="faq-answer">
-                  No. Both the Windows installer (<code>Setup.exe</code>) and the Portable ZIP bundle everything required to run the desktop app and local backend out of the box. You do not need Python, Node.js, Git, or any command-line tools.
+                  No. The Windows installer, the Portable ZIP and the macOS app all bundle everything required to run the desktop app and local backend out of the box. You do not need Python, Node.js, Git, or any command-line tools.
                 </div>
               </div>
             </div>
@@ -725,7 +1087,7 @@
             <div class="faq-panel">
               <div class="faq-panel-inner">
                 <div class="faq-answer">
-                  Not at all. Most people start in under two minutes by pasting a free-tier Gemini API key (or an OpenAI, OpenRouter, Anthropic, or local Ollama key) during Onboarding Step 3. Local CLIs are completely optional.
+                  Not at all. Most people start in under two minutes by pasting a free-tier Gemini API key (or an OpenAI, OpenRouter or Anthropic key) during onboarding, or by pointing YSY at a local Ollama / LM Studio model. The CLIs are optional.
                 </div>
               </div>
             </div>
@@ -733,18 +1095,70 @@
 
           <div class="faq-item">
             <button type="button" class="faq-trigger" aria-expanded="false">
-              <span>Is my resume or API key uploaded to any Yuva Sangrakshan Yojana server?</span>
+              <span>Where does my resume go? Is anything uploaded to a YSY server?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
             <div class="faq-panel">
               <div class="faq-panel-inner">
                 <div class="faq-answer">
-                  No. There is no Yuva Sangrakshan Yojana cloud server or account. Your resume, Jobs Ledger, and drafts stay inside your local SQLite database at <code>%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code>, and your API keys are encrypted locally using Windows DPAPI. Calls go directly from your PC to whichever AI provider (or offline Ollama model) you choose.
+                  There is no YSY server or account. Your resume, Jobs Ledger and drafts are stored only on your computer (<code>%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code> on Windows, <code>~/Library/Application Support/YuvaSangrakshanYojana</code> on macOS), and API keys are encrypted with Windows DPAPI or the macOS Keychain. To score jobs and write drafts, your resume and job text are sent directly from your computer to the AI provider you choose (Anthropic, Google, OpenAI and so on), under that provider&apos;s terms. Choose a local Ollama or LM Studio model and nothing leaves your machine except the job searches themselves.
                 </div>
               </div>
             </div>
           </div>
 
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Does it work on Mac?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  Yes, as a beta from v6. Download the Apple silicon or Intel DMG from the <a class="text-link" href="#mac-beta">macOS Beta section</a>. The app isn&apos;t signed with an Apple Developer certificate yet, so the first time you open it, go to <strong>System Settings &#8594; Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. Linux isn&apos;t supported yet.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Is the ATS score the same score recruiters see?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  No tool can promise that: every company&apos;s applicant tracking system is different, and there is no official score. YSY&apos;s ATS Readiness checks the things that commonly trip these systems up (layouts they can&apos;t read, missing headings, missing contact details), and Job Fit compares your resume with one job&apos;s requirements. Every point comes with the check behind it, so you know exactly what to fix.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Can I use a local model with Ollama or LM Studio?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  Yes. Choose the OpenAI-compatible provider and set the base URL to your local server, for example <code>http://localhost:11434/v1</code> for Ollama or <code>http://localhost:1234/v1</code> for LM Studio. Smaller local models are slower and less accurate at scoring than Claude or Gemini, and the job search itself still needs internet.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>What does the MCP connection share with Claude?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  The MCP server runs on your computer and talks to the YSY app over a local connection. When you ask Claude a question, Claude can read the jobs, scores or profile details it needs to answer, and that becomes part of your conversation with Claude. It is read-only until you turn on actions in <strong>Settings &#8594; Use YSY inside Claude</strong>.
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="faq-item">
             <button type="button" class="faq-trigger" aria-expanded="false">
               <span>Why does Windows Defender SmartScreen show a warning on the installer?</span>
@@ -767,7 +1181,7 @@
             <div class="faq-panel">
               <div class="faq-panel-inner">
                 <div class="faq-answer">
-                  Yes. Inside <strong>Settings</strong>, you can click <strong>Switch All &#8594; Antigravity CLI</strong> or <strong>Switch All &#8594; Claude Code</strong> to move Vidhayak Ji, Collector Sahab, and your PA together in 1 click — and switch back to Gemini, OpenAI, Anthropic, or Ollama anytime without losing your Jobs Ledger.
+                  Yes. Inside <strong>Settings</strong>, you can click <strong>Switch All &#8594; Antigravity CLI</strong> or <strong>Switch All &#8594; Claude Code</strong> to move Vidhayak Ji, Collector Sahab, and PA Sir together in 1 click — and switch back to Gemini, OpenAI, Anthropic, or Ollama anytime without losing your Jobs Ledger.
                 </div>
               </div>
             </div>
@@ -781,7 +1195,7 @@
             <div class="faq-panel">
               <div class="faq-panel-inner">
                 <div class="faq-answer">
-                  Open Windows <strong>Settings &#8594; Apps &#8594; Installed apps</strong>, select <strong>Yuva Sangrakshan Yojana</strong>, and click <strong>Uninstall</strong>. The uninstaller cleanly removes the application and scheduled task while leaving your local database and drafts safe in <code>%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code> unless you choose to delete that folder yourself.
+                  Open Windows <strong>Settings &#8594; Apps &#8594; Installed apps</strong>, select <strong>Yuva Sangrakshan Yojana</strong>, and click <strong>Uninstall</strong>. The uninstaller cleanly removes the application and scheduled task while leaving your local database and drafts safe in <code>%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code> unless you choose to delete that folder yourself. On a Mac, drag the app from Applications to the Bin; your data stays in <code>~/Library/Application Support/YuvaSangrakshanYojana</code>.
                 </div>
               </div>
             </div>
@@ -796,16 +1210,28 @@
         <div class="cta-band">
           <div class="cta-band-copy">
             <h2>Ready to hand off the morning job search?</h2>
-            <p>
-              Install <span class="mono" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v5.0.exe</span> (<span class="tabular" data-ysy="installerSize">45.30 MB</span>) for <span data-ysy="osRequirement">Windows 10 / 11 (64-bit)</span>.
+            <p class="only-win">
+              Free for <span data-ysy="osRequirement">Windows 10 / 11 (64-bit)</span>. Check your ATS score in the first two minutes.
+            </p>
+            <p class="only-mac">
+              Free for <span data-ysy="macOsRequirement">macOS 11 Big Sur or later</span> (Beta). Check your ATS score in the first two minutes.
             </p>
           </div>
           <div class="cta-band-actions">
-            <a class="btn btn--primary btn--lg" href="./downloads/YuvaSangrakshanYojana-Setup-v5.0.exe" data-download-installer>
-              Download for Windows (Setup.exe)
+            <a class="btn btn--primary btn--lg only-win" href="./downloads/YuvaSangrakshanYojana-Setup-v6.0.exe" data-download-installer>
+              Download for Windows
             </a>
-            <a class="btn btn--secondary btn--lg" href="./downloads/YuvaSangrakshanYojana-Windows-v5.0.zip" data-download-portable>
-              Portable ZIP (<span class="tabular" data-ysy="portableZipSize">57.11 MB</span>)
+            <a class="btn btn--secondary btn--lg only-win" href="./downloads/YuvaSangrakshanYojana-Windows-v6.0.zip" data-download-portable>
+              Portable ZIP<span data-hide-if-empty>&nbsp;(<span class="tabular" data-ysy="portableZipSize"></span>)</span>
+            </a>
+            <a class="btn btn--primary btn--lg only-mac" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg" data-download-mac-arm>
+              Download for macOS (Beta)
+            </a>
+            <a class="btn btn--secondary btn--lg only-mac" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-x64-v6.0.dmg" data-download-mac-x64>
+              Intel Mac
+            </a>
+            <a class="btn btn--secondary btn--lg" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/tag/v6.0.0" data-all-downloads target="_blank" rel="noopener noreferrer">
+              All downloads
             </a>
           </div>
         </div>
@@ -820,13 +1246,13 @@
         <img class="pixel-art" src="./assets/avatars/ysy-logo.png" alt="Yuva Sangrakshan Yojana logo" width="24" height="24">
         <div>
           <strong style="color: var(--text-primary);">Yuva Sangrakshan Yojana</strong>
-          <span> · Local-first Windows desktop office for everyday job seekers.</span>
+          <span> · Local-first job-hunt office for Indian freshers. Windows &amp; macOS (Beta).</span>
         </div>
       </div>
 
       <div class="footer-meta tabular">
-        <span class="badge" data-ysy="version">v5.0.0</span>
-        <span>SHA-256: <code class="mono" data-ysy="sha256">TBD</code></span>
+        <span class="badge" data-ysy="version">v6.0.0</span>
+        <span class="only-win">SHA-256: <code class="mono" data-ysy="sha256">On GitHub Releases</code></span>
         <button type="button" class="copy-sha-btn" data-open-changenote>Changelog</button>
         <a class="copy-sha-btn" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a class="copy-sha-btn" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues" target="_blank" rel="noopener noreferrer">Issues</a>
@@ -869,7 +1295,7 @@
       <header class="cn-head">
         <div>
           <p class="cn-eyebrow">Changelog</p>
-          <h3 id="cn-modal-title" class="cn-title">What&apos;s new in <span data-ysy="version">v5.0.0</span></h3>
+          <h3 id="cn-modal-title" class="cn-title">What&apos;s new in <span data-ysy="version">v6.0.0</span></h3>
         </div>
         <button type="button" class="cn-close" data-close-changenote aria-label="Close changelog">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -879,32 +1305,33 @@
       <div class="cn-modal-body">
         <article class="cn-release">
           <div class="cn-release-meta">
-            <span class="cn-version">v5.0.0</span>
+            <span class="cn-version">v6.0.0</span>
             <span class="cn-pill">Latest</span>
-            <time class="cn-date" datetime="2026-12-07">Dec 7, 2026</time>
+            <time class="cn-date" datetime="2026-12">Dec 2026</time>
           </div>
 
           <section class="cn-group">
             <h4 class="cn-group-title"><span class="cn-dot cn-dot--new"></span>New</h4>
             <ul class="cn-points">
-              <li><strong>Tailor your resume to a job.</strong> Open any job&apos;s <em>Tailored Resume</em> tab, or ask PA Sir in chat (&ldquo;tailor my resume for the Stripe role&rdquo;). It only uses experience from your real resume, and you can edit the result and save it as DOCX, PDF or Markdown.</li>
-              <li><strong>Keeps running when you close it.</strong> The window hides to the system tray so your daily hunt still runs. Quit any time from the tray icon.</li>
-              <li><strong>Starts with Windows.</strong> On by default. Turn it off in Settings or in Task Manager &rarr; Startup apps.</li>
-              <li><strong>Choose your hunt time.</strong> Set any time during onboarding or in Settings. The optional Windows Task follows the same time, and the hunt never runs twice in a day.</li>
-              <li><strong>Models that match your plan.</strong> The app checks your Antigravity or Claude Code plan and gives each agent a model you can use. If a model isn&apos;t available it switches automatically, and if your quota runs out it tells you when it resets.</li>
-              <li><strong>Stop a running hunt.</strong> Use the Stop button in the sidebar, on the Home or Automations page, or in the tray menu. Jobs found so far are kept, and any model call in progress is ended so it stops using your quota.</li>
-              <li><strong>Resizable chat.</strong> Drag the top edge of the PA Sir chat, or maximize it with one click. It remembers the size.</li>
-              <li><strong>Guided tour.</strong> A short walkthrough after onboarding. Replay it from Settings.</li>
+              <li><strong>ATS Readiness score.</strong> Your resume out of 100, split into Parseability, Structure, Content and Completeness. Every point is a check you can fix, and <em>ATS View</em> shows the plain text a hiring system reads from your file.</li>
+              <li><strong>Job Fit for every job.</strong> A score out of 100 in the Jobs Ledger, with matched and missing keywords. Tailor your resume for a job and see the score before and after.</li>
+              <li><strong>Your job hunt, inside Claude.</strong> Connect YSY to Claude Code, Claude Desktop, Antigravity or Cursor as an MCP server from Settings. Read-only unless you turn on actions.</li>
+              <li><strong>Paste any job.</strong> Add a job from a link or pasted text, such as a WhatsApp forward, and get its fit score straight away.</li>
+              <li><strong>Scam shield.</strong> Warns about jobs that ask for fees, only use Telegram or WhatsApp, or promise easy money, and shows why. You can hide high-risk jobs.</li>
+              <li><strong>Morning digest.</strong> A desktop notification with the top new matches after each daily hunt.</li>
+              <li><strong>India relevance pack.</strong> Location presets (Bhubaneswar, All Odisha, Remote India, tech hubs), skipping jobs that need far more experience before AI scoring to save quota, and Indian employers in the default watchlist for new installs.</li>
+              <li><strong>macOS Beta.</strong> Apple silicon and Intel builds. Unsigned, so allow it once in System Settings &rarr; Privacy &amp; Security.</li>
             </ul>
           </section>
 
           <section class="cn-group">
             <h4 class="cn-group-title"><span class="cn-dot cn-dot--fix"></span>Fixed</h4>
             <ul class="cn-points">
-              <li>City suggestions: <code>BBSR</code> finds Bhubaneswar, 60+ more Indian cities were added, and regions like Odisha or New Delhi stay as you pick them.</li>
-              <li>The Jobs Ledger no longer flickers while you filter or refresh.</li>
-              <li>No more console windows flashing during hunts or in Settings.</li>
-              <li>The app now shows its correct version number.</li>
+              <li>Local Ollama and LM Studio servers (like <code>http://localhost:11434/v1</code>) can now be set as the AI provider.</li>
+              <li>Smaller Odisha towns such as Berhampur, Balasore or Jharsuguda are no longer searched as if they were in the USA.</li>
+              <li>LinkedIn jobs now include their descriptions.</li>
+              <li>Resume PDF export keeps Hindi and Odia text instead of turning it into question marks.</li>
+              <li>The same role in two different cities is no longer merged into one job.</li>
             </ul>
           </section>
         </article>
@@ -912,6 +1339,7 @@
         <details class="cn-older">
           <summary>Earlier releases</summary>
           <ol class="cn-history">
+            <li><span class="cn-version cn-version--sm">v5.0.0</span><span>Resume tailoring for any job, background tray, start with Windows, custom hunt time, plan-aware models, stop a running hunt, resizable chat, guided tour.</span></li>
             <li><span class="cn-version cn-version--sm">v3.0.0</span><span>Internships, applicant counts, CLI install guide, anonymous feedback.</span></li>
             <li><span class="cn-version cn-version--sm">v2.0.0</span><span>Hidden background terminals, skip-login, role / skill / resume autocomplete.</span></li>
             <li><span class="cn-version cn-version--sm">v1.0.0</span><span>Windows installer, bring-your-own API key setup, one-click CLI / API switching.</span></li>
@@ -921,13 +1349,17 @@
 
       <footer class="cn-modal-foot">
         <span class="cn-foot-file">
-          <code class="mono" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v5.0.exe</code>
-          <span class="tabular" data-ysy="installerSize">&mdash;</span>
+          <code class="mono only-win" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v6.0.exe</code>
+          <span class="tabular only-win" data-ysy="installerSize"></span>
+          <code class="mono only-mac" data-ysy="macArmFilename">YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg</code>
         </span>
         <div class="cn-foot-actions">
           <button type="button" class="btn btn--secondary btn--sm" data-close-changenote>Close</button>
-          <a class="btn btn--primary btn--sm" href="./downloads/YuvaSangrakshanYojana-Setup-v5.0.exe" data-download-installer data-close-changenote>
-            <span>Download <span data-ysy="version">v5.0.0</span></span>
+          <a class="btn btn--primary btn--sm only-win" href="./downloads/YuvaSangrakshanYojana-Setup-v6.0.exe" data-download-installer data-close-changenote>
+            <span>Download <span data-ysy="version">v6.0.0</span></span>
+          </a>
+          <a class="btn btn--primary btn--sm only-mac" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg" data-download-mac-arm data-close-changenote>
+            <span>Download for Mac (Beta)</span>
           </a>
         </div>
       </footer>
@@ -935,3 +1367,4 @@
   </div>
 </body>
 </html>
+
