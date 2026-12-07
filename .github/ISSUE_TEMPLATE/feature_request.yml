@@ -1,0 +1,15 @@
+name: Feature Idea
+description: Suggest an improvement, new job board, or workflow idea
+title: "[Feature]: "
+labels: ["feature-idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Describe your idea
+    validations:
+      required: true
+  - type: textarea
+    id: usecase
+    attributes:
+      label: How would this help your job or internship hunt?

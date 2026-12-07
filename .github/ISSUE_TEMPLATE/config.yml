@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Anonymous Feedback Form (No GitHub Account Needed)
+    url: https://yuva-sangrakshan-yojana.vercel.app
+    about: Submit 100% anonymous bug reports or ideas directly from the landing page or Settings inside the app.

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yuva Sangrakshan Yojana — Automated Local Job-Hunt Office for Windows</title>
+  <meta name="description" content="Download Yuva Sangrakshan Yojana for Windows 10/11 (64-bit). Automated 8:00 AM local job hunting across 3 scraping layers, honest resume-grounded cover letters, and 100% local privacy.">
+  <link rel="icon" type="image/png" href="./assets/avatars/ysy-logo.png">
+
+  <!-- Anti-flash theme initialization -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ysy_landing_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./download-config.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Yuva Sangrakshan Yojana Home">
+        <img class="brand-logo pixel-art" src="./assets/avatars/ysy-logo.png" alt="Yuva Sangrakshan Yojana logo" width="32" height="32">
+        <span>Yuva Sangrakshan Yojana</span>
+        <span class="brand-tag tabular" data-ysy="version">v2.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#meet-your-office">Meet Your Office</a>
+        <a href="#ai-privacy">AI &amp; Privacy</a>
+        <a href="#install-guide">Install Guide</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="icon-btn"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+          title="Toggle theme"
+        >
+          <!-- Moon icon (shown in Light Mode) -->
+          <svg class="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <!-- Sun icon (shown in Dark Mode) -->
+          <svg class="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <a class="btn btn--primary btn--sm header-cta" href="./downloads/YuvaSangrakshanYojana-Setup-v2.0.exe" data-download-installer>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download Setup.exe</span>
+        </a>
+
+        <button
+          type="button"
+          id="mobile-menu-btn"
+          class="icon-btn mobile-menu-btn"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-drawer" class="mobile-drawer">
+      <nav class="mobile-drawer-links" aria-label="Mobile navigation">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#meet-your-office">Meet Your Office</a>
+        <a href="#ai-privacy">AI &amp; Privacy</a>
+        <a href="#install-guide">Install Guide</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn--primary" style="width: 100%;" href="./downloads/YuvaSangrakshanYojana-Setup-v2.0.exe" data-download-installer>
+        Download Setup.exe (<span class="tabular" data-ysy="installerSize">~55 MB</span>)
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div class="hero-badges">
+            <span class="badge badge--success badge--dot">
+              <span data-ysy="osRequirement">Windows 10 / 11 (64-bit)</span> · 100% Local · Free &amp; Open Source
+            </span>
+          </div>
+
+          <h1 class="hero-title">
+            Wake up at 8:00 AM to ranked jobs and honest cover letters — right on your PC.
+          </h1>
+
+          <p class="hero-subtitle">
+            Yuva Sangrakshan Yojana is a calm, local Windows desktop office that runs your daily job hunt automatically across 3 scraping layers — JobSpy multi-board searches, Greenhouse / Lever / Ashby company watchlists, and RSS / Remotive / Arbeitnow feeds — then scores every role against your real resume.
+          </p>
+
+          <div class="hero-cta-row">
+            <a class="btn btn--primary btn--lg" href="./downloads/YuvaSangrakshanYojana-Setup-v3.0.exe" data-download-installer>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download for Windows (Setup.exe)</span>
+            </a>
+
+            <a class="btn btn--secondary btn--lg" href="./downloads/YuvaSangrakshanYojana-Windows-v3.0.zip" data-download-portable>
+              <span>Portable ZIP</span>
+              <span class="mono tabular" style="font-size: 12.5px; color: var(--text-secondary);" data-ysy="portableZipSize">~57 MB</span>
+            </a>
+
+            <button type="button" class="btn btn--secondary btn--lg" data-open-feedback>
+              Send Anonymous Feedback
+            </button>
+          </div>
+
+          <!-- Dynamic Release Metadata Bar -->
+          <div class="meta-bar" aria-label="Release details">
+            <div class="meta-item">
+              <span class="meta-label">Version</span>
+              <span class="meta-value tabular" data-ysy="version">v2.0.0</span>
+            </div>
+            <span class="meta-sep" aria-hidden="true"></span>
+            <div class="meta-item">
+              <span class="meta-label">Installer</span>
+              <span class="meta-value tabular" data-ysy="installerSize">~55 MB</span>
+            </div>
+            <span class="meta-sep" aria-hidden="true"></span>
+            <div class="meta-item">
+              <span class="meta-label">File</span>
+              <span class="meta-value" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v2.0.exe</span>
+            </div>
+            <span class="meta-sep" aria-hidden="true"></span>
+            <div class="sha-group">
+              <span class="meta-label">SHA-256</span>
+              <code class="sha-code tabular" data-ysy="sha256">TBD</code>
+              <button type="button" id="copy-sha-btn" class="copy-sha-btn" aria-label="Copy SHA-256 checksum">
+                <span data-copy-label>Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Requirements Strip -->
+          <div class="req-strip">
+            <span class="req-item">
+              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Windows 10/11 (64-bit)</span>
+            </span>
+            <span class="req-item">
+              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>No Python or Node.js required</span>
+            </span>
+            <span class="req-item">
+              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Hunts Full-Time Jobs &amp; Internships + Applicant Counts</span>
+            </span>
+            <span class="req-item">
+              <svg class="req-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Data stays 100% on your PC</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Annotated Desktop Office Window Mockup -->
+        <div class="mockup-wrapper" aria-label="Preview of Yuva Sangrakshan Yojana desktop application">
+          <div class="mockup-titlebar">
+            <div class="mockup-titlebar-left">
+              <img class="pixel-art" src="./assets/avatars/ysy-logo.png" alt="" width="18" height="18">
+              <span>Yuva Sangrakshan Yojana — Desktop Office</span>
+            </div>
+            <div class="mockup-titlebar-status tabular">
+              <span>SQLite Local</span>
+              <span>·</span>
+              <span>Next Run: Tomorrow 08:00 AM</span>
+            </div>
+            <div class="window-controls" aria-hidden="true">
+              <span>&#8722;</span>
+              <span>&#9633;</span>
+              <span>&#10005;</span>
+            </div>
+          </div>
+
+          <div class="mockup-body">
+            <!-- App Sidebar -->
+            <aside class="mockup-sidebar" aria-label="Application sidebar preview">
+              <div class="mockup-nav">
+                <div class="mockup-nav-item is-active">
+                  <span>Home</span>
+                  <span class="badge badge--success" style="padding: 1px 6px; font-size: 10.5px;">Live</span>
+                </div>
+                <div class="mockup-nav-item">
+                  <span>Jobs Ledger</span>
+                  <span class="mono tabular" style="font-size: 11px;">165</span>
+                </div>
+                <div class="mockup-nav-item">
+                  <span>Ask Me Inbox</span>
+                  <span class="mockup-nav-pill tabular">2</span>
+                </div>
+                <div class="mockup-nav-item">
+                  <span>Profile</span>
+                </div>
+                <div class="mockup-nav-item">
+                  <span>Automations</span>
+                </div>
+                <div class="mockup-nav-item">
+                  <span>Settings</span>
+                </div>
+              </div>
+
+              <div class="mockup-sidebar-foot">
+                <strong>AI Engine: Gemini API</strong>
+                <span>Encrypted via Windows DPAPI · Switch to CLI anytime</span>
+              </div>
+            </aside>
+
+            <!-- App Main Workspace -->
+            <div class="mockup-main">
+              <!-- Morning Hunt Summary -->
+              <div class="mockup-hunt-bar">
+                <div>
+                  <div class="mockup-hunt-title">Morning Hunt · 08:00 AM Run Complete</div>
+                  <div class="mockup-hunt-sub">3 scraping layers deduplicated and ranked against your resume</div>
+                </div>
+                <div class="mockup-hunt-metrics tabular">
+                  <span class="badge">165 found</span>
+                  <span class="badge badge--success">3 Priority matches</span>
+                  <span class="badge badge--amber">2 Ask Me</span>
+                </div>
+              </div>
+
+              <!-- 3 Agent Desks -->
+              <div class="mockup-desks">
+                <div class="desk-card">
+                  <div class="desk-head">
+                    <img class="desk-avatar pixel-art" src="./assets/avatars/vidhayak-ji.png" alt="Vidhayak Ji avatar" width="38" height="38">
+                    <div>
+                      <div class="desk-name">Vidhayak Ji</div>
+                      <div class="desk-role">Manager &amp; Ranker</div>
+                    </div>
+                  </div>
+                  <p class="desk-status">Scored 165 roles against your resume. Promoted 3 Priority matches and flagged 2 borderline fits for your review.</p>
+                  <div class="desk-foot tabular">
+                    <span>Strict Fit Audit</span>
+                    <span>Done</span>
+                  </div>
+                </div>
+
+                <div class="desk-card">
+                  <div class="desk-head">
+                    <img class="desk-avatar pixel-art" src="./assets/avatars/collector-sahab.png" alt="Collector Sahab avatar" width="38" height="38">
+                    <div>
+                      <div class="desk-name">Collector Sahab</div>
+                      <div class="desk-role">3-Layer Job Gatherer</div>
+                    </div>
+                  </div>
+                  <p class="desk-status">Pulled fresh listings from JobSpy boards, 14 Greenhouse/Lever/Ashby watchlists, and Remotive/Arbeitnow feeds.</p>
+                  <div class="desk-foot tabular">
+                    <span>42 dupes removed</span>
+                    <span>08:02 AM</span>
+                  </div>
+                </div>
+
+                <div class="desk-card">
+                  <div class="desk-head">
+                    <img class="desk-avatar pixel-art" src="./assets/avatars/pa-sir.png" alt="PA avatar" width="38" height="38">
+                    <div>
+                      <div class="desk-name">PA</div>
+                      <div class="desk-role">Your Personal Assistant</div>
+                    </div>
+                  </div>
+                  <p class="desk-status">Drafted 3 tailored cover letters, recruiter cold emails, and LinkedIn notes using only verified projects from your profile.</p>
+                  <div class="desk-foot tabular">
+                    <span>3 drafts ready</span>
+                    <span>Zero fluff</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sample Tailored Cover Letter Card -->
+              <div class="mockup-draft-card">
+                <div class="mockup-draft-head">
+                  <div class="mockup-draft-title">PA Draft · Backend Engineer (Python / FastAPI) — Priority Match 92%</div>
+                  <span class="badge badge--success">Resume-Grounded</span>
+                </div>
+                <p class="mockup-draft-body">
+                  "Hi Hiring Team — I noticed your backend role focuses on reliable FastAPI services and SQLite/PostgreSQL data pipelines. In my recent project, I built an automated ingestion service handling 10k+ daily records with strict deduplication and zero-downtime schema migrations. I'd be glad to walk through the architecture and how it maps to your roadmap."
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mockup-caption">
+            <span>Actual Warm Parchment &amp; Warm Charcoal interface — toggle light/dark mode in the top bar to preview both.</span>
+            <span class="mono tabular">100% Local · No Cloud Account</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works (3-Layer Scraping Pipeline) -->
+    <section id="how-it-works" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">How It Works · Daily 8:00 AM Pipeline</span>
+          <h2 class="section-title">Three scraping layers so you stop refreshing ten tabs every morning.</h2>
+          <p class="section-lead">
+            Instead of relying on a single noisy job board, Yuva Sangrakshan Yojana combines three independent discovery layers, deduplicates every listing locally, and hands only fresh roles to your office helpers.
+          </p>
+        </div>
+
+        <div class="layers-grid">
+          <article class="card">
+            <span class="layer-num tabular">LAYER 01</span>
+            <h3 class="card-title">JobSpy Multi-Board Search</h3>
+            <p class="card-text">
+              Runs targeted keyword and location queries across major job boards automatically each morning, capturing fresh postings without manual copy-pasting.
+            </p>
+            <div class="tag-row">
+              <span class="tag">LinkedIn</span>
+              <span class="tag">Indeed</span>
+              <span class="tag">Glassdoor</span>
+              <span class="tag">Naukri / Regional</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="layer-num tabular">LAYER 02</span>
+            <h3 class="card-title">Company ATS Watchlists</h3>
+            <p class="card-text">
+              Polls direct career pages from your target companies before aggregators pick them up — catching roles straight from the hiring team's applicant tracking system.
+            </p>
+            <div class="tag-row">
+              <span class="tag">Greenhouse</span>
+              <span class="tag">Lever</span>
+              <span class="tag">Ashby</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="layer-num tabular">LAYER 03</span>
+            <h3 class="card-title">Remote &amp; Curated Feeds</h3>
+            <p class="card-text">
+              Pulls structured listings from clean remote-first boards and custom RSS feeds, then normalizes and deduplicates everything into your local Jobs Ledger.
+            </p>
+            <div class="tag-row">
+              <span class="tag">Remotive</span>
+              <span class="tag">Arbeitnow</span>
+              <span class="tag">Custom RSS</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meet Your 3 Office Helpers -->
+    <section id="meet-your-office" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Meet Your Office</span>
+          <h2 class="section-title">Three focused desk helpers working on your machine.</h2>
+          <p class="section-lead">
+            Each helper has one clear responsibility in the morning workflow — gathering roles, auditing fit honestly against your real background, and preparing outreach drafts you can send with confidence.
+          </p>
+        </div>
+
+        <div class="helpers-grid">
+          <!-- Vidhayak Ji -->
+          <article class="helper-card">
+            <div class="helper-head">
+              <img class="helper-avatar pixel-art" src="./assets/avatars/vidhayak-ji.png" alt="Vidhayak Ji pixel-art portrait" width="64" height="64">
+              <div>
+                <h3 class="helper-name">Vidhayak Ji</h3>
+                <div class="helper-role">Manager &amp; Ranker</div>
+              </div>
+            </div>
+            <p class="helper-desc">
+              Evaluates every scraped role strictly against your real resume, scores fit transparently, flags genuine skill gaps, and escalates borderline jobs to your Ask Me Inbox so you stay in control.
+            </p>
+            <ul class="helper-list">
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Ranks roles into Priority, Review, and Skip tiers</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Calls out missing requirements honestly</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Routes edge-case roles to Ask Me instead of guessing</span></li>
+            </ul>
+          </article>
+
+          <!-- Collector Sahab -->
+          <article class="helper-card">
+            <div class="helper-head">
+              <img class="helper-avatar pixel-art" src="./assets/avatars/collector-sahab.png" alt="Collector Sahab pixel-art portrait" width="64" height="64">
+              <div>
+                <h3 class="helper-name">Collector Sahab</h3>
+                <div class="helper-role">3-Layer Job Gatherer</div>
+              </div>
+            </div>
+            <p class="helper-desc">
+              Pulls fresh roles from JobSpy boards, company ATS career pages (Greenhouse, Lever, Ashby), and remote feeds, deduplicating repeats and stale reposts before triage begins.
+            </p>
+            <ul class="helper-list">
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Combines board searches, ATS pages, and RSS feeds</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Deduplicates across sources before AI scoring</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Logs every run cleanly into your local Jobs Ledger</span></li>
+            </ul>
+          </article>
+
+          <!-- PA -->
+          <article class="helper-card">
+            <div class="helper-head">
+              <img class="helper-avatar pixel-art" src="./assets/avatars/pa-sir.png" alt="PA pixel-art portrait" width="64" height="64">
+              <div>
+                <h3 class="helper-name">PA</h3>
+                <div class="helper-role">Your Personal Assistant</div>
+              </div>
+            </div>
+            <p class="helper-desc">
+              Your PA drafts honest cover letters, recruiter cold emails, and LinkedIn DMs grounded strictly in your uploaded profile — never inventing fake metrics, tools, or experience.
+            </p>
+            <ul class="helper-list">
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Writes tailored cover letters for Priority matches</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Prepares short recruiter cold emails &amp; LinkedIn DMs</span></li>
+              <li><span class="helper-bullet" aria-hidden="true">&#8250;</span><span>Strictly grounded in your real resume and projects</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flexible AI Engine + Local-First Privacy Strip -->
+    <section id="ai-privacy" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Flexible AI Engine &amp; Local Privacy</span>
+          <h2 class="section-title">Start with an API key today. Switch to local CLIs in 1 click anytime.</h2>
+          <p class="section-lead">
+            You do not need developer tools or paid subscriptions to begin. Start with a free-tier API key during setup, and if you ever install a local coding CLI later, switch all three office helpers in one click.
+          </p>
+        </div>
+
+        <div class="ai-grid" style="margin-bottom: 24px;">
+          <!-- Zero-CLI Start (BYOK) -->
+          <article class="ai-card">
+            <div class="ai-card-head">
+              <h3 class="card-title" style="margin: 0;">Zero-CLI Start (Bring Your Own Key)</h3>
+              <span class="badge badge--success">Recommended for Day 1</span>
+            </div>
+            <p class="card-text">
+              Paste a free-tier <strong>Gemini API key</strong>, an <strong>OpenAI / OpenRouter / Ollama</strong> key, or an <strong>Anthropic</strong> key right inside Onboarding Step 3. Your key is encrypted locally with <strong>Windows DPAPI</strong> and never written in plaintext.
+            </p>
+            <div class="tag-row" style="margin-top: auto;">
+              <span class="tag">Gemini API (Free Tier)</span>
+              <span class="tag">OpenAI / OpenRouter</span>
+              <span class="tag">Ollama (Offline)</span>
+              <span class="tag">Anthropic</span>
+            </div>
+          </article>
+
+          <!-- 1-Click Upgrade to Local CLIs -->
+          <article class="ai-card">
+            <div class="ai-card-head">
+              <h3 class="card-title" style="margin: 0;">1-Click Upgrade to Local CLIs</h3>
+              <span class="badge badge--amber">Switch Back Anytime</span>
+            </div>
+            <p class="card-text">
+              Already use or later install <strong>Antigravity CLI (<code>agy</code>)</strong> or <strong>Claude Code (<code>claude</code>)</strong>? Open Settings and move all 3 office helpers (Vidhayak Ji, Collector Sahab, and your PA) at once with a single button.
+            </p>
+            <div class="ai-action-preview" aria-label="Settings one-click switch actions preview">
+              <span class="mock-switch-pill">Switch All &#8594; Antigravity CLI</span>
+              <span class="mock-switch-pill">Switch All &#8594; Claude Code</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Step-by-Step Windows CLI Install Guide -->
+        <article class="cli-guide-card" aria-label="How to install Antigravity CLI or Claude Code on Windows">
+          <div class="ai-card-head">
+            <div>
+              <h3 class="card-title" style="margin: 0 0 4px;">How to Install Antigravity CLI (<code>agy</code>) or Claude Code (<code>claude</code>) on Windows</h3>
+              <p class="card-text">Already want higher limits than free-tier API keys? Install either local CLI in 60 seconds and click <strong>Switch All</strong> inside Settings.</p>
+            </div>
+            <span class="badge badge--amber">Runs Silently (No Terminal Pop-ups)</span>
+          </div>
+
+          <div class="cli-guide-tabs" role="tablist" aria-label="CLI installation guide tabs">
+            <button type="button" role="tab" aria-selected="true" data-cli-tab="agy" class="cli-tab-btn is-active">
+              Antigravity CLI (agy)
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-cli-tab="claude" class="cli-tab-btn">
+              Claude Code (claude)
+            </button>
+          </div>
+
+          <div data-cli-panel="agy" class="cli-steps-grid">
+            <div class="cli-step-box">
+              <strong style="font-size: 13px;">1. Open Windows PowerShell &amp; Install</strong>
+              <p class="card-text" style="font-size: 13px;">Press Win, type <code>PowerShell</code>, paste this command, and hit Enter:</p>
+              <div class="cli-cmd-row">
+                <code>irm https://antigravity.google/cli/install.ps1 | iex</code>
+                <button type="button" class="copy-sha-btn" data-copy-cmd="irm https://antigravity.google/cli/install.ps1 | iex">Copy</button>
+              </div>
+            </div>
+            <div class="cli-step-box">
+              <strong style="font-size: 13px;">2. Sign in Once in a New Terminal</strong>
+              <p class="card-text" style="font-size: 13px;">Reopen PowerShell so PATH refreshes, run <code>agy</code>, and sign in with Google:</p>
+              <div class="cli-cmd-row">
+                <code>agy --version</code>
+                <button type="button" class="copy-sha-btn" data-copy-cmd="agy --version">Copy</button>
+              </div>
+            </div>
+            <div class="cli-step-box">
+              <strong style="font-size: 13px;">3. Connect in App Settings</strong>
+              <p class="card-text" style="font-size: 13px;">Open <strong>Settings</strong> inside the app, click <strong>Re-detect CLIs</strong>, then click <strong>Switch All &#8594; Antigravity CLI</strong>.</p>
+            </div>
+          </div>
+
+          <div data-cli-panel="claude" class="cli-steps-grid" style="display: none;">
+            <div class="cli-step-box">
+              <strong style="font-size: 13px;">1. Install via PowerShell (or WinGet)</strong>
+              <p class="card-text" style="font-size: 13px;">Open Windows PowerShell and run Anthropic's official installer:</p>
+              <div class="cli-cmd-row">
+                <code>irm https://claude.ai/install.ps1 | iex</code>
+                <button type="button" class="copy-sha-btn" data-copy-cmd="irm https://claude.ai/install.ps1 | iex">Copy</button>
+              </div>
+              <div class="cli-cmd-row">
+                <code>winget install Anthropic.ClaudeCode</code>
+                <button type="button" class="copy-sha-btn" data-copy-cmd="winget install Anthropic.ClaudeCode">Copy</button>
+              </div>
+            </div>
+            <div class="cli-step-box">
+              <strong style="font-size: 13px;">2. Sign in with Claude</strong>
+              <p class="card-text" style="font-size: 13px;">Reopen PowerShell, run <code>claude</code> once to authenticate, and confirm:</p>
+              <div class="cli-cmd-row">
+                <code>claude --version</code>
+                <button type="button" class="copy-sha-btn" data-copy-cmd="claude --version">Copy</button>
+              </div>
+            </div>
+            <div class="cli-step-box">
+              <strong style="font-size: 13px;">3. Connect in App Settings</strong>
+              <p class="card-text" style="font-size: 13px;">Open <strong>Settings</strong> inside the app, click <strong>Re-detect CLIs</strong>, then click <strong>Switch All &#8594; Claude Code</strong>.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Local-First Privacy Strip -->
+        <div class="privacy-grid">
+          <article class="privacy-card">
+            <div class="privacy-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+              </svg>
+            </div>
+            <h3 class="card-title">SQLite Database on Your PC</h3>
+            <p class="card-text">
+              Your resume, target roles, Jobs Ledger, and cover letter drafts live in a local SQLite database you own and can back up anytime.
+            </p>
+            <code class="path-chip">%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code>
+          </article>
+
+          <article class="privacy-card">
+            <div class="privacy-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <h3 class="card-title">Windows DPAPI Encrypted Vault</h3>
+            <p class="card-text">
+              API keys are sealed using Windows Data Protection API (DPAPI) tied to your Windows user account — never stored as plaintext files on disk.
+            </p>
+          </article>
+
+          <article class="privacy-card">
+            <div class="privacy-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <h3 class="card-title">Zero Cloud Tracking or Lock-In</h3>
+            <p class="card-text">
+              No SaaS account, no telemetry, and no subscription fees. Uninstall cleanly from Windows Apps &amp; Features whenever you want — your local data stays safe by default.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Step Windows Install Guide -->
+    <section id="install-guide" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">4-Step Windows Install Guide</span>
+          <h2 class="section-title">From download to your first ranked job list in 3 minutes.</h2>
+          <p class="section-lead">
+            Everything needed to run the desktop office is bundled inside the Windows installer. No terminal commands, no Python setup, and no administrator password required.
+          </p>
+        </div>
+
+        <div class="steps-list">
+          <!-- Step 1 -->
+          <article class="step-card">
+            <div class="step-head">
+              <span class="step-num tabular">1</span>
+              <h3 class="step-title">Download &amp; Double-Click Setup.exe</h3>
+            </div>
+            <p class="card-text">
+              Download <code class="mono" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v2.0.exe</code> (<span class="tabular" data-ysy="installerSize">~55 MB</span>) and double-click it to install per-user into your Windows profile — no Admin password needed.
+            </p>
+          </article>
+
+          <!-- Step 2 -->
+          <article class="step-card">
+            <div class="step-head">
+              <span class="step-num tabular">2</span>
+              <h3 class="step-title">Allow Through Windows SmartScreen</h3>
+            </div>
+            <p class="card-text">
+              When launching the beta installer for the first time, Windows Defender SmartScreen may pause to ask for confirmation.
+            </p>
+            <div class="smartscreen-box" role="note">
+              <strong>Why you may see "Windows protected your PC":</strong> Because this free beta release isn't signed with a paid code-signing certificate yet, Windows SmartScreen flags new independent installers by default. Click <strong>More info &#8594; Run anyway</strong> to continue, and feel free to verify the <strong>SHA-256 checksum</strong> shown at the top of this page using PowerShell's <code>Get-FileHash</code>.
+            </div>
+          </article>
+
+          <!-- Step 3 -->
+          <article class="step-card">
+            <div class="step-head">
+              <span class="step-num tabular">3</span>
+              <h3 class="step-title">Complete the 3-Step Guided Setup</h3>
+            </div>
+            <p class="card-text">
+              Jump straight in with zero login wall: tell us what to call you, upload your PDF or DOCX resume, pick roles and skills with smart autocomplete, connect a Gemini/OpenAI/Anthropic key (or local CLI), and run silently with zero pop-up terminal windows.
+            </p>
+          </article>
+
+          <!-- Step 4 -->
+          <article class="step-card">
+            <div class="step-head">
+              <span class="step-num tabular">4</span>
+              <h3 class="step-title">Wake Up to Ranked Jobs &amp; Drafts</h3>
+            </div>
+            <p class="card-text">
+              Open your office window each morning to review Vidhayak Ji's Priority matches, answer any Ask Me Inbox questions, and copy your PA's resume-grounded cover letters and outreach drafts.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section id="faq" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Frequently Asked Questions</span>
+          <h2 class="section-title">Clear answers before you install.</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item is-open">
+            <button type="button" class="faq-trigger" aria-expanded="true">
+              <span>Do I need Python or Node.js installed on my PC?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  No. Both the Windows installer (<code>Setup.exe</code>) and the Portable ZIP bundle everything required to run the desktop app and local backend out of the box. You do not need Python, Node.js, Git, or any command-line tools.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Do I need Antigravity CLI or Claude Code before downloading?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  Not at all. Most people start in under two minutes by pasting a free-tier Gemini API key (or an OpenAI, OpenRouter, Anthropic, or local Ollama key) during Onboarding Step 3. Local CLIs are completely optional.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Is my resume or API key uploaded to any Yuva Sangrakshan Yojana server?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  No. There is no Yuva Sangrakshan Yojana cloud server or account. Your resume, Jobs Ledger, and drafts stay inside your local SQLite database at <code>%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code>, and your API keys are encrypted locally using Windows DPAPI. Calls go directly from your PC to whichever AI provider (or offline Ollama model) you choose.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Why does Windows Defender SmartScreen show a warning on the installer?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  SmartScreen shows "Windows protected your PC" for independent Windows installers that do not carry a paid commercial code-signing certificate yet. You can verify the downloaded file against the SHA-256 checksum on this page, then click <strong>More info &#8594; Run anyway</strong> to install.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Can I switch between API keys and local CLIs later?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  Yes. Inside <strong>Settings</strong>, you can click <strong>Switch All &#8594; Antigravity CLI</strong> or <strong>Switch All &#8594; Claude Code</strong> to move Vidhayak Ji, Collector Sahab, and your PA together in 1 click — and switch back to Gemini, OpenAI, Anthropic, or Ollama anytime without losing your Jobs Ledger.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>How do I uninstall Yuva Sangrakshan Yojana?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-panel">
+              <div class="faq-panel-inner">
+                <div class="faq-answer">
+                  Open Windows <strong>Settings &#8594; Apps &#8594; Installed apps</strong>, select <strong>Yuva Sangrakshan Yojana</strong>, and click <strong>Uninstall</strong>. The uninstaller cleanly removes the application and scheduled task while leaving your local database and drafts safe in <code>%LOCALAPPDATA%\YuvaSangrakshanYojana\data\</code> unless you choose to delete that folder yourself.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Download CTA Band -->
+    <section class="section">
+      <div class="container">
+        <div class="cta-band">
+          <div class="cta-band-copy">
+            <h2>Ready to hand off the morning job search?</h2>
+            <p>
+              Install <span class="mono" data-ysy="installerFilename">YuvaSangrakshanYojana-Setup-v3.0.exe</span> (<span class="tabular" data-ysy="installerSize">~55 MB</span>) for <span data-ysy="osRequirement">Windows 10 / 11 (64-bit)</span>.
+            </p>
+          </div>
+          <div class="cta-band-actions">
+            <a class="btn btn--primary btn--lg" href="./downloads/YuvaSangrakshanYojana-Setup-v3.0.exe" data-download-installer>
+              Download for Windows (Setup.exe)
+            </a>
+            <a class="btn btn--secondary btn--lg" href="./downloads/YuvaSangrakshanYojana-Windows-v3.0.zip" data-download-portable>
+              Portable ZIP (<span class="tabular" data-ysy="portableZipSize">~57 MB</span>)
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img class="pixel-art" src="./assets/avatars/ysy-logo.png" alt="Yuva Sangrakshan Yojana logo" width="24" height="24">
+        <div>
+          <strong style="color: var(--text-primary);">Yuva Sangrakshan Yojana</strong>
+          <span> · Local-first Windows desktop office for everyday job seekers.</span>
+        </div>
+      </div>
+
+      <div class="footer-meta tabular">
+        <span class="badge" data-ysy="version">v3.0.0</span>
+        <span>SHA-256: <code class="mono" data-ysy="sha256">TBD</code></span>
+        <a class="copy-sha-btn" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="copy-sha-btn" href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <button type="button" class="copy-sha-btn" data-open-feedback>Anonymous Feedback</button>
+        <span>MIT Open Source</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Anonymous Feedback Modal -->
+  <div id="feedback-backdrop" class="fb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
+    <div class="fb-modal">
+      <div class="fb-modal-head">
+        <div>
+          <h3 id="fb-modal-title" style="margin: 0; font-size: 15.5px; font-weight: 700;">Send Anonymous Feedback</h3>
+          <div style="font-size: 12px; color: var(--text-secondary);">Never collects your name, email, resume, or IP address.</div>
+        </div>
+        <button type="button" class="copy-sha-btn" data-close-feedback aria-label="Close feedback modal">Close</button>
+      </div>
+      <form id="feedback-form" class="fb-modal-body">
+        <div class="fb-cats">
+          <button type="button" class="fb-cat-btn is-active" data-fb-cat="bug">Bug Report</button>
+          <button type="button" class="fb-cat-btn" data-fb-cat="feature">Feature Idea</button>
+          <button type="button" class="fb-cat-btn" data-fb-cat="ux">UI / UX</button>
+          <button type="button" class="fb-cat-btn" data-fb-cat="other">Other</button>
+        </div>
+        <textarea id="feedback-message" class="fb-textarea" placeholder="Share download issues, bugs, or ideas for future updates…" required></textarea>
+        <div id="feedback-status" class="fb-status" role="status"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" class="btn btn--secondary btn--sm" data-close-feedback>Cancel</button>
+          <button type="submit" id="feedback-submit-btn" class="btn btn--primary btn--sm">Send Anonymously</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
