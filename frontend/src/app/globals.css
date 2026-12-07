@@ -1,0 +1,285 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-canvas: #F5F3EE;
+  --color-sidebar: #FAF9F5;
+  --color-surface: #FFFFFF;
+  --color-muted-surface: #EFECE5;
+  --color-border: #E3DFD6;
+  --color-divider: #ECE8E0;
+  --color-ink: #1C1917;
+  --color-secondary-ink: #6B655D;
+  --color-muted-ink: #9A9389;
+  --color-accent: #E6A82E;
+  --color-accent-hover: #D4961F;
+  --color-accent-subtle: #FDF6E3;
+  --color-accent-ink: #1C1917;
+
+  --color-status-working-bg: #EAF6EE;
+  --color-status-working-text: #1E7A44;
+  --color-status-working-dot: #22A055;
+
+  --color-status-sleeping-bg: #F1EFEA;
+  --color-status-sleeping-text: #78716C;
+  --color-status-sleeping-dot: #A8A29E;
+
+  --color-status-attention-bg: #FEF3DC;
+  --color-status-attention-text: #9A6300;
+  --color-status-attention-dot: #E6A82E;
+
+  --color-status-error-bg: #FDECEC;
+  --color-status-error-text: #B42318;
+  --color-status-error-dot: #D92D20;
+
+  --font-sans: var(--font-inter), "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-card: 10px;
+  --radius-control: 8px;
+}
+
+:root {
+  color-scheme: light;
+  --ysy-canvas: #F5F3EE;
+  --ysy-sidebar: #FAF9F5;
+  --ysy-surface: #FFFFFF;
+  --ysy-muted-surface: #EFECE5;
+  --ysy-border: #E3DFD6;
+  --ysy-divider: #ECE8E0;
+  --ysy-ink: #1C1917;
+  --ysy-secondary-ink: #6B655D;
+  --ysy-muted-ink: #9A9389;
+  --ysy-accent: #E6A82E;
+  --ysy-accent-hover: #D4961F;
+  --ysy-accent-subtle: #FDF6E3;
+  --ysy-accent-ink: #1C1917;
+}
+
+html.dark {
+  color-scheme: dark;
+  --ysy-canvas: #141311;
+  --ysy-sidebar: #1B1917;
+  --ysy-surface: #211F1C;
+  --ysy-muted-surface: #2B2824;
+  --ysy-border: #34302A;
+  --ysy-divider: #2A2723;
+  --ysy-ink: #F3EFE8;
+  --ysy-secondary-ink: #B2AAA0;
+  --ysy-muted-ink: #8B847B;
+  --ysy-accent: #E6A82E;
+  --ysy-accent-hover: #D4961F;
+  --ysy-accent-subtle: #2E2514;
+  --ysy-accent-ink: #1C1917;
+}
+
+html,
+body {
+  background-color: var(--ysy-canvas);
+  color: var(--ysy-ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+/* ==========================================================================
+   Cohesive Warm-Charcoal Dark Mode Overrides (html.dark)
+   Maps every warm-parchment surface, border, text & status utility token
+   ========================================================================== */
+
+/* Surfaces */
+html.dark .bg-\[\#F5F3EE\] {
+  background-color: #141311 !important;
+}
+html.dark .bg-\[\#FAF9F5\] {
+  background-color: #1B1917 !important;
+}
+html.dark .bg-\[\#FFFFFF\] {
+  background-color: #211F1C !important;
+}
+html.dark .bg-\[\#EFECE5\],
+html.dark .bg-\[\#F1EFEA\] {
+  background-color: #2B2824 !important;
+}
+html.dark .bg-\[\#FDF6E3\],
+html.dark .bg-\[\#FEF3DC\] {
+  background-color: #2E2514 !important;
+}
+html.dark .bg-\[\#EAF6EE\] {
+  background-color: #15281D !important;
+}
+html.dark .bg-\[\#EAF2FB\] {
+  background-color: #162333 !important;
+}
+html.dark .bg-\[\#FDECEC\] {
+  background-color: #2E1616 !important;
+}
+
+/* Hover & focus-within surfaces */
+html.dark .hover\:bg-\[\#EFECE5\]:hover,
+html.dark .hover\:bg-\[\#F1EFEA\]:hover {
+  background-color: #2B2824 !important;
+}
+html.dark .hover\:bg-\[\#FAF9F5\]:hover {
+  background-color: #25221E !important;
+}
+html.dark .hover\:bg-\[\#FFFFFF\]:hover,
+html.dark .focus-within\:bg-\[\#FFFFFF\]:focus-within {
+  background-color: #211F1C !important;
+}
+html.dark .hover\:bg-\[\#DFF0E5\]:hover {
+  background-color: #1B3627 !important;
+}
+
+/* Borders & Dividers */
+html.dark .border-\[\#E3DFD6\],
+html.dark .divide-\[\#E3DFD6\] > :not(:last-child) {
+  border-color: #34302A !important;
+}
+html.dark .border-\[\#ECE8E0\],
+html.dark .divide-\[\#ECE8E0\] > :not(:last-child) {
+  border-color: #2A2723 !important;
+}
+html.dark .border-\[\#FFFFFF\] {
+  border-color: #211F1C !important;
+}
+html.dark .border-\[\#C9E8D4\],
+html.dark .border-\[\#CBE5D4\] {
+  border-color: #244A34 !important;
+}
+html.dark .border-\[\#F6C8C5\] {
+  border-color: #5C2623 !important;
+}
+html.dark .border-\[\#C8DDF5\] {
+  border-color: #243C5A !important;
+}
+html.dark .bg-\[\#E3DFD6\] {
+  background-color: #34302A !important;
+}
+html.dark .bg-\[\#ECE8E0\] {
+  background-color: #2A2723 !important;
+}
+
+/* Text / Ink */
+html.dark .text-\[\#1C1917\],
+html.dark .hover\:text-\[\#1C1917\]:hover {
+  color: #F3EFE8 !important;
+}
+html.dark .text-\[\#6B655D\],
+html.dark .hover\:text-\[\#6B655D\]:hover {
+  color: #B2AAA0 !important;
+}
+html.dark .text-\[\#9A9389\],
+html.dark .text-\[\#78716C\],
+html.dark .placeholder\:text-\[\#9A9389\]::placeholder {
+  color: #8B847B !important;
+}
+
+/* Semantic Status Text */
+html.dark .text-\[\#9A6300\] {
+  color: #F2C14E !important;
+}
+html.dark .text-\[\#1E7A44\] {
+  color: #5BD38A !important;
+}
+html.dark .text-\[\#1D4E89\] {
+  color: #7CB7F7 !important;
+}
+html.dark .text-\[\#B42318\] {
+  color: #F98078 !important;
+}
+
+/* Preserve dark ink (#1C1917) on warm-mustard #E6A82E accent buttons */
+html.dark .bg-\[\#E6A82E\],
+html.dark .bg-\[\#E6A82E\] *,
+html.dark .bg-\[\#E6A82E\].text-\[\#1C1917\],
+html.dark .hover\:bg-\[\#D4961F\]:hover.bg-\[\#E6A82E\] {
+  color: #1C1917 !important;
+}
+
+/* Native select options in dark mode */
+html.dark select option {
+  background-color: #211F1C;
+  color: #F3EFE8;
+}
+
+/* Pixel-art rendering & stepped micro-animations */
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@keyframes ysy-pixel-bounce {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes ysy-pixel-zzz {
+  0% {
+    transform: translate(0px, 2px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate(2px, -1px);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(4px, -3px);
+    opacity: 0.35;
+  }
+}
+
+.ysy-pixel-working {
+  animation: ysy-pixel-bounce 0.8s steps(2, end) infinite;
+}
+
+.ysy-pixel-zzz {
+  animation: ysy-pixel-zzz 2.2s steps(3, end) infinite;
+}
+
+/* Flat parchment scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #D6D0C4 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #D6D0C4;
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #B8B0A2;
+}
+
+html.dark * {
+  scrollbar-color: #3E3932 transparent;
+}
+
+html.dark *::-webkit-scrollbar-thumb {
+  background-color: #3E3932;
+}
+
+html.dark *::-webkit-scrollbar-thumb:hover {
+  background-color: #554F46;
+}

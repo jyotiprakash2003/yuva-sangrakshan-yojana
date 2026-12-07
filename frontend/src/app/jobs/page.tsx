@@ -1,0 +1,265 @@
+"use client";
+
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { api } from "@/lib/api";
+import { useOffice } from "@/lib/office-context";
+import type { JobOut } from "@/lib/types";
+import { JobsFilterBar, type JobFilters } from "@/components/jobs/JobsFilterBar";
+import { JobsTable } from "@/components/jobs/JobsTable";
+import { JobDrawer } from "@/components/drawers/JobDrawer";
+
+const PAGE_SIZE = 50;
+
+const DEFAULT_FILTERS: JobFilters = {
+  q: "",
+  work_mode: "All",
+  exp_bucket: "all",
+  min_score: 0,
+  source: "All",
+  window: "all",
+  status: "all",
+  triage_bucket: "all",
+};
+
+function JobsLedgerContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { refreshSummary } = useOffice();
+
+  const [filters, setFilters] = useState<JobFilters>(() => ({
+    ...DEFAULT_FILTERS,
+    window: searchParams.get("window") || "all",
+    status: searchParams.get("status") || "all",
+  }));
+  const [page, setPage] = useState(0);
+
+  const [jobs, setJobs] = useState<JobOut[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [updatingStatusIds, setUpdatingStatusIds] = useState<Set<string>>(() => new Set());
+
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(
+    searchParams.get("jobId")
+  );
+  const [drawerTab, setDrawerTab] = useState<"overview" | "pa_sir">(
+    searchParams.get("tab") === "overview"
+      ? "overview"
+      : searchParams.get("jobId")
+      ? "pa_sir"
+      : "overview"
+  );
+
+  const requestIdRef = useRef(0);
+
+  // Sync URL query params when navigating while already on /jobs
+  const urlJobId = searchParams.get("jobId");
+  const urlTab = searchParams.get("tab");
+  const urlWindow = searchParams.get("window");
+  const urlStatus = searchParams.get("status");
+
+  useEffect(() => {
+    if (urlJobId) {
+      setSelectedJobId(urlJobId);
+      setDrawerTab(urlTab === "overview" ? "overview" : "pa_sir");
+    }
+  }, [urlJobId, urlTab]);
+
+  useEffect(() => {
+    if (urlWindow || urlStatus) {
+      setFilters((prev) => ({
+        ...prev,
+        window: urlWindow || prev.window,
+        status: urlStatus || prev.status,
+      }));
+      setPage(0);
+    }
+  }, [urlWindow, urlStatus]);
+
+  const fetchJobs = useCallback(async (f: JobFilters, pageIndex: number) => {
+    const reqId = ++requestIdRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.getJobs({
+        q: f.q.trim() || undefined,
+        work_mode: f.work_mode !== "All" ? f.work_mode : undefined,
+        exp_bucket: f.exp_bucket !== "all" ? f.exp_bucket : undefined,
+        min_score: f.min_score > 0 ? f.min_score : undefined,
+        source: f.source !== "All" ? f.source : undefined,
+        window: f.window !== "all" ? f.window : undefined,
+        status: f.status !== "all" ? f.status : undefined,
+        triage_bucket: f.triage_bucket !== "all" ? f.triage_bucket : undefined,
+        limit: PAGE_SIZE,
+        offset: pageIndex * PAGE_SIZE,
+      });
+      if (reqId !== requestIdRef.current) return;
+      setJobs(res.items ?? []);
+      setTotal(res.total ?? 0);
+    } catch (e) {
+      if (reqId !== requestIdRef.current) return;
+      setError(e instanceof Error ? e.message : "Failed to load jobs");
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchJobs(filters, page);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [filters, page, fetchJobs]);
+
+  function handleFiltersChange(next: JobFilters) {
+    setFilters(next);
+    setPage(0);
+  }
+
+  function handleReset() {
+    setFilters(DEFAULT_FILTERS);
+    setPage(0);
+    router.replace("/jobs");
+  }
+
+  async function handleStatusChange(
+    jobId: string,
+    status: "new" | "saved" | "applied" | "dismissed"
+  ) {
+    setUpdatingStatusIds((prev) => {
+      const next = new Set(prev);
+      next.add(jobId);
+      return next;
+    });
+    try {
+      await api.updateJobStatus(jobId, status);
+      setJobs((prev) =>
+        prev.map((j) => (j.id === jobId ? { ...j, status } : j))
+      );
+      refreshSummary();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update job status");
+    } finally {
+      setUpdatingStatusIds((prev) => {
+        const next = new Set(prev);
+        next.delete(jobId);
+        return next;
+      });
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const rangeStart = total === 0 ? 0 : page * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(total, (page + 1) * PAGE_SIZE);
+
+  return (
+    <div className="mx-auto max-w-[1440px] space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#1C1917]">
+            Jobs Ledger
+          </h1>
+          <p className="text-[12.5px] text-[#6B655D]">
+            Deduplicated roles scored by Vidhayak Ji. Click any row for JD or PA Sir drafts.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => fetchJobs(filters, page)}
+          className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] font-medium text-[#1C1917] hover:bg-[#EFECE5]"
+        >
+          Refresh Ledger
+        </button>
+      </div>
+
+      <JobsFilterBar
+        filters={filters}
+        onChange={handleFiltersChange}
+        onReset={handleReset}
+        total={total}
+      />
+
+      {error && (
+        <div className="rounded-[10px] border border-[#F3C6C6] bg-[#FDECEC] px-4 py-2.5 text-[13px] text-[#B42318]">
+          {error}
+        </div>
+      )}
+
+      <JobsTable
+        jobs={jobs}
+        loading={loading}
+        selectedJobId={selectedJobId}
+        updatingStatusIds={updatingStatusIds}
+        onSelectJob={(jobId, tab) => {
+          setSelectedJobId(jobId);
+          setDrawerTab(tab);
+        }}
+        onStatusChange={handleStatusChange}
+      />
+
+      {/* Pagination Bar */}
+      {total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] px-4 py-2.5 text-[12.5px]">
+          <span className="font-mono text-[#6B655D] tabular-nums">
+            Showing {rangeStart}–{rangeEnd} of {total}
+          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11.5px] text-[#9A9389] tabular-nums">
+              Page {page + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={page <= 0 || loading}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              className="rounded-[7px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-1 text-[12px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page + 1 >= totalPages || loading}
+              onClick={() => setPage((p) => p + 1)}
+              className="rounded-[7px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-1 text-[12px] font-medium text-[#1C1917] hover:bg-[#EFECE5] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      <JobDrawer
+        jobId={selectedJobId}
+        initialTab={drawerTab}
+        onClose={() => setSelectedJobId(null)}
+        onStatusChanged={(jobId, status) => {
+          setJobs((prev) =>
+            prev.map((j) => (j.id === jobId ? { ...j, status } : j))
+          );
+          refreshSummary();
+        }}
+        onDraftGenerated={(jobId) => {
+          setJobs((prev) =>
+            prev.map((j) => (j.id === jobId ? { ...j, has_draft: true } : j))
+          );
+        }}
+      />
+    </div>
+  );
+}
+
+export default function JobsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-[1440px] p-4 text-[13px] text-[#6B655D]">
+          Loading Jobs Ledger…
+        </div>
+      }
+    >
+      <JobsLedgerContent />
+    </Suspense>
+  );
+}

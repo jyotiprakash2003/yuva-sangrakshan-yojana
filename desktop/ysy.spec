@@ -1,0 +1,95 @@
+# -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
+from PyInstaller.utils.hooks import collect_all, collect_submodules
+
+ROOT = Path(SPECPATH).resolve().parent
+BACKEND = ROOT / "backend"
+FRONTEND_OUT = ROOT / "frontend" / "out"
+CONTRACTS = ROOT / "contracts"
+ICON_FILE = ROOT / "desktop" / "ysy-logo.ico"
+
+datas = [
+    (str(FRONTEND_OUT), "frontend_out"),
+    (str(CONTRACTS), "contracts"),
+    (str(ICON_FILE), "desktop"),
+]
+binaries = []
+hiddenimports = [
+    "app",
+    "app.main",
+    "app.config",
+    "app.api.routes",
+    "app.db.database",
+    "app.events.bus",
+    "app.harness.manager",
+    "app.harness.antigravity_adapter",
+    "app.harness.claude_adapter",
+    "app.harness.api_adapter",
+    "app.harness.secrets_store",
+    "app.scrapers.ats_scraper",
+    "app.scrapers.feed_scraper",
+    "app.scrapers.jobspy_scraper",
+    "app.scrapers.normalizer",
+    "app.agents.collector_sahab",
+    "app.agents.vidhayak_ji",
+    "app.agents.pa_sir",
+    "app.pipeline.morning_hunt",
+    "multipart",
+    "python_multipart",
+    "sse_starlette",
+    "sse_starlette.sse",
+    "pypdf",
+    "docx",
+    "feedparser",
+    "jsonschema",
+    "pystray._win32",
+]
+
+for pkg in ("uvicorn", "fastapi", "starlette", "webview", "jobspy", "tls_client", "curl_cffi", "bs4", "lxml"):
+    try:
+        d, b, h = collect_all(pkg)
+        datas += d
+        binaries += b
+        hiddenimports += h
+    except Exception:
+        pass
+
+hiddenimports += collect_submodules("uvicorn")
+
+a = Analysis(
+    [str(ROOT / "desktop" / "desktop_launcher.py")],
+    pathex=[str(BACKEND)],
+    binaries=binaries,
+    datas=datas,
+    hiddenimports=list(set(hiddenimports)),
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=["tkinter", "matplotlib", "pytest"],
+    noarchive=False,
+)
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name="YuvaSangrakshanYojana",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=False,
+    icon=str(ICON_FILE),
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="YuvaSangrakshanYojana",
+)

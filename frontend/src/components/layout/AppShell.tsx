@@ -1,0 +1,94 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useOffice } from "@/lib/office-context";
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
+import { BottomCommandBar } from "./BottomCommandBar";
+import { AgentAvatar } from "@/components/agents/AgentAvatar";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { authUser, authLoading } = useOffice();
+
+  const isWelcome = pathname.startsWith("/welcome");
+  const isOnboarding = pathname.startsWith("/onboarding");
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!authUser && !isWelcome) {
+      router.replace("/welcome");
+      return;
+    }
+    if (
+      authUser &&
+      !authUser.onboarding_completed &&
+      !isOnboarding &&
+      !isWelcome
+    ) {
+      router.replace("/onboarding");
+    }
+  }, [authLoading, authUser, isWelcome, isOnboarding, router]);
+
+  if (isWelcome) {
+    return (
+      <div className="h-screen w-full overflow-y-auto bg-[#F5F3EE] text-[#1C1917]">
+        {children}
+      </div>
+    );
+  }
+
+  // Gate /onboarding until authUser is confirmed to prevent unauthenticated flash
+  if (isOnboarding) {
+    if (authLoading || !authUser) {
+      return (
+        <div className="flex h-screen w-screen items-center justify-center bg-[#F5F3EE] text-[#1C1917]">
+          <div className="flex flex-col items-center gap-3 rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] px-6 py-5">
+            <AgentAvatar agentId="ysy_logo" size="md" status="working" />
+            <div className="text-[13px] font-medium text-[#6B655D]">
+              Opening your career office...
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="h-screen w-full overflow-y-auto bg-[#F5F3EE] text-[#1C1917]">
+        {children}
+      </div>
+    );
+  }
+
+  if (authLoading || !authUser || !authUser.onboarding_completed) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-[#F5F3EE] text-[#1C1917]">
+        <div className="flex flex-col items-center gap-3 rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] px-6 py-5">
+          <AgentAvatar agentId="ysy_logo" size="md" status="working" />
+          <div className="text-[13px] font-medium text-[#6B655D]">
+            Opening your career office...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-[#F5F3EE] text-[#1C1917]">
+      {/* Zone 1: Fixed 248px Left Sidebar */}
+      <Sidebar />
+
+      {/* Zone 2 & 3: Top Bar + Scrollable Workspace + Pinned Command Bar */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+        <TopBar />
+        <main className="flex-1 overflow-y-auto bg-[#F5F3EE]">
+          <div className="mx-auto w-full max-w-[1440px] px-5 py-5">
+            {children}
+          </div>
+        </main>
+        <BottomCommandBar />
+      </div>
+    </div>
+  );
+}

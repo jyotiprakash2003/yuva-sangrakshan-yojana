@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VidhayakClassificationBatch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["classifications"],
+  "properties": {
+    "classifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "normalized_role",
+          "work_mode",
+          "experience_min",
+          "experience_max",
+          "seniority",
+          "salary_display",
+          "core_skills",
+          "red_flags",
+          "match_score",
+          "match_summary",
+          "triage_bucket",
+          "ask_user_question"
+        ],
+        "properties": {
+          "job_id": { "type": "string" },
+          "normalized_role": { "type": "string" },
+          "work_mode": {
+            "type": "string",
+            "enum": ["Remote", "Hybrid", "Onsite", "Unknown"]
+          },
+          "experience_min": { "type": ["number", "null"] },
+          "experience_max": { "type": ["number", "null"] },
+          "seniority": {
+            "type": "string",
+            "enum": ["Intern", "Junior", "Mid", "Senior", "Lead", "Staff", "Unknown"]
+          },
+          "salary_display": { "type": "string" },
+          "core_skills": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "red_flags": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "match_score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "match_summary": { "type": "string" },
+          "triage_bucket": {
+            "type": "string",
+            "enum": ["priority", "normal", "low", "ask_user"]
+          },
+          "ask_user_question": { "type": "string" }
+        }
+      }
+    }
+  }
+}

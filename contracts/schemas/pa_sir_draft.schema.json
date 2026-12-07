@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PASirJobDraft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verdict",
+    "matching_strengths",
+    "missing_gaps",
+    "talking_points",
+    "cover_letter",
+    "cold_email_subject",
+    "cold_email_body",
+    "linkedin_dm"
+  ],
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["Strong Match", "Stretch", "Skip"]
+    },
+    "matching_strengths": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "missing_gaps": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "talking_points": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "cover_letter": { "type": "string" },
+    "cold_email_subject": { "type": "string" },
+    "cold_email_body": { "type": "string" },
+    "linkedin_dm": { "type": "string" }
+  }
+}

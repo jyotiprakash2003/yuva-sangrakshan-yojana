@@ -1,0 +1,54 @@
+{
+  "name": "Yuva Sangrakshan Yojana Warm Parchment Office",
+  "colors": {
+    "canvas": "#F5F3EE",
+    "sidebar": "#FAF9F5",
+    "surface": "#FFFFFF",
+    "mutedSurface": "#EFECE5",
+    "border": "#E3DFD6",
+    "divider": "#ECE8E0",
+    "ink": "#1C1917",
+    "secondaryInk": "#6B655D",
+    "mutedInk": "#9A9389",
+    "accent": "#E6A82E",
+    "accentHover": "#D4961F",
+    "accentSubtle": "#FDF6E3",
+    "accentInk": "#1C1917",
+    "status": {
+      "working": { "bg": "#EAF6EE", "text": "#1E7A44", "dot": "#22A055" },
+      "sleeping": { "bg": "#F1EFEA", "text": "#78716C", "dot": "#A8A29E" },
+      "attention": { "bg": "#FEF3DC", "text": "#9A6300", "dot": "#E6A82E" },
+      "error": { "bg": "#FDECEC", "text": "#B42318", "dot": "#D92D20" }
+    },
+    "roleTags": {
+      "orchestrator": { "bg": "#FEF3DC", "text": "#9A6300" },
+      "scraper": { "bg": "#EAF6EE", "text": "#1E7A44" },
+      "assistant": { "bg": "#EAF2FB", "text": "#1D4E89" }
+    }
+  },
+  "typography": {
+    "sans": "Inter, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    "mono": "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+    "bodySize": "13.5px",
+    "microLabelSize": "11px"
+  },
+  "layout": {
+    "sidebarWidthPx": 248,
+    "cardRadiusPx": 10,
+    "controlRadiusPx": 8,
+    "pillRadiusPx": 999
+  },
+  "forbidden": [
+    "dark-mode-default",
+    "neon-colors",
+    "backdrop-blur",
+    "mesh-gradients",
+    "glowing-shadows",
+    "oversized-bubbly-cards"
+  ],
+  "pixelAnimation": {
+    "imageRendering": "pixelated",
+    "workingKeyframe": "ysy-pixel-bounce 0.8s steps(2, end) infinite",
+    "sleepingZKeyframe": "ysy-pixel-zzz 2.2s steps(3, end) infinite"
+  }
+}

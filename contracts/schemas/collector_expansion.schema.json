@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CollectorSearchExpansion",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["search_queries", "role_synonyms", "location_queries"],
+  "properties": {
+    "search_queries": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "role_synonyms": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "location_queries": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
