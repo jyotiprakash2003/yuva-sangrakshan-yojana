@@ -20,7 +20,7 @@ A free, open-source desktop job-hunt office for Indian freshers: it finds jobs a
 <br>
 
 <p align="center">
-  <img src="docs/images/jobs.png" alt="The Jobs Ledger: ranked jobs and internships in Bhubaneswar, Bengaluru, Pune and remote, with match scores, applicant counts and status" width="900">
+  <img src="docs/images/jobs.png" alt="The Jobs Ledger: ranked jobs and internships in Bhubaneswar, Bengaluru, Pune and remote, with match and Fit scores, applicant counts, a scam-risk warning and the Paste a job button" width="900">
 </p>
 
 ## Why
@@ -57,24 +57,24 @@ The scores are **deterministic**: the same resume and the same job always give t
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/home.png" alt="Home dashboard with the completed Morning Hunt pipeline, token usage and the Ask Me inbox"></td>
-    <td width="50%"><img src="docs/images/job-detail.png" alt="Job drawer with PA Sir's honest fit assessment, missing gaps, talking points and a cover letter draft"></td>
+    <td width="50%"><img src="docs/images/job-fit.png" alt="Job drawer with the Job Fit panel: 87 out of 100, a breakdown by must-have skills, nice-to-have skills, title, experience, education and parseability, matched keywords, and missing keywords with a tip"></td>
+    <td width="50%"><img src="docs/images/ats-readiness.png" alt="Profile page with the ATS Readiness card: score ring, four category bars and the expanded Structure checks with a fix tip"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Home</b>: today's Morning Hunt at a glance</sub></td>
-    <td align="center"><sub><b>Job drawer</b>: honest fit review, drafts and "Tailor Resume to JD"</sub></td>
+    <td align="center"><sub><b>Job Fit</b>: every point explained, plus Deep check and Tailor for this job</sub></td>
+    <td align="center"><sub><b>ATS Readiness</b>: checks you can fix, and the ATS View of your resume</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/profile.png" alt="Profile page with the parsed resume, target roles and skills"></td>
-    <td width="50%"><img src="docs/images/home-dark.png" alt="Home dashboard in the Warm Charcoal dark theme"></td>
+    <td width="50%"><img src="docs/images/mcp-settings.png" alt="Settings card 'Use YSY inside Claude (MCP)' with the Allow changes switch, one-click Claude Code and Antigravity connect buttons, and the config for Claude Desktop and Cursor"></td>
+    <td width="50%"><img src="docs/images/home-dark.png" alt="Home dashboard in the Warm Charcoal dark theme with the completed Morning Hunt pipeline"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Profile &amp; Memory</b>: your resume, roles and skills</sub></td>
-    <td align="center"><sub><b>Warm Charcoal</b> dark theme</sub></td>
+    <td align="center"><sub><b>Use YSY inside Claude</b>: one-click connect, read-only by default</sub></td>
+    <td align="center"><sub><b>Home</b> after the Morning Hunt, in the Warm Charcoal dark theme</sub></td>
   </tr>
 </table>
 
-<sub>Screenshots use made-up demo data and show the v5 interface; v6 adds the Fit column, the ATS Readiness card and the scam warnings to these same screens.</sub>
+<sub>Screenshots use made-up demo data. The MCP card was captured from a source build; the installed app shows its own <code>.exe</code> path there.</sub>
 
 ## How it works
 
@@ -205,12 +205,12 @@ Add this to your client's MCP config (adjust the path to your user folder):
 On macOS the command is the binary inside the app bundle; the Settings card shows the exact path for your install.
 
 **Read tools:** `search_jobs`, `get_job`, `list_applications`, `get_profile`, `get_hunt_status`, `get_ats_readiness`, `get_job_fit`<br>
-**Action tools** (off until you enable them in Settings): `update_application_status`, `tailor_resume`, `deep_job_fit`, `paste_job`, `start_hunt`, `stop_hunt`<br>
+**Action tools** (off until you turn on **Allow changes** in the same Settings card): `update_application_status`, `tailor_resume`, `deep_job_fit`, `paste_job`, `start_hunt`, `stop_hunt`<br>
 **Resources:** `ysy://profile`, `ysy://resume`, `ysy://jobs/top` &nbsp;·&nbsp; **Prompts:** interview prep for a company, weekly application summary
 
-- **Read-only by default.** Action tools stay disabled until you turn them on.
+- **Read-only by default.** Action tools stay disabled until you turn on **Allow changes**.
 - **Local only.** The MCP server talks to the YSY app over stdio and `127.0.0.1`; keep the app running for actions. Anything Claude reads to answer you becomes part of your Claude conversation.
-- `tailor_resume` never overwrites a resume you edited by hand.
+- `tailor_resume` keeps an existing tailored resume (which may have your own edits) unless you explicitly ask to replace it, and backs up the old version first.
 
 </details>
 
