@@ -555,3 +555,49 @@ def delete_auth_session(token: str | None) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def get_or_create_local_desktop_user() -> dict[str, Any]:
+    """Return existing user (preserving v1.0->v2.0 upgrades) or create a single-user local desktop profile."""
+    conn = get_connection()
+    try:
+        existing = conn.execute(
+            """
+            SELECT * FROM auth_users
+            ORDER BY onboarding_completed DESC, last_login_at DESC, created_at ASC
+            LIMIT 1
+            """
+        ).fetchone()
+        if existing is not None:
+            return serialize_auth_user(existing)  # type: ignore[return-value]
+
+        profile_row = conn.execute(
+            "SELECT full_name, resume_text FROM user_profile WHERE id = 1"
+        ).fetchone()
+        raw_name = (profile_row["full_name"] or "").strip() if profile_row else ""
+        clean_name = "" if raw_name.lower() in ("", "director", "job seeker", "you") else raw_name
+        has_resume = bool((profile_row["resume_text"] or "").strip()) if profile_row else False
+        already_configured = 1 if (clean_name or has_resume) else 0
+
+        conn.execute(
+            """
+            INSERT INTO auth_users (
+                id, email, full_name, password_hash, auth_provider,
+                avatar_url, onboarding_completed, created_at, last_login_at
+            )
+            VALUES (?, ?, ?, '', 'email', '', ?, datetime('now'), datetime('now'))
+            """,
+            (
+                "usr-local-desktop",
+                "local@ysy.desktop",
+                clean_name or "Job Seeker",
+                already_configured,
+            ),
+        )
+        conn.commit()
+        created = conn.execute(
+            "SELECT * FROM auth_users WHERE id = 'usr-local-desktop'"
+        ).fetchone()
+        return serialize_auth_user(created)  # type: ignore[return-value]
+    finally:
+        conn.close()

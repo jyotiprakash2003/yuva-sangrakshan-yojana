@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -17,6 +17,17 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useOffice } from "@/lib/office-context";
+import {
+  EXCLUDED_KEYWORD_QUICK_PICKS,
+  EXCLUDED_KEYWORD_SUGGESTIONS,
+  extractResumeSuggestions,
+  LOCATION_QUICK_PICKS,
+  LOCATION_SUGGESTIONS,
+  ROLE_QUICK_PICKS,
+  ROLE_SUGGESTIONS,
+  SKILL_QUICK_PICKS,
+  SKILL_SUGGESTIONS,
+} from "@/lib/suggestions";
 import type { SecretsStatus, UserProfile } from "@/lib/types";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
@@ -33,6 +44,7 @@ export default function OnboardingPage() {
     authLoading,
     harnessStatus,
     refreshHarness,
+    refreshProfile,
     refreshSummary,
     completeOnboarding,
   } = useOffice();
@@ -89,14 +101,17 @@ export default function OnboardingPage() {
       .getProfile()
       .then((p) => {
         if (!mounted) return;
-        const cleanName =
-          p.full_name && p.full_name.toLowerCase() !== "director"
-            ? p.full_name
-            : authUser?.full_name || "";
+        const rawP = (p.full_name || "").trim();
+        const rawAuth = (authUser?.full_name || "").trim();
+        const isGeneric = (v: string) =>
+          ["", "director", "job seeker", "you"].includes(v.toLowerCase());
+        const cleanName = !isGeneric(rawP) ? rawP : !isGeneric(rawAuth) ? rawAuth : "";
+        const rawEmail = (p.email || authUser?.email || "").trim();
+        const cleanEmail = rawEmail === "local@ysy.desktop" ? "" : rawEmail;
         setProfile({
           ...p,
           full_name: cleanName,
-          email: p.email || authUser?.email || "",
+          email: cleanEmail,
         });
       })
       .catch(() => {
@@ -216,6 +231,11 @@ export default function OnboardingPage() {
     }
   };
 
+  const resumeSuggested = useMemo(
+    () => extractResumeSuggestions(profile.resume_text),
+    [profile.resume_text]
+  );
+
   const toggleWorkMode = (mode: string) => {
     setProfile((prev) => {
       const exists = prev.work_modes.includes(mode);
@@ -277,7 +297,7 @@ export default function OnboardingPage() {
         resume_text: profile.resume_text,
         memory_notes: profile.memory_notes,
       });
-      await completeOnboarding();
+      await Promise.all([completeOnboarding(), refreshProfile(), refreshSummary()]);
       router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to complete setup");
@@ -290,7 +310,7 @@ export default function OnboardingPage() {
     setError(null);
     setSaving(true);
     try {
-      await completeOnboarding();
+      await Promise.all([completeOnboarding(), refreshProfile(), refreshSummary()]);
       router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to skip onboarding");
@@ -341,10 +361,10 @@ export default function OnboardingPage() {
             <AgentAvatar agentId="ysy_logo" size="sm" />
             <div>
               <h1 className="text-[16px] font-semibold text-[#1C1917]">
-                Welcome{profile.full_name ? `, ${profile.full_name}` : ""} — Guided Office Setup
+                Welcome to Yuva Sangrakshan Yojana{profile.full_name ? `, ${profile.full_name}` : ""}
               </h1>
               <p className="text-[12px] text-[#6B655D]">
-                Step {step} of 3 · You can update anything later under Profile &amp; Memory
+                100% local on your PC · Step {step} of 3 · You can update anything later under Profile &amp; Memory
               </p>
             </div>
           </div>
@@ -419,16 +439,16 @@ export default function OnboardingPage() {
             <div className="rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] p-5 space-y-4">
               <div>
                 <h2 className="text-[15px] font-semibold text-[#1C1917]">
-                  Tell your office who you are
+                  What should we call you?
                 </h2>
                 <p className="text-[12.5px] text-[#6B655D]">
-                  PA Sir uses your real details and resume so every cover letter and fit check stays 100% truthful.
+                  No account or password needed. Upload your resume below so Step 2 can suggest matching roles &amp; skills automatically.
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1">
-                    Your Name
+                    What should we call you?
                   </label>
                   <input
                     type="text"
@@ -457,6 +477,20 @@ export default function OnboardingPage() {
                       }))
                     }
                     className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-2 text-[13px] font-mono text-[#1C1917] focus:outline-none focus:border-[#E6A82E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1">
+                    Email (Optional)
+                  </label>
+                  <input
+                    type="email"
+                    value={profile.email}
+                    onChange={(e) =>
+                      setProfile((prev) => ({ ...prev, email: e.target.value }))
+                    }
+                    placeholder="For PA cold email sign-offs"
+                    className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-2 text-[13px] text-[#1C1917] focus:outline-none focus:border-[#E6A82E]"
                   />
                 </div>
               </div>
@@ -497,7 +531,10 @@ export default function OnboardingPage() {
               onChange={(vals) =>
                 setProfile((prev) => ({ ...prev, target_roles: vals }))
               }
-              placeholder="Add role (e.g. Backend Engineer) and press Enter"
+              suggestions={ROLE_SUGGESTIONS}
+              quickPicks={ROLE_QUICK_PICKS}
+              resumeSuggestions={resumeSuggested.roles}
+              placeholder="Type a role (e.g. Product Designer, Backend) or click suggestions…"
             />
 
             <TagInput
@@ -506,7 +543,10 @@ export default function OnboardingPage() {
               onChange={(vals) =>
                 setProfile((prev) => ({ ...prev, core_skills: vals }))
               }
-              placeholder="Add skill (e.g. Python, SQL, React) and press Enter"
+              suggestions={SKILL_SUGGESTIONS}
+              quickPicks={SKILL_QUICK_PICKS}
+              resumeSuggestions={resumeSuggested.skills}
+              placeholder="Type a skill (e.g. Figma, Python, React) or click suggestions…"
             />
 
             <TagInput
@@ -515,33 +555,63 @@ export default function OnboardingPage() {
               onChange={(vals) =>
                 setProfile((prev) => ({ ...prev, preferred_locations: vals }))
               }
-              placeholder="Add city or Remote and press Enter"
+              suggestions={LOCATION_SUGGESTIONS}
+              quickPicks={LOCATION_QUICK_PICKS}
+              placeholder="Type a city or Remote…"
             />
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1.5">
-                Preferred Work Modes
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {WORK_MODE_OPTIONS.map((wm) => {
-                  const checked = profile.work_modes.includes(wm);
-                  return (
-                    <button
-                      key={wm}
-                      type="button"
-                      onClick={() => toggleWorkMode(wm)}
-                      className={`px-3 py-1.5 rounded-[7px] text-[12.5px] font-medium border cursor-pointer ${
-                        checked
-                          ? "bg-[#FDF6E3] border-[#E6A82E] text-[#1C1917]"
-                          : "bg-[#FAF9F5] border-[#E3DFD6] text-[#6B655D]"
-                      }`}
-                    >
-                      {wm}
-                    </button>
-                  );
-                })}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1.5">
+                  Preferred Work Modes
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {WORK_MODE_OPTIONS.map((wm) => {
+                    const checked = profile.work_modes.includes(wm);
+                    return (
+                      <button
+                        key={wm}
+                        type="button"
+                        onClick={() => toggleWorkMode(wm)}
+                        className={`px-3 py-1.5 rounded-[7px] text-[12.5px] font-medium border cursor-pointer ${
+                          checked
+                            ? "bg-[#FDF6E3] border-[#E6A82E] text-[#1C1917]"
+                            : "bg-[#FAF9F5] border-[#E3DFD6] text-[#6B655D]"
+                        }`}
+                      >
+                        {wm}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B655D] mb-1.5">
+                  Salary Expectation (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={profile.salary_expectation}
+                  onChange={(e) =>
+                    setProfile((prev) => ({ ...prev, salary_expectation: e.target.value }))
+                  }
+                  placeholder="e.g. 18–30 LPA or $100k+"
+                  className="w-full rounded-[8px] border border-[#E3DFD6] bg-[#FAF9F5] px-3 py-1.5 text-[13px] text-[#1C1917] placeholder:text-[#9A9389] focus:outline-none focus:border-[#E6A82E]"
+                />
               </div>
             </div>
+
+            <TagInput
+              label="Excluded Keywords (Optional)"
+              values={profile.excluded_keywords}
+              onChange={(vals) =>
+                setProfile((prev) => ({ ...prev, excluded_keywords: vals }))
+              }
+              suggestions={EXCLUDED_KEYWORD_SUGGESTIONS}
+              quickPicks={EXCLUDED_KEYWORD_QUICK_PICKS}
+              placeholder="Roles or terms to skip (e.g. unpaid, night shift)…"
+            />
           </div>
         )}
 

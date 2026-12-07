@@ -35,6 +35,7 @@ from app.db.database import (
     get_all_settings,
     get_auth_user_by_session,
     get_connection,
+    get_or_create_local_desktop_user,
     get_or_create_service_token,
     get_profile_dict,
     get_setting,
@@ -52,7 +53,7 @@ from app.db.database import (
     verify_password,
 )
 from app.events.bus import event_bus
-from app.harness.base import build_utf8_env
+from app.harness.base import build_utf8_env, hidden_subprocess_kwargs
 from app.harness.manager import harness_manager
 from app.harness.secrets_store import get_secrets_status, update_secrets
 
@@ -351,6 +352,7 @@ def _query_windows_task_status() -> dict[str, Any]:
             errors="replace",
             timeout=15,
             env=build_utf8_env(),
+            **hidden_subprocess_kwargs(),
         )
         if proc.returncode != 0:
             return result
@@ -723,8 +725,11 @@ async def get_profile() -> dict[str, Any]:
     return get_profile_dict()
 
 
-@router.put("/profile", dependencies=[Depends(require_auth)])
-async def put_profile(body: ProfilePutRequest) -> dict[str, Any]:
+@router.put("/profile")
+async def put_profile(
+    body: ProfilePutRequest,
+    auth_user: dict[str, Any] = Depends(require_auth),
+) -> dict[str, Any]:
     current = get_profile_dict()
     full_name = body.full_name if body.full_name is not None else current["full_name"]
     email = body.email if body.email is not None else current["email"]
@@ -780,6 +785,19 @@ async def put_profile(body: ProfilePutRequest) -> dict[str, Any]:
                 memory_notes,
             ),
         )
+        clean_full_name = (full_name or "").strip()
+        if clean_full_name:
+            uid = auth_user.get("id")
+            if uid and uid != "service":
+                conn.execute(
+                    "UPDATE auth_users SET full_name = ? WHERE id = ?",
+                    (clean_full_name, uid),
+                )
+            else:
+                conn.execute(
+                    "UPDATE auth_users SET full_name = ? WHERE id = 'usr-local-desktop'",
+                    (clean_full_name,),
+                )
         conn.commit()
     finally:
         conn.close()
@@ -1561,6 +1579,7 @@ async def register_scheduled_task(body: RegisterTaskRequest | None = Body(defaul
                 errors="replace",
                 timeout=30,
                 env=build_utf8_env(),
+                **hidden_subprocess_kwargs(),
             )
 
         proc = await asyncio.to_thread(_run_frozen_ps)
@@ -1598,6 +1617,7 @@ async def register_scheduled_task(body: RegisterTaskRequest | None = Body(defaul
             errors="replace",
             timeout=30,
             env=build_utf8_env(),
+            **hidden_subprocess_kwargs(),
         )
         # Only fall back without -ScheduleTime if PowerShell reports ParameterNotFound
         if proc.returncode != 0 and "ParameterNotFound" in (proc.stderr or ""):
@@ -1615,6 +1635,7 @@ async def register_scheduled_task(body: RegisterTaskRequest | None = Body(defaul
                 errors="replace",
                 timeout=30,
                 env=build_utf8_env(),
+                **hidden_subprocess_kwargs(),
             )
         return proc
 
@@ -1697,19 +1718,26 @@ def _set_session_cookie(response: Response, token: str) -> None:
         httponly=True,
         samesite="lax",
         path="/",
-        max_age=30 * 24 * 3600,
+        max_age=365 * 24 * 3600,
     )
 
 
 @router.get("/auth/me")
-async def auth_me(ysy_session: str | None = Cookie(default=None)) -> dict[str, Any]:
+async def auth_me(
+    response: Response,
+    ysy_session: str | None = Cookie(default=None),
+) -> dict[str, Any]:
     user = get_auth_user_by_session(ysy_session)
-    cid, csec = _get_google_oauth_creds()
+    if user is None:
+        # Single-user local desktop app: auto-provision/resume user without login wall
+        user = get_or_create_local_desktop_user()
+        token = create_auth_session(user["id"], ttl_days=365)
+        _set_session_cookie(response, token)
     return {
-        "authenticated": user is not None,
+        "authenticated": True,
         "user": user,
-        "google_oauth_configured": bool(cid and csec),
-        "suggested_google_email": user["email"] if user is not None else "",
+        "google_oauth_configured": False,
+        "suggested_google_email": "",
     }
 
 

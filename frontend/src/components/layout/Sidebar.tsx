@@ -2,7 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Briefcase,
   Check,
@@ -10,7 +10,6 @@ import {
   Home,
   Inbox,
   Loader2,
-  LogOut,
   Play,
   Settings,
   SlidersHorizontal,
@@ -334,13 +333,11 @@ function AgentModelPopover({
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const {
     summary,
     agents,
     userProfile,
     authUser,
-    logout,
     activeHunt,
     huntTriggering,
     triggerMorningHunt,
@@ -350,7 +347,6 @@ export function Sidebar() {
     null
   );
   const [huntNotice, setHuntNotice] = useState<string | null>(null);
-  const [loggingOut, setLoggingOut] = useState(false);
 
   const agentButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -412,25 +408,16 @@ export function Sidebar() {
     rawProfileName.toLowerCase() === "director" ? "" : rawProfileName;
   const displayName =
     cleanProfileName || authUser?.full_name?.trim() || "Job Seeker";
+  const cleanSublineEmail =
+    authUser?.email && authUser.email !== "local@ysy.desktop"
+      ? authUser.email.trim()
+      : "";
   const displaySubline =
     (userProfile?.target_roles && userProfile.target_roles.length > 0
       ? userProfile.target_roles[0]
       : "") ||
-    authUser?.email?.trim() ||
+    cleanSublineEmail ||
     "Configure target role";
-
-  const handleLogout = async () => {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    try {
-      await logout();
-    } catch {
-      // Logout resets client state in finally; proceed to /welcome
-    } finally {
-      setLoggingOut(false);
-      router.replace("/welcome");
-    }
-  };
 
   return (
     <aside className="w-[248px] shrink-0 h-screen bg-[#FAF9F5] border-r border-[#E3DFD6] flex flex-col select-none">
@@ -443,7 +430,7 @@ export function Sidebar() {
           </div>
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="text-[10.5px] font-mono px-1.5 py-0.5 rounded-full bg-[#EFECE5] text-[#6B655D] border border-[#E3DFD6]">
-              v1.0
+              v2.0
             </span>
             <span className="text-[11px] text-[#9A9389] truncate">
               Local Office
@@ -609,40 +596,24 @@ export function Sidebar() {
         </div>
       </div>
 
-      {/* Bottom user card */}
+      {/* Bottom user card (links to Profile & Memory; no login wall on desktop) */}
       <div className="p-2.5 border-t border-[#ECE8E0]">
-        <div className="flex items-center gap-2 px-2.5 py-2 rounded-[8px] bg-[#FFFFFF] border border-[#E3DFD6]">
-          <Link
-            href="/profile"
-            className="flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-85 transition-opacity"
-          >
-            <div className="w-7 h-7 rounded-[7px] bg-[#FDF6E3] border border-[#E6A82E] flex items-center justify-center text-[12px] font-semibold text-[#9A6300] shrink-0">
-              {displayName.slice(0, 1).toUpperCase()}
+        <Link
+          href="/profile"
+          className="flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] bg-[#FFFFFF] border border-[#E3DFD6] hover:bg-[#EFECE5] transition-colors"
+        >
+          <div className="w-7 h-7 rounded-[7px] bg-[#FDF6E3] border border-[#E6A82E] flex items-center justify-center text-[12px] font-semibold text-[#9A6300] shrink-0">
+            {displayName.slice(0, 1).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-semibold text-[#1C1917] truncate">
+              {displayName}
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[12.5px] font-semibold text-[#1C1917] truncate">
-                {displayName}
-              </div>
-              <div className="text-[11px] text-[#6B655D] truncate">
-                {displaySubline}
-              </div>
+            <div className="text-[11px] text-[#6B655D] truncate">
+              {displaySubline}
             </div>
-          </Link>
-          <button
-            type="button"
-            disabled={loggingOut}
-            onClick={() => void handleLogout()}
-            className="p-1.5 rounded-[6px] text-[#6B655D] hover:bg-[#EFECE5] hover:text-[#1C1917] disabled:opacity-50 cursor-pointer shrink-0"
-            title="Sign out"
-            aria-label="Sign out"
-          >
-            {loggingOut ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <LogOut className="w-3.5 h-3.5" />
-            )}
-          </button>
-        </div>
+          </div>
+        </Link>
       </div>
     </aside>
   );

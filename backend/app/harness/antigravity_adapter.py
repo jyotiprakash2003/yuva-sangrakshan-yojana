@@ -19,6 +19,7 @@ from app.harness.base import (
     estimate_tokens,
     extract_json_object,
     extract_usage_tokens,
+    hidden_subprocess_kwargs,
 )
 
 AGY_FALLBACK_MODELS: list[dict[str, str]] = [
@@ -125,6 +126,7 @@ class AntigravityAdapter(BaseCLIAdapter):
                 errors="replace",
                 timeout=10,
                 env=build_utf8_env(),
+                **hidden_subprocess_kwargs(),
             )
             out = (proc.stdout or proc.stderr or "").strip()
             version = out.splitlines()[0].strip() if out else ""
@@ -157,6 +159,7 @@ class AntigravityAdapter(BaseCLIAdapter):
                 errors="replace",
                 timeout=20,
                 env=build_utf8_env(),
+                **hidden_subprocess_kwargs(),
             )
             parsed: list[dict[str, str]] = []
             seen: set[str] = set()
@@ -220,6 +223,7 @@ class AntigravityAdapter(BaseCLIAdapter):
             errors="replace",
             timeout=timeout_sec,
             env=build_utf8_env(),
+            **hidden_subprocess_kwargs(),
         )
 
     def _parse_json_stdout(

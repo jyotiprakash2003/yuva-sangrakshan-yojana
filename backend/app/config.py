@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Yuva Sangrakshan Yojana"
-APP_VERSION = "1.0.0"
+APP_VERSION = "2.0.0"
 
 IS_FROZEN = bool(getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"))
 

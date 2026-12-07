@@ -18,16 +18,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!authUser && !isWelcome) {
-      router.replace("/welcome");
+    if (!authUser) {
+      if (!isOnboarding) router.replace("/onboarding");
       return;
     }
-    if (
-      authUser &&
-      !authUser.onboarding_completed &&
-      !isOnboarding &&
-      !isWelcome
-    ) {
+    if (isWelcome) {
+      router.replace(authUser.onboarding_completed ? "/" : "/onboarding");
+      return;
+    }
+    if (!authUser.onboarding_completed && !isOnboarding) {
       router.replace("/onboarding");
     }
   }, [authLoading, authUser, isWelcome, isOnboarding, router]);

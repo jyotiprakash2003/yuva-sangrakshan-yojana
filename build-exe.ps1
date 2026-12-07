@@ -12,7 +12,7 @@ $SpecFile = Join-Path $Root "desktop\ysy.spec"
 $DistDir = Join-Path $Root "dist"
 $AppDir = Join-Path $DistDir "YuvaSangrakshanYojana"
 $ExePath = Join-Path $AppDir "YuvaSangrakshanYojana.exe"
-$ZipPath = Join-Path $DistDir "YuvaSangrakshanYojana-Windows-v1.0.zip"
+$ZipPath = Join-Path $DistDir "YuvaSangrakshanYojana-Windows-v2.0.zip"
 
 Write-Host "=== Yuva Sangrakshan Yojana Desktop Builder ===" -ForegroundColor Yellow
 
@@ -65,7 +65,7 @@ if (-not $SkipZip) {
     Write-Host "  -> Built ZIP: $ZipPath" -ForegroundColor Green
 }
 
-$SetupPath = Join-Path $DistDir "YuvaSangrakshanYojana-Setup-v1.0.exe"
+$SetupPath = Join-Path $DistDir "YuvaSangrakshanYojana-Setup-v2.0.exe"
 $IsccCandidates = @(
     "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
     "C:\Program Files\Inno Setup 6\ISCC.exe",

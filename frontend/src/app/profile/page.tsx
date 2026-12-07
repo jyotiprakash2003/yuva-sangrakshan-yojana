@@ -1,8 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useOffice } from "@/lib/office-context";
+import {
+  EXCLUDED_KEYWORD_QUICK_PICKS,
+  EXCLUDED_KEYWORD_SUGGESTIONS,
+  extractResumeSuggestions,
+  LOCATION_QUICK_PICKS,
+  LOCATION_SUGGESTIONS,
+  ROLE_QUICK_PICKS,
+  ROLE_SUGGESTIONS,
+  SKILL_QUICK_PICKS,
+  SKILL_SUGGESTIONS,
+} from "@/lib/suggestions";
 import type { UserProfile } from "@/lib/types";
 import { TagInput } from "@/components/profile/TagInput";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
@@ -39,6 +50,11 @@ export default function ProfilePage() {
     setSavedMsg(null);
     setProfile((prev) => (prev ? { ...prev, ...partial } : prev));
   }
+
+  const resumeSuggested = useMemo(
+    () => extractResumeSuggestions(profile?.resume_text ?? ""),
+    [profile?.resume_text]
+  );
 
   function toggleWorkMode(mode: string) {
     if (!profile) return;
@@ -223,24 +239,34 @@ export default function ProfilePage() {
                 label="Target Roles"
                 values={profile.target_roles}
                 onChange={(target_roles) => patch({ target_roles })}
-                placeholder="Software Engineer, AI Engineer…"
+                suggestions={ROLE_SUGGESTIONS}
+                quickPicks={ROLE_QUICK_PICKS}
+                resumeSuggestions={resumeSuggested.roles}
+                placeholder="Type a role (e.g. Product Designer, AI Engineer)…"
               />
               <TagInput
                 label="Core Skills"
                 values={profile.core_skills}
                 onChange={(core_skills) => patch({ core_skills })}
-                placeholder="Python, TypeScript, FastAPI…"
+                suggestions={SKILL_SUGGESTIONS}
+                quickPicks={SKILL_QUICK_PICKS}
+                resumeSuggestions={resumeSuggested.skills}
+                placeholder="Type a skill (e.g. Python, Figma, FastAPI)…"
               />
               <TagInput
                 label="Preferred Locations"
                 values={profile.preferred_locations}
                 onChange={(preferred_locations) => patch({ preferred_locations })}
+                suggestions={LOCATION_SUGGESTIONS}
+                quickPicks={LOCATION_QUICK_PICKS}
                 placeholder="Bengaluru, Remote, India…"
               />
               <TagInput
                 label="Excluded Keywords"
                 values={profile.excluded_keywords}
                 onChange={(excluded_keywords) => patch({ excluded_keywords })}
+                suggestions={EXCLUDED_KEYWORD_SUGGESTIONS}
+                quickPicks={EXCLUDED_KEYWORD_QUICK_PICKS}
                 placeholder="unpaid, commission only…"
               />
             </div>
