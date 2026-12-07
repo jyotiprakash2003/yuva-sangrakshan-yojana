@@ -1,4 +1,8 @@
-"""Windows Registry startup management (Task Manager controllable, zero subprocess flashes)."""
+"""Start-at-login management.
+
+Windows: Registry Run key (Task Manager controllable, zero subprocess flashes).
+macOS: delegated to ``macos_startup`` (LaunchAgent with RunAtLoad). Public names are unchanged.
+"""
 
 from __future__ import annotations
 
@@ -32,8 +36,13 @@ def _startup_command() -> str:
 
 def get_windows_startup_status() -> dict[str, Any]:
     """Read HKCU\\...\\Run and Task Manager StartupApproved state without spawning any process."""
+    if sys.platform == "darwin":
+        from app.platform.macos_startup import get_startup_status
+
+        return get_startup_status()
     if sys.platform != "win32":
         return {
+            "platform": "linux",
             "supported": False,
             "run_key_present": False,
             "task_manager_disabled": False,
@@ -69,6 +78,7 @@ def get_windows_startup_status() -> dict[str, Any]:
         logger.debug("Could not read StartupApproved key: %s", exc)
 
     return {
+        "platform": "windows",
         "supported": True,
         "run_key_present": run_key_present,
         "task_manager_disabled": task_manager_disabled,
@@ -79,6 +89,10 @@ def get_windows_startup_status() -> dict[str, Any]:
 
 def set_windows_startup(enabled: bool) -> dict[str, Any]:
     """Enable or disable automatic Windows boot startup (visible & controllable in Task Manager)."""
+    if sys.platform == "darwin":
+        from app.platform.macos_startup import set_startup
+
+        return set_startup(enabled)
     if sys.platform != "win32":
         set_setting("start_on_boot", "false")
         return get_windows_startup_status()
@@ -112,6 +126,10 @@ def set_windows_startup(enabled: bool) -> dict[str, Any]:
 
 def ensure_default_windows_startup() -> dict[str, Any]:
     """Enable Windows startup by default once on first packaged launch, respecting user/Task Manager choices."""
+    if sys.platform == "darwin":
+        from app.platform.macos_startup import ensure_default_startup
+
+        return ensure_default_startup()
     if sys.platform != "win32" or os.environ.get("YSY_SMOKE_TEST") == "1" or not IS_FROZEN:
         return get_windows_startup_status()
 

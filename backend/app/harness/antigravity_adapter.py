@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -13,6 +12,7 @@ from typing import Any
 from app.config import DATA_DIR
 from app.db.database import get_setting, set_setting
 from app.harness.hunt_control import run_tracked
+from app.platform.cli_paths import find_cli
 from app.harness.base import (
     BaseCLIAdapter,
     CLIInvocationResult,
@@ -102,7 +102,7 @@ class AntigravityAdapter(BaseCLIAdapter):
         configured = get_setting("agy_binary_path", "").strip()
         if configured and Path(configured).is_file():
             return configured
-        found = shutil.which("agy")
+        found = find_cli("agy")  # v6 mac: also searches Homebrew/npm/nvm dirs off-Windows
         if found:
             return found
         for candidate in AGY_WINDOWS_FALLBACK_PATHS:
