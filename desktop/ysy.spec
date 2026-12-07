@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_all, collect_submodules
+from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH).resolve().parent
 BACKEND = ROOT / "backend"
@@ -52,6 +52,13 @@ hiddenimports = [
     "feedparser",
     "jsonschema",
     "pystray._win32",
+    # v6 MCP server (`YuvaSangrakshanYojana.exe --mcp`)
+    "app.mcp_server",
+    "app.mcp_backend",
+    "app.mcp_runtime",
+    "app.mcp_clients",
+    "app.api.mcp_routes",
+    "opentelemetry.context.contextvars_context",
 ]
 
 for pkg in ("uvicorn", "fastapi", "starlette", "webview", "jobspy", "tls_client", "curl_cffi", "bs4", "lxml"):
@@ -64,6 +71,18 @@ for pkg in ("uvicorn", "fastapi", "starlette", "webview", "jobspy", "tls_client"
         pass
 
 hiddenimports += collect_submodules("uvicorn")
+
+# v6 MCP: the official MCP SDK (skip mcp.cli, which needs the optional typer extra)
+for pkg in ("mcp", "mcp_types", "httpx2", "httpcore2"):
+    try:
+        hiddenimports += collect_submodules(pkg, filter=lambda name: not name.startswith("mcp.cli"))
+    except Exception:
+        pass
+for dist in ("mcp", "mcp-types", "opentelemetry-api"):
+    try:
+        datas += copy_metadata(dist)
+    except Exception:
+        pass
 
 a = Analysis(
     [str(ROOT / "desktop" / "desktop_launcher.py")],
