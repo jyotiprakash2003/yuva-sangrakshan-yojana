@@ -2,7 +2,7 @@
 ; Compile with: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ysy-setup.iss
 
 #define MyAppName "Yuva Sangrakshan Yojana"
-#define MyAppVersion "5.0.0"
+#define MyAppVersion "6.0.0"
 #define MyAppPublisher "Yuva Sangrakshan Yojana"
 #define MyAppExeName "YuvaSangrakshanYojana.exe"
 
@@ -20,7 +20,7 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist
-OutputBaseFilename=YuvaSangrakshanYojana-Setup-v5.0
+OutputBaseFilename=YuvaSangrakshanYojana-Setup-v6.0
 SetupIconFile=..\desktop\ysy-logo.ico
 Compression=lzma2/normal
 SolidCompression=yes
@@ -83,8 +83,12 @@ var
   DataDir: string;
 begin
   if CurUninstallStep = usPostUninstall then
+  begin
     // Always remove the Windows startup entry, even on silent uninstall, so it never points at a deleted exe
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'YuvaSangrakshanYojana');
+    // v6: the morning-digest toast registers a per-user notification app ID; remove it too
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\in.ysy.desktop');
+  end;
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent()) then
   begin
     DataDir := ExpandConstant('{localappdata}\YuvaSangrakshanYojana');
