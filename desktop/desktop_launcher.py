@@ -30,6 +30,36 @@ os.environ.setdefault("YSY_DESKTOP_MODE", "1")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 os.environ.setdefault("PYTHONUTF8", "1")
 
+
+def _run_mcp_server_and_exit() -> None:
+    """v6 MCP: `YuvaSangrakshanYojana --mcp` serves MCP over stdio and never opens a window.
+
+    Runs before any GUI, tray or single-instance logic. stdout carries the protocol only;
+    logs go to DATA_DIR/mcp_server.log (and stderr when one exists).
+    """
+    if sys.platform == "win32" and (sys.stdin is None or sys.stdout is None):
+        # Windowed (console=False) builds start with sys.stdin/stdout = None even when the
+        # MCP client passed pipes; rebuild them from the inherited OS handles.
+        import msvcrt
+
+        k32 = ctypes.windll.kernel32
+        k32.GetStdHandle.restype = ctypes.c_void_p
+        for attr, std_id, mode in (("stdin", -10, "rb"), ("stdout", -11, "wb")):
+            if getattr(sys, attr) is None:
+                handle = k32.GetStdHandle(std_id)
+                if handle and handle != ctypes.c_void_p(-1).value:
+                    fd = msvcrt.open_osfhandle(handle, os.O_RDONLY if mode == "rb" else os.O_WRONLY)
+                    import io
+
+                    setattr(sys, attr, io.TextIOWrapper(os.fdopen(fd, mode), encoding="utf-8"))
+    from app.mcp_server import main as mcp_main
+
+    sys.exit(mcp_main())
+
+
+if __name__ == "__main__" and "--mcp" in sys.argv[1:]:
+    _run_mcp_server_and_exit()
+
 from app.config import APP_NAME, BUNDLE_DIR, DATA_DIR  # noqa: E402
 from app.db.database import get_or_create_service_token, get_setting, init_db  # noqa: E402
 
@@ -180,7 +210,11 @@ def main() -> int:
     parser.add_argument("--hours-old", type=int, default=None, help="Freshness lookback in hours.")
     parser.add_argument("--smoke-test", action="store_true", help="Start embedded server and print URL without GUI.")
     parser.add_argument("--port", type=int, default=18420, help="Preferred localhost port.")
+    parser.add_argument("--mcp", action="store_true", help="Serve the YSY MCP server over stdio (for Claude Code, Claude Desktop, Antigravity, Cursor) and exit.")  # v6 MCP
     args = parser.parse_args()
+
+    if args.mcp:  # v6 MCP: normally handled at import time above; kept for main() callers
+        _run_mcp_server_and_exit()
 
     _setup_logging()
 
@@ -242,6 +276,11 @@ def main() -> int:
                 0x10,
             )
         return 1
+
+    # v6 MCP: tell out-of-process MCP clients which port this instance listens on
+    from app.mcp_runtime import clear_runtime_file, write_runtime_file
+
+    write_runtime_file(port)
 
     url = f"http://127.0.0.1:{port}/"
     webview_dir = DATA_DIR.parent / "webview"
@@ -421,6 +460,7 @@ def main() -> int:
                 tray_icon.stop()
             except Exception:
                 pass
+        clear_runtime_file()  # v6 MCP
         server.should_exit = True
         server_thread.join(timeout=3.0)
 

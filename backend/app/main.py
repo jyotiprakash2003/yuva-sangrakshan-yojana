@@ -134,6 +134,8 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+from app.api.mcp_routes import router as mcp_router  # noqa: E402  # v6 MCP: settings + connect endpoints
+app.include_router(mcp_router)  # v6 MCP
 
 
 @app.get("/", include_in_schema=False)

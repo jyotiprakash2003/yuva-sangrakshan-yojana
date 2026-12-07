@@ -425,3 +425,56 @@ export const api = {
     });
   },
 };
+
+// v6 MCP: "Use YSY inside Claude (MCP)" settings card
+export type McpClientId = "claude_code" | "antigravity";
+
+export interface McpClientState {
+  connected: boolean;
+  up_to_date?: boolean;
+  conflict: boolean;
+  error: string | null;
+  config_path: string;
+  config_paths?: string[];
+  cli_found?: boolean;
+  manual_command?: string;
+}
+
+export interface McpStatus {
+  server_name: string;
+  write_enabled: boolean;
+  launch: { command: string; args: string[]; env: Record<string, string> };
+  desktop_snippet: string;
+  claude_code_command: string;
+  clients: {
+    claude_code: McpClientState;
+    antigravity: McpClientState;
+    claude_desktop: McpClientState;
+  };
+}
+
+export interface McpConnectResponse {
+  ok: boolean;
+  status: McpStatus;
+}
+
+export const mcpApi = {
+  getStatus(): Promise<McpStatus> {
+    return request<McpStatus>("/api/mcp/status");
+  },
+
+  setWriteEnabled(writeEnabled: boolean): Promise<{ write_enabled: boolean }> {
+    return request<{ write_enabled: boolean }>("/api/mcp/settings", {
+      method: "PUT",
+      body: JSON.stringify({ write_enabled: writeEnabled }),
+    });
+  },
+
+  connect(client: McpClientId): Promise<McpConnectResponse> {
+    return request<McpConnectResponse>(`/api/mcp/connect/${client}`, { method: "POST" });
+  },
+
+  disconnect(client: McpClientId): Promise<McpConnectResponse> {
+    return request<McpConnectResponse>(`/api/mcp/disconnect/${client}`, { method: "POST" });
+  },
+};
