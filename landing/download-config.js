@@ -27,11 +27,11 @@ window.YSY_DOWNLOAD = {
   osRequirement: "Windows 10 / 11 (64-bit)",
 
   // macOS Beta (unsigned DMGs built by CI, hosted on GitHub Releases)
-  macArmFilename: "YuvaSangrakshanYojana-macOS-arm64-v6.0.1.dmg",
-  macArmUrl: "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.1/YuvaSangrakshanYojana-macOS-arm64-v6.0.1.dmg",
+  macArmFilename: "YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg",
+  macArmUrl: "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg",
   macArmSizeLabel: "75.67 MB",
-  macX64Filename: "YuvaSangrakshanYojana-macOS-x64-v6.0.1.dmg",
-  macX64Url: "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.1/YuvaSangrakshanYojana-macOS-x64-v6.0.1.dmg",
+  macX64Filename: "YuvaSangrakshanYojana-macOS-x64-v6.0.dmg",
+  macX64Url: "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.0.0/YuvaSangrakshanYojana-macOS-x64-v6.0.dmg",
   macX64SizeLabel: "78.12 MB",
   macOsRequirement: "macOS 11 Big Sur or later",
 
