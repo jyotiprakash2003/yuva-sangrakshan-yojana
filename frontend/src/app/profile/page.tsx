@@ -18,6 +18,7 @@ import {
 import type { UserProfile } from "@/lib/types";
 import { TagInput } from "@/components/profile/TagInput";
 import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
+import { AtsReadinessCard } from "@/components/ats/AtsReadinessCard"; // v6 ats
 import { WatchlistManager } from "@/components/profile/WatchlistManager";
 
 const ALL_WORK_MODES = ["Remote", "Hybrid", "Onsite"] as const;
@@ -33,6 +34,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [atsKey, setAtsKey] = useState(0); // v6 ats: bump to re-score after resume upload/save
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -107,6 +109,7 @@ export default function ProfilePage() {
         memory_notes: profile.memory_notes,
       });
       setProfile(updated);
+      setAtsKey((k) => k + 1); // v6 ats
       setSavedMsg("Profile & memory saved.");
       await Promise.all([refreshSummary(), refreshProfile()]);
     } catch (err) {
@@ -181,8 +184,12 @@ export default function ProfilePage() {
                   : updated
               );
               void Promise.all([refreshSummary(), refreshProfile()]);
+              setAtsKey((k) => k + 1); // v6 ats
             }}
           />
+
+          {/* v6 ats: ATS Readiness */}
+          <AtsReadinessCard refreshKey={String(atsKey)} />
 
           <form
             onSubmit={handleSave}

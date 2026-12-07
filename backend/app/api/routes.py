@@ -864,6 +864,14 @@ async def upload_resume(file: UploadFile = File(...)) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Failed to parse resume '{safe_filename}': {exc}")
 
+    # v6 ats: keep the original file so ATS Readiness can run layout checks on the real PDF/DOCX
+    try:
+        from app.ats.service import save_original_resume
+
+        await asyncio.to_thread(save_original_resume, safe_filename, raw_bytes)
+    except Exception:
+        logger.exception("Could not store original resume for ATS checks")
+
     conn = get_connection()
     try:
         conn.execute(
@@ -1284,12 +1292,19 @@ async def list_jobs(
     sb = (sort_by or "score").strip().lower()
     if sb == "newest":
         order_sql = "ORDER BY COALESCE(j.posted_at, j.scraped_at) DESC, j.match_score DESC"
+    elif sb == "fit":  # v6 ats: sort by quick Job Fit
+        order_sql = "ORDER BY CASE WHEN j.fit_score IS NULL THEN 1 ELSE 0 END ASC, j.fit_score DESC, j.match_score DESC"
     elif sb == "applicants_asc":
         order_sql = "ORDER BY CASE WHEN j.applicants_count IS NULL THEN 1 ELSE 0 END ASC, j.applicants_count ASC, j.match_score DESC"
     else:
         order_sql = "ORDER BY j.match_score DESC, j.scraped_at DESC"
 
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+    # v6 ats: lazily fill/refresh jobs.fit_score (cheap, no LLM; full refresh only when the resume changed)
+    from app.ats.service import ensure_fit_scores
+
+    await asyncio.to_thread(ensure_fit_scores)
 
     conn = get_connection()
     try:

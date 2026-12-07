@@ -119,6 +119,10 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE jobs ADD COLUMN applicants_display TEXT NOT NULL DEFAULT ''"
             )
+        # v6 ats: quick Job Fit column + index (column must exist before the index)
+        if "fit_score" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN fit_score INTEGER")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_fit_score ON jobs(fit_score DESC)")
         # Idempotent v4 defaults for background mode, startup, and walkthrough
         for k, v in (
             ("run_in_background", "true"),
@@ -306,6 +310,7 @@ def serialize_job_row(row: sqlite3.Row | dict[str, Any], *, include_raw: bool = 
         "classified_at": normalize_utc_ts(r.get("classified_at")),
         "has_draft": bool(r.get("has_draft", False)),
         "has_tailored_resume": bool(r.get("has_tailored_resume", False)),
+        "fit_score": r.get("fit_score"),  # v6 ats: quick Job Fit (None until computed)
     }
     if include_raw:
         out["description_raw"] = r.get("description_raw") or ""

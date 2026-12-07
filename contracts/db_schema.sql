@@ -92,7 +92,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     hunt_run_id TEXT REFERENCES hunt_runs(id) ON DELETE SET NULL,
     posted_at TEXT,
     scraped_at TEXT NOT NULL DEFAULT (datetime('now')),
-    classified_at TEXT
+    classified_at TEXT,
+    fit_score INTEGER -- v6 ats: quick 0-100 keyword Job Fit (no LLM), NULL until computed
 );
 
 CREATE TABLE IF NOT EXISTS ask_me_items (
@@ -194,6 +195,25 @@ CREATE INDEX IF NOT EXISTS idx_jobs_score ON jobs(match_score DESC);
 CREATE INDEX IF NOT EXISTS idx_ask_me_status ON ask_me_items(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_agent_runs_created ON agent_runs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);
+
+-- v6 ats: ATS Readiness cache (one row: latest resume) and LLM-extracted job requirements (deep Job Fit)
+CREATE TABLE IF NOT EXISTS ats_readiness (
+    cache_key TEXT PRIMARY KEY,
+    resume_hash TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    result_json TEXT NOT NULL,
+    computed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS ats_job_requirements (
+    job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    jd_hash TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'llm',
+    requirements_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (job_id, jd_hash)
+);
+-- (idx_jobs_fit_score is created in init_db after the fit_score column migration)
 
 INSERT OR IGNORE INTO agents (id, display_name, role, role_badge, avatar_path, cli_provider, model_id, status) VALUES
 ('vidhayak_ji', 'Vidhayak Ji', 'Manager & Orchestrator', 'orchestrator', '/avatars/vidhayak-ji.png', 'antigravity', 'gemini-4-neon-medium', 'sleeping'),

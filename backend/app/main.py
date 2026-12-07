@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from app.api.routes import router as api_router
+from app.api.ats_routes import router as ats_router  # v6 ats
 from app.config import APP_NAME, APP_VERSION, DATA_DIR, FRONTEND_OUT_DIR
 from app.db.database import get_connection, init_db
 from app.events.bus import event_bus
@@ -134,6 +135,7 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+app.include_router(ats_router)  # v6 ats: readiness, job fit, paste any job
 
 
 @app.get("/", include_in_schema=False)

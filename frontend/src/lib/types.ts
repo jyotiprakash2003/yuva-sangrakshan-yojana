@@ -182,6 +182,7 @@ export interface JobOut {
   classified_at: string | null;
   has_draft: boolean;
   has_tailored_resume?: boolean;
+  fit_score?: number | null; // v6 ats: quick Job Fit 0-100 (null until computed)
 }
 
 export interface TailoredResume {

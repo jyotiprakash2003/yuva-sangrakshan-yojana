@@ -535,6 +535,14 @@ export function Sidebar() {
             </Link>
           );
         })}
+        {/* v6 ats: Paste any job entry point */}
+        <Link
+          href="/jobs?paste=1"
+          className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] text-[13px] font-medium text-[#9A6300] hover:bg-[#FDF6E3]"
+        >
+          <span className="w-4 text-center text-[15px] leading-none" aria-hidden="true">+</span>
+          <span className="truncate">Paste a job</span>
+        </Link>
       </nav>
 
       {/* MAIN OFFICE agents list */}

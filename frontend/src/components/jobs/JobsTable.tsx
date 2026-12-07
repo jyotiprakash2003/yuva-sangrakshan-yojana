@@ -3,6 +3,7 @@
 import React from "react";
 import { isSafeHttpUrl, parseUtcDate } from "@/lib/format";
 import type { JobOut } from "@/lib/types";
+import { fitPillClass } from "@/components/ats/atsUi"; // v6 ats
 
 interface JobsTableProps {
   jobs: JobOut[];
@@ -12,6 +13,9 @@ interface JobsTableProps {
   updatingStatusIds?: Set<string>;
   onSelectJob: (jobId: string, tab: "overview" | "pa_sir") => void;
   onStatusChange: (jobId: string, status: "new" | "saved" | "applied" | "dismissed") => void;
+  // v6 ats: Fit column sorting
+  sortBy?: string;
+  onToggleFitSort?: () => void;
 }
 
 function formatExp(min: number | null, max: number | null, seniority: string): string {
@@ -49,6 +53,8 @@ export function JobsTable({
   updatingStatusIds,
   onSelectJob,
   onStatusChange,
+  sortBy,
+  onToggleFitSort,
 }: JobsTableProps) {
   // Show the skeleton (not "No matching jobs") while a refresh is still in flight
   if ((loading || refreshing) && jobs.length === 0) {
@@ -100,6 +106,23 @@ export function JobsTable({
             <th className="px-3 py-2.5">Location &amp; Mode</th>
             <th className="px-3 py-2.5">Exp</th>
             <th className="px-3 py-2.5">Match</th>
+            {/* v6 ats: quick Job Fit */}
+            <th className="px-3 py-2.5" aria-sort={sortBy === "fit" ? "descending" : "none"}>
+              {onToggleFitSort ? (
+                <button
+                  type="button"
+                  onClick={onToggleFitSort}
+                  title="Job Fit: your resume vs this JD (click to sort)"
+                  className={`inline-flex items-center gap-1 uppercase tracking-[0.05em] hover:text-[#1C1917] ${
+                    sortBy === "fit" ? "text-[#1C1917]" : ""
+                  }`}
+                >
+                  Fit <span aria-hidden="true">{sortBy === "fit" ? "▼" : "↕"}</span>
+                </button>
+              ) : (
+                "Fit"
+              )}
+            </th>
             <th className="px-3 py-2.5">Applicants</th>
             <th className="px-3 py-2.5">Source</th>
             <th className="px-3 py-2.5">Posted</th>
@@ -191,6 +214,24 @@ export function JobsTable({
                   >
                     {job.match_score}%
                   </span>
+                </td>
+
+                {/* v6 ats: Job Fit pill */}
+                <td className="whitespace-nowrap px-3 py-3">
+                  {typeof job.fit_score === "number" ? (
+                    <span
+                      title="Job Fit: your resume vs this JD"
+                      className={`inline-block rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums ${fitPillClass(
+                        job.fit_score
+                      )}`}
+                    >
+                      {job.fit_score}
+                    </span>
+                  ) : (
+                    <span className="text-[#9A9389]" title="Upload your resume to see Job Fit">
+                      —
+                    </span>
+                  )}
                 </td>
 
                 {/* No. of Applicants */}

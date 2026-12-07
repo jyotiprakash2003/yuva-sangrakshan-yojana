@@ -8,6 +8,7 @@ import type { JobOut } from "@/lib/types";
 import { JobsFilterBar, type JobFilters } from "@/components/jobs/JobsFilterBar";
 import { JobsTable } from "@/components/jobs/JobsTable";
 import { JobDrawer, type DrawerTab } from "@/components/drawers/JobDrawer";
+import { PasteJobModal } from "@/components/ats/PasteJobModal"; // v6 ats
 
 const PAGE_SIZE = 50;
 
@@ -58,6 +59,13 @@ function JobsLedgerContent() {
   );
 
   const requestIdRef = useRef(0);
+
+  // v6 ats: Paste any job (also opened from the sidebar via /jobs?paste=1)
+  const [pasteOpen, setPasteOpen] = useState(searchParams.get("paste") === "1");
+  const urlPaste = searchParams.get("paste");
+  useEffect(() => {
+    if (urlPaste === "1") setPasteOpen(true);
+  }, [urlPaste]);
 
   // Sync URL query params when navigating while already on /jobs
   const urlJobId = searchParams.get("jobId");
@@ -192,13 +200,23 @@ function JobsLedgerContent() {
             Deduplicated roles scored by Vidhayak Ji. Click any row for JD or PA Sir drafts.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => fetchJobs(filters, page)}
-          className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] font-medium text-[#1C1917] hover:bg-[#EFECE5]"
-        >
-          Refresh Ledger
-        </button>
+        <div className="flex items-center gap-2">
+          {/* v6 ats: Paste any job */}
+          <button
+            type="button"
+            onClick={() => setPasteOpen(true)}
+            className="rounded-[8px] bg-[#E6A82E] px-3 py-1.5 text-[12.5px] font-semibold text-[#1C1917] hover:bg-[#D4961F]"
+          >
+            + Paste a job
+          </button>
+          <button
+            type="button"
+            onClick={() => fetchJobs(filters, page)}
+            className="rounded-[8px] border border-[#E3DFD6] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] font-medium text-[#1C1917] hover:bg-[#EFECE5]"
+          >
+            Refresh Ledger
+          </button>
+        </div>
       </div>
 
       <JobsFilterBar
@@ -225,6 +243,10 @@ function JobsLedgerContent() {
           setDrawerTab(tab);
         }}
         onStatusChange={handleStatusChange}
+        sortBy={filters.sort_by}
+        onToggleFitSort={() =>
+          handleFiltersChange({ ...filters, sort_by: filters.sort_by === "fit" ? "score" : "fit" })
+        }
       />
 
       {/* Pagination Bar */}
@@ -285,6 +307,33 @@ function JobsLedgerContent() {
               j.id === jobId ? { ...j, has_tailored_resume: true } : j
             )
           );
+        }}
+        onFitScore={(jobId, score) => {
+          setJobs((prev) =>
+            prev.some((j) => j.id === jobId && j.fit_score !== score)
+              ? prev.map((j) => (j.id === jobId ? { ...j, fit_score: score } : j))
+              : prev
+          );
+        }}
+      />
+
+      <PasteJobModal
+        open={pasteOpen}
+        onClose={() => {
+          setPasteOpen(false);
+          if (searchParams.get("paste")) {
+            const nextParams = new URLSearchParams(searchParams.toString());
+            nextParams.delete("paste");
+            const qs = nextParams.toString();
+            router.replace(qs ? `/jobs?${qs}` : "/jobs", { scroll: false });
+          }
+        }}
+        onCreated={(job) => {
+          setPasteOpen(false);
+          setSelectedJobId(job.id);
+          setDrawerTab("overview");
+          void fetchJobs(filters, page);
+          refreshSummary();
         }}
       />
     </div>
