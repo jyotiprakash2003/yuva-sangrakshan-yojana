@@ -58,8 +58,8 @@ LINKEDIN_RE = re.compile(r"linkedin\.com/(?:in|pub)/[A-Za-z0-9_\-%]+|\blinkedin\
 
 DEGREE_PATTERNS: list[tuple[str, str]] = [
     ("phd", r"\bph\.?\s?d\b|\bdoctorate\b"),
-    ("master", r"\bm\.?\s?tech\b|\bm\.?\s?e\.?(?=\s|\(|,)|\bmca\b|\bmba\b|\bm\.?\s?sc\b|\bm\.?\s?com\b|\bm\.?\s?a\.?(?=\s|\(|,)|\bmaster'?s?\b|\bpgdm\b|\bpost\s?graduate\b"),
-    ("bachelor", r"\bb\.?\s?tech\b|\bb\.?\s?e\.?(?=\s|\(|,)|\bbca\b|\bbba\b|\bb\.?\s?sc\b|\bb\.?\s?com\b|\bb\.?\s?a\.?(?=\s|\(|,)|\bbachelor'?s?\b|\bundergraduate\b|\bgraduat(?:e|ion)\b|\bb\.?\s?pharm\b|\bbds\b|\bmbbs\b|\bllb\b"),
+    ("master", r"\bm\.?\s?tech\b|\bm\.?\s?e\.?(?=\s|\(|,)|\bmca\b|\bmba\b|\bm\.?\s?sc\b|\bm\.?\s?com\b|\bm\.?\s?a\.?(?=\s|\(|,)|\bmaster'?s?\b|\bpgdm\b|\bpost\s?graduate\b|\bm\.?\s?des\b|\bm\.?\s?arch\b|\bm\.?\s?f\.?\s?a\b|\bm\.?\s?plan\b|\bm\.\s?ed\b|\bm\.?\s?voc\b"),
+    ("bachelor", r"\bb\.?\s?tech\b|\bb\.?\s?e\.?(?=\s|\(|,)|\bbca\b|\bbba\b|\bb\.?\s?sc\b|\bb\.?\s?com\b|\bb\.?\s?a\.?(?=\s|\(|,)|\bbachelor'?s?\b|\bundergraduate\b|\bgraduat(?:e|ion)\b|\bb\.?\s?pharm\b|\bbds\b|\bmbbs\b|\bllb\b|\bb\.?\s?des\b|\bb\.?\s?arch\b|\bb\.?\s?f\.?\s?a\b|\bb\.?\s?plan\b|\bb\.?\s?voc\b|\bb\.\s?ed\b|\bbms\b|\bb\.?\s?sc\.?\s?\(?animation"),
     ("diploma", r"\bdiploma\b|\bpolytechnic\b|\biti\b"),
     ("12th", r"\b12th\b|\bxii\b|\bhigher secondary\b|\bintermediate\b|\+2\b|\bchse\b"),
     ("10th", r"\b10th\b|\bmatriculation\b|\bssc\b|\bhsc\b|\bbse\b|\bcbse\b|\bicse\b"),

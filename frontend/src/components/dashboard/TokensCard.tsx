@@ -6,6 +6,52 @@ import type { AgentId, AgentOut, DashboardSummary } from "@/lib/types";
 interface TokensCardProps {
   tokens: DashboardSummary["tokens"] | null;
   agents: AgentOut[];
+  /** v6.1.0: one-line secondary strip for Home Office (the hunt results lead the page). */
+  compact?: boolean;
+}
+
+function TokensStrip({ tokens, agents }: { tokens: DashboardSummary["tokens"] | null; agents: AgentOut[] }) {
+  const perAgent = tokens?.per_agent ?? { vidhayak_ji: 0, collector_sahab: 0, pa_sir: 0 };
+  const perMinute = tokens?.per_minute ?? 0;
+  const active = perMinute > 0 || agents.some((a) => a.status === "working");
+  const agentMap = new Map(agents.map((a) => [a.id, a] as const));
+  return (
+    <section
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] px-4 py-2.5"
+      aria-label="Token usage"
+    >
+      <div className="flex items-center gap-2">
+        <span
+          className="inline-block h-2 w-2 rounded-full"
+          style={{ backgroundColor: active ? "#22A055" : "#A8A29E" }}
+        />
+        <span className="text-[12.5px] font-semibold text-[#1C1917]">Tokens</span>
+        <span className="font-mono text-[11px] text-[#9A9389]">
+          {tokens === null ? "Loading…" : active ? `${perMinute.toFixed(1)}/min` : "idle"}
+        </span>
+      </div>
+      <div className="flex items-baseline gap-1.5 text-[12px]">
+        <span className="text-[#9A9389]">Today</span>
+        <span className="font-mono font-medium tabular-nums text-[#1C1917]">{formatNumber(tokens?.today)}</span>
+      </div>
+      <div className="flex items-baseline gap-1.5 text-[12px]">
+        <span className="text-[#9A9389]">This week</span>
+        <span className="font-mono font-medium tabular-nums text-[#1C1917]">{formatNumber(tokens?.this_week)}</span>
+      </div>
+      <div className="ml-auto flex flex-wrap items-center gap-3 text-[11.5px] text-[#6B655D]">
+        {AGENT_ORDER.map(({ id, fallbackName, dotColor }) => (
+          <span key={id} className="inline-flex items-center gap-1.5">
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: agentMap.get(id)?.status === "working" ? dotColor : "#A8A29E" }}
+            />
+            {agentMap.get(id)?.display_name ?? fallbackName}
+            <span className="font-mono tabular-nums text-[#1C1917]">{formatNumber(perAgent[id] ?? 0)}</span>
+          </span>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 const AGENT_ORDER: { id: AgentId; fallbackName: string; dotColor: string }[] = [
@@ -42,7 +88,8 @@ function getCellStyle(tokens: number, maxTokens: number, agentId: string | null)
   };
 }
 
-export function TokensCard({ tokens, agents }: TokensCardProps) {
+export function TokensCard({ tokens, agents, compact = false }: TokensCardProps) {
+  if (compact) return <TokensStrip tokens={tokens} agents={agents} />;
   if (tokens === null) {
     return (
       <section

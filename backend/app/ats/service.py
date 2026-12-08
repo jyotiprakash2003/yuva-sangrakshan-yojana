@@ -442,7 +442,7 @@ def create_pasted_job(raw: dict[str, Any]) -> tuple[dict[str, Any], bool]:
                 """
                 UPDATE jobs
                 SET normalized_role = ?, core_skills_json = ?, red_flags_json = ?, match_score = ?,
-                    match_summary = ?, triage_bucket = ?, classified_at = datetime('now')
+                    match_summary = ?, triage_bucket = ?, score_source = 'heuristic', classified_at = datetime('now')
                 WHERE id = ?
                 """,
                 (

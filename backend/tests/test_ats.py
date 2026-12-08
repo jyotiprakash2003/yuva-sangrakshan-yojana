@@ -491,6 +491,52 @@ def test_api_flow():
         c.__exit__(None, None, None)
 
 
+def test_tips_quote_the_resume():
+    """v6.1.0: tips name the user's own bullets/skills/words instead of fixed example text."""
+    resume = (
+        "Asha Rao\nasha@example.com | +91 98765 43210 | Pune, Maharashtra\n"
+        "Summary\nA passionate, hardworking team player.\n"
+        "Experience\nDesign Intern, Foo Labs  Jun 2024 - Aug 2024\n"
+        "- Designed the seller onboarding flow in Figma for the marketplace app\n"
+        "- Ran usability tests with sellers and iterated on the wireframes\n"
+        "Skills\nFigma, Framer\nFigma Figma Figma Figma Figma Figma Figma Figma Figma Figma\n"
+        "Education\nB.Des, Communication Design - NIFT Delhi, 2024\n"
+    )
+    r = compute_readiness(resume, years_experience=0)
+    tips = " ".join(c["tip"] for cat in r["breakdown"] for c in cat["checks"])
+    assert "Designed the seller onboarding flow" in tips or "Ran usability tests" in tips
+    assert "'Figma' appears" in tips
+    assert "'hardworking'" in tips and "'team player'" in tips
+    assert "200+ students" not in tips  # the old fixed example is gone
+    edu = next(c for cat in r["breakdown"] for c in cat["checks"] if c["id"] == "education_details")
+    assert edu["status"] == "pass", edu  # B.Des is recognised as a degree
+
+
+def test_dashboard_summary_counts():
+    c = _client()
+    from app.db.database import get_connection
+
+    conn = get_connection()
+    try:
+        for jid, score, status in (("dash-a", 88, "new"), ("dash-b", 60, "applied"), ("dash-c", 95, "dismissed")):
+            conn.execute(
+                """INSERT INTO jobs (id, dedupe_hash, title, company, source, apply_url, match_score, status)
+                   VALUES (?, ?, ?, 'Acme', 'linkedin', 'https://example.com', ?, ?)""",
+                (jid, f"hash-{jid}", f"Role {jid}", score, status),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    r = c.get("/api/dashboard/summary")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["counts"]["strong_today"] >= 1
+    assert body["counts"]["jobs_applied"] >= 1
+    ids = [j["id"] for j in body["top_today"]]
+    assert "dash-a" in ids and "dash-c" not in ids  # dismissed jobs never show as top matches
+    assert len(ids) <= 3
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in list(globals().items()):

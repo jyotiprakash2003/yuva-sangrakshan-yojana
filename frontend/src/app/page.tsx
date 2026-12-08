@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useOffice } from "@/lib/office-context";
 import { TokensCard } from "@/components/dashboard/TokensCard";
+import { TodayHuntCard } from "@/components/dashboard/TodayHuntCard";
 import { ActiveAgentsCard } from "@/components/dashboard/ActiveAgentsCard";
 import { HuntPipelineCard } from "@/components/dashboard/HuntPipelineCard";
 import { AskMePanel } from "@/components/dashboard/AskMePanel";
@@ -93,8 +94,16 @@ export default function HomeOfficePage() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* Left / Center Column */}
         <div className="space-y-5">
-          <div data-tour="home-tokens">
-            <TokensCard tokens={summary?.tokens ?? null} agents={agents} />
+          {/* v6.1.0: the hunt's results lead; token usage is a secondary strip */}
+          <div data-tour="home-tokens" className="space-y-3">
+            <TodayHuntCard
+              summary={summary}
+              onOpenJob={(jobId) => {
+                setDrawerTab("overview");
+                setDrawerJobId(jobId);
+              }}
+            />
+            <TokensCard compact tokens={summary?.tokens ?? null} agents={agents} />
           </div>
 
           {/* Lower Split: 2 cards side-by-side */}

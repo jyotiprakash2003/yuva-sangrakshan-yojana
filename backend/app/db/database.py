@@ -135,6 +135,9 @@ def init_db() -> None:
         if "fit_score" not in job_cols:
             conn.execute("ALTER TABLE jobs ADD COLUMN fit_score INTEGER")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_fit_score ON jobs(fit_score DESC)")
+        # v6.1.0: where match_score came from ('llm' | 'heuristic'; '' = scored before v6.1.0)
+        if "score_source" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN score_source TEXT NOT NULL DEFAULT ''")
         # Idempotent v4 defaults for background mode, startup, and walkthrough
         for k, v in (
             ("run_in_background", "true"),
@@ -327,6 +330,7 @@ def serialize_job_row(row: sqlite3.Row | dict[str, Any], *, include_raw: bool = 
         "scam_risk": r.get("scam_risk") or "none",
         "scam_flags": _safe_json_loads(r.get("scam_flags_json"), []),
         "fit_score": r.get("fit_score"),  # v6 ats: quick Job Fit (None until computed)
+        "score_source": r.get("score_source") or "",  # v6.1.0: 'llm' | 'heuristic' | '' (older rows)
     }
     if include_raw:
         out["description_raw"] = r.get("description_raw") or ""

@@ -216,10 +216,10 @@ export function AskMePanel({
                   <button
                     type="button"
                     disabled={disabled}
-                    onClick={() => handleAction(item, "approve")}
+                    onClick={() => handleAction(item, "approve")} title="Save the job and have PA Sir prepare the application kit"
                     className="rounded-[7px] bg-[#E6A82E] px-2.5 py-1 text-[11.5px] font-semibold text-[#1C1917] hover:bg-[#D4961F] disabled:opacity-50"
                   >
-                    Approve
+                    Prepare application
                   </button>
                   <button
                     type="button"

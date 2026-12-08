@@ -163,6 +163,14 @@ def _bullets(sections: dict[str, str]) -> list[str]:
     ]
 
 
+def _quote(line: str, limit: int = 70) -> str:
+    """Short quoted excerpt of a resume line, so tips point at the user's own text."""
+    s = " ".join(line.split())
+    if len(s) > limit:
+        s = s[:limit].rsplit(" ", 1)[0].rstrip(",;:-") + "…"
+    return f"'{s}'"
+
+
 def _first_word(line: str) -> str:
     m = re.match(r"[\W_]*([A-Za-z][A-Za-z\-]*)", line)
     return m.group(1).lower() if m else ""
@@ -335,7 +343,14 @@ def _structure(text: str, sections: dict[str, str], order: list[str], years_exp:
         pts, detail = 0, f"{words} words: {'too short' if words < lo else 'too long'} (aim for {lo}-{hi})."
     checks.append(_check(
         "length", "Sensible length", 3, pts, detail,
-        "Freshers: keep it to one page (about 300-700 words)." if years_exp < 2 else "Keep it to two pages at most.",
+        (
+            f"Your resume is {words} words. "
+            + (
+                (f"Cut about {words - hi} words" + (" so it fits on one page." if years_exp < 2 else " so it fits on two pages."))
+                if words > hi
+                else f"Add about {lo - words} words of detail to your experience and projects (aim for {lo}-{hi})."
+            )
+        ),
     ))
     return checks
 
@@ -369,31 +384,72 @@ def _content(text: str, sections: dict[str, str]) -> tuple[list[dict[str, Any]],
         ))
         quant_n = sum(1 for b in bullets if _QUANT_RE.search(b))
         qshare = quant_n / nb
+        # Prefer substantial bullets that start with a verb: those are the ones a number improves most.
+        no_num = sorted(
+            (b for b in bullets if not _QUANT_RE.search(b)),
+            key=lambda b: (_first_word(b) not in ACTION_VERBS, -len(b.split())),
+        )[:2]
+        if no_num:
+            quant_tip = (
+                "These bullets have no number yet: " + " and ".join(_quote(b, 60) for b in no_num)
+                + ". Add the scale or result if you know it (how many users or people, % change, time saved, ₹)."
+                " Only use numbers you can back up."
+            )
+        else:
+            quant_tip = "Add real numbers where you have them (users, %, time saved, ₹). Only use numbers you can back up."
         checks.append(_check(
             "quantified", "Results are quantified", 7, 7 * min(1.0, qshare / 0.4),
             f"{quant_n} of {nb} bullets include a number or measurable result.",
-            "Add real numbers where you have them: '…for 200+ students', '…cut load time by 30%'. Only use numbers you can back up.",
+            quant_tip,
         ))
         good_len = sum(1 for b in bullets if 6 <= len(b.split()) <= 35)
         lshare = good_len / nb
+        longest = max(bullets, key=lambda b: len(b.split()))
+        short_ones = [b for b in bullets if len(b.split()) < 6]
+        if len(longest.split()) > 35:
+            len_tip = (
+                f"Split this {len(longest.split())}-word bullet into short bullets of one idea each: {_quote(longest, 60)}."
+            )
+        elif short_ones:
+            len_tip = f"Expand {_quote(short_ones[0], 50)}: say what you did and what came of it in one line."
+        else:
+            len_tip = "Split long paragraphs into short bullets of one idea each."
         checks.append(_check(
             "bullet_length", "Bullets are concise", 4, 4 * min(1.0, lshare / 0.75),
             f"{good_len} of {nb} bullets are 6-35 words long.",
-            "Split long paragraphs into short bullets of one idea each.",
+            len_tip,
         ))
 
-    pron = len(_PRONOUN_RE.findall(text))
+    pron_hits = list(_PRONOUN_RE.finditer(text))
+    pron = len(pron_hits)
+    pron_tip = "Drop 'I/my/we': write 'Built a chatbot…' instead of 'I built a chatbot…'."
+    if pron_hits:
+        first = pron_hits[0]
+        line_start = text.rfind("\n", 0, first.start()) + 1
+        line_end = text.find("\n", first.end())
+        pron_line = text[line_start: line_end if line_end != -1 else len(text)].strip()
+        if pron_line:
+            pron_tip = (
+                f"Drop 'I/my/we', starting with {_quote(pron_line, 60)}. Start the line with what you did instead."
+            )
     checks.append(_check(
         "no_pronouns", "No first-person pronouns", 5, 5 if pron <= 2 else max(0, 5 - (pron - 2)),
         f"{pron} first-person pronoun(s) (I, me, my, we, our) found.",
-        "Drop 'I/my/we': write 'Built a chatbot…' instead of 'I built a chatbot…'.",
+        pron_tip,
     ))
 
     buzz = sorted({m.group(0).lower() for m in _BUZZ_RE.finditer(text)})
+    if buzz:
+        buzz_tip = (
+            "Cut " + ", ".join(f"'{b}'" for b in buzz[:4])
+            + ". Recruiters skip these words. Show the quality with a bullet that proves it instead."
+        )
+    else:
+        buzz_tip = "Replace claims like 'hardworking' or 'team player' with a bullet that proves it."
     checks.append(_check(
         "buzzwords", "Few clichés and buzzwords", 3, 3 if len(buzz) <= 1 else (1.5 if len(buzz) <= 3 else 0),
         "No overused buzzwords." if not buzz else f"Buzzwords found: {', '.join(buzz[:6])}.",
-        "Replace claims like 'hardworking' or 'team player' with a bullet that proves it.",
+        buzz_tip,
     ))
 
     counts = find_skill_counts(text)
@@ -405,16 +461,34 @@ def _content(text: str, sections: dict[str, str]) -> tuple[list[dict[str, Any]],
     too_many_skills = len(skill_items) > 45
     is_stuffed = bool(stuffed) or too_many_skills or repeated_lines >= 3
     reasons: list[str] = []
+    tip_parts: list[str] = []
     if stuffed:
+        top = sorted(stuffed, key=lambda k: -counts[k])[:3]
         reasons.append(f"repeated many times: {', '.join(stuffed[:4])}")
+        tip_parts.append(
+            ", ".join(f"'{k}' appears {counts[k]} times" for k in top)
+            + ". Keep each one in Skills plus the one or two bullets where you actually used it"
+        )
     if too_many_skills:
         reasons.append(f"{len(skill_items)} items in the skills list")
+        tip_parts.append(f"cut the Skills list from {len(skill_items)} items to the 15-25 you can talk about in an interview")
     if repeated_lines >= 3:
         reasons.append(f"{repeated_lines} duplicated lines")
+        seen: set[str] = set()
+        dup = next((ln for ln in lines if ln in seen or seen.add(ln)), "")
+        tip_parts.append(
+            f"remove the {repeated_lines} repeated lines" + (f" (for example {_quote(dup, 50)})" if dup else "")
+        )
+    stuffing_tip = (
+        (tip_parts[0][0].upper() + tip_parts[0][1:] + ("; " + "; ".join(tip_parts[1:]) if len(tip_parts) > 1 else "")
+         + ". Recruiters reject stuffed resumes even when the ATS passes them.")
+        if tip_parts
+        else "Mention each skill where you used it, not over and over. Recruiters reject stuffed resumes even when the ATS passes them."
+    )
     checks.append(_check(
         "keyword_stuffing", "No keyword stuffing", 3, 0 if is_stuffed else 3,
         "No keyword stuffing." if not is_stuffed else "Looks like keyword stuffing (" + "; ".join(reasons) + ").",
-        "Mention each skill where you used it, not over and over. Recruiters reject stuffed resumes even when the ATS passes them.",
+        stuffing_tip,
     ))
     return checks, is_stuffed
 
@@ -460,16 +534,27 @@ def _completeness(text: str, sections: dict[str, str], order: list[str]) -> list
     edu = sections.get("education") or text
     degrees = find_degrees(edu)
     has_year = bool(_YEAR_RE.search(edu))
-    has_inst = bool(re.search(r"\b(?:university|college|institute|school|iit|nit|iiit|academy|polytechnic|vidyalaya)\b", edu, re.IGNORECASE))
+    has_inst = bool(re.search(r"\b(?:university|college|institute|school|iit|nit|iiit|nift|nid|academy|polytechnic|vidyalaya)\b", edu, re.IGNORECASE))
     if degrees and (has_year or has_inst):
         pts, detail = 3, "Degree with institution/year found."
     elif degrees:
         pts, detail = 1.5, "Degree found but no institution or year."
     else:
         pts, detail = 0, "No degree or qualification found."
+    edu_lines = [ln.strip() for ln in (sections.get("education") or "").splitlines() if len(ln.strip()) > 3]
+    if degrees and edu_lines:
+        edu_tip = (
+            f"Your education line {_quote(edu_lines[0], 60)} is missing the "
+            + ("institution and year" if not (has_year or has_inst) else "details")
+            + ". Write it as 'Degree, Subject — Institution, Year — CGPA/percentage'."
+        )
+    elif "education" not in order:
+        edu_tip = "Add an 'Education' heading with your degree, institution and year, e.g. 'B.Tech, CSE — XYZ College, 2025'."
+    else:
+        edu_tip = "Your degree wasn't recognised. Spell it the standard way (e.g. 'B.Tech', 'B.Des', 'BCA', 'MBA') with the institution and year."
     checks.append(_check(
         "education_details", "Education details", 3, pts, detail,
-        "Write education as 'B.Tech, Computer Science — College name, 2025 — CGPA 8.1/10'.",
+        edu_tip,
     ))
     return checks
 

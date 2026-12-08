@@ -7,4 +7,4 @@ Design rules (decided with the product owner):
 - No fabrication: tips about missing skills say "if you have this experience, add it".
 """
 
-SCORER_VERSION = "ats-v1"
+SCORER_VERSION = "ats-v2"  # v2 (v6.1.0): tips quote the user's own resume lines

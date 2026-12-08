@@ -213,8 +213,16 @@ export function JobsTable({
                     className={`inline-block rounded-full px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums ${scoreBadgeClass(
                       job.match_score
                     )}`}
+                    title={
+                      job.score_source === "heuristic"
+                        ? "Estimate from keyword overlap (Vidhayak Ji's AI scoring did not run for this job)"
+                        : "Vidhayak Ji match score"
+                    }
                   >
                     {job.match_score}%
+                    {job.score_source === "heuristic" && (
+                      <span className="ml-1 text-[10px] font-normal opacity-70">est.</span>
+                    )}
                   </span>
                 </td>
 

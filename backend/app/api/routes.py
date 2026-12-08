@@ -420,6 +420,9 @@ async def stream_events(request: Request) -> EventSourceResponse:
 # ---------------------------------------------------------------------------
 
 
+STRONG_MATCH_SCORE = 75  # Home Office "strong matches" threshold (Vidhayak Ji priority starts at 78)
+
+
 @router.get("/dashboard/summary", dependencies=[Depends(require_auth)])
 async def get_dashboard_summary() -> dict[str, Any]:
     agents = get_all_agents()
@@ -444,6 +447,22 @@ async def get_dashboard_summary() -> dict[str, Any]:
         ask_me_pending = int(
             conn.execute("SELECT COUNT(*) AS c FROM ask_me_items WHERE status = 'pending'").fetchone()["c"]
         )
+        # v6.1.0: hunt-outcome numbers so Home Office leads with jobs, not tokens.
+        strong_today = int(
+            conn.execute(
+                "SELECT COUNT(*) AS c FROM jobs WHERE scraped_at >= ? AND match_score >= ? AND status != 'dismissed'",
+                (today_start, STRONG_MATCH_SCORE),
+            ).fetchone()["c"]
+        )
+        jobs_applied = int(
+            conn.execute("SELECT COUNT(*) AS c FROM jobs WHERE status = 'applied'").fetchone()["c"]
+        )
+        top_rows = conn.execute(
+            "SELECT id, title, company, location, match_score, fit_score FROM jobs "
+            "WHERE scraped_at >= ? AND status != 'dismissed' "
+            "ORDER BY match_score DESC, scraped_at DESC LIMIT 3",
+            (today_start,),
+        ).fetchall()
     finally:
         conn.close()
 
@@ -463,7 +482,21 @@ async def get_dashboard_summary() -> dict[str, Any]:
             "jobs_today": jobs_today,
             "jobs_saved": jobs_saved,
             "ask_me_pending": ask_me_pending,
+            "strong_today": strong_today,
+            "jobs_applied": jobs_applied,
         },
+        "strong_match_score": STRONG_MATCH_SCORE,
+        "top_today": [
+            {
+                "id": r["id"],
+                "title": r["title"],
+                "company": r["company"],
+                "location": r["location"] or "",
+                "match_score": int(r["match_score"] or 0),
+                "fit_score": None if r["fit_score"] is None else int(r["fit_score"]),
+            }
+            for r in top_rows
+        ],
         "harness": {
             "antigravity_ready": bool(harness_status["antigravity"]["installed"]),
             "claude_code_ready": bool(harness_status["claude_code"]["installed"]),
@@ -1784,6 +1817,18 @@ async def list_ask_me(
         conn.close()
 
 
+async def _prepare_application_kit(job_id: str) -> None:
+    """v6.1.0: 'Prepare application' on an Ask Me card runs PA Sir's draft in the background."""
+    try:
+        from app.agents.pa_sir import generate_job_draft
+
+        await generate_job_draft(job_id=job_id)
+        await event_bus.publish("application_kit_ready", {"job_id": job_id})
+    except Exception as exc:  # never crash the server over a background draft
+        logger.warning("Application kit for job %s failed: %s", job_id, exc)
+        await event_bus.publish("application_kit_failed", {"job_id": job_id, "error": str(exc)[:300]})
+
+
 @router.patch("/ask-me/{item_id}", dependencies=[Depends(require_auth)])
 async def resolve_ask_me(item_id: str, body: AskMePatchRequest) -> dict[str, Any]:
     action_to_ask_status = {
@@ -1817,6 +1862,16 @@ async def resolve_ask_me(item_id: str, body: AskMePatchRequest) -> dict[str, Any
         conn.execute("UPDATE jobs SET status = ? WHERE id = ?", (new_job_status, job_id))
         conn.commit()
 
+        # v6.1.0: approve = save + have PA Sir prepare the application kit (unless one exists already)
+        kit_queued = False
+        if body.action == "approve":
+            has_draft = conn.execute("SELECT 1 FROM job_drafts WHERE job_id = ?", (job_id,)).fetchone()
+            if has_draft is None:
+                task = asyncio.create_task(_prepare_application_kit(job_id))
+                _BACKGROUND_TASKS.add(task)
+                task.add_done_callback(_BACKGROUND_TASKS.discard)
+                kit_queued = True
+
         updated = dict(conn.execute("SELECT * FROM ask_me_items WHERE id = ?", (item_id,)).fetchone())
         job_row = conn.execute(
             """
@@ -1838,6 +1893,7 @@ async def resolve_ask_me(item_id: str, body: AskMePatchRequest) -> dict[str, Any
             "created_at": normalize_utc_ts(updated["created_at"]),
             "resolved_at": normalize_utc_ts(updated.get("resolved_at")),
             "job": serialize_job_row(job_row) if job_row is not None else None,
+            "kit_queued": kit_queued,
         }
     finally:
         conn.close()

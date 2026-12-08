@@ -118,7 +118,11 @@ async def _scheduler_loop() -> None:
 
 def start_background_scheduler() -> None:
     global _SCHEDULER_TASK
-    if _SCHEDULER_TASK is not None and not _SCHEDULER_TASK.done():
+    if (
+        _SCHEDULER_TASK is not None
+        and not _SCHEDULER_TASK.done()
+        and _SCHEDULER_TASK.get_loop() is asyncio.get_running_loop()
+    ):
         return
     _SCHEDULER_TASK = asyncio.create_task(_scheduler_loop(), name="ysy_daily_scheduler")
 
@@ -127,9 +131,12 @@ async def stop_background_scheduler() -> None:
     global _SCHEDULER_TASK
     if _SCHEDULER_TASK is None:
         return
-    _SCHEDULER_TASK.cancel()
+    task, _SCHEDULER_TASK = _SCHEDULER_TASK, None
+    task.cancel()
+    # A task from another event loop (several app lifespans in one process, e.g. tests) can't be awaited here.
+    if task.get_loop() is not asyncio.get_running_loop():
+        return
     try:
-        await _SCHEDULER_TASK
+        await task
     except asyncio.CancelledError:
         pass
-    _SCHEDULER_TASK = None

@@ -89,6 +89,19 @@ export interface DashboardCounts {
   jobs_today: number;
   jobs_saved: number;
   ask_me_pending: number;
+  /** v6.1.0: jobs scraped today with match_score >= strong_match_score (not dismissed) */
+  strong_today?: number;
+  jobs_applied?: number;
+}
+
+/** v6.1.0: one of today's best matches, for the Home Office "Today's hunt" card */
+export interface DashboardTopJob {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  match_score: number;
+  fit_score: number | null;
 }
 
 export interface DashboardSummary {
@@ -96,6 +109,8 @@ export interface DashboardSummary {
   tokens: DashboardTokenSummary;
   latest_hunt: HuntRun | null;
   counts: DashboardCounts;
+  strong_match_score?: number;
+  top_today?: DashboardTopJob[];
   harness: {
     antigravity_ready: boolean;
     claude_code_ready: boolean;
@@ -188,6 +203,8 @@ export interface JobOut {
   scam_risk?: ScamRisk;
   scam_flags?: string[];
   fit_score?: number | null; // v6 ats: quick Job Fit 0-100 (null until computed)
+  /** v6.1.0: where match_score came from; 'heuristic' = keyword estimate (AI scoring failed or was skipped) */
+  score_source?: "llm" | "heuristic" | "";
 }
 
 // v6 India

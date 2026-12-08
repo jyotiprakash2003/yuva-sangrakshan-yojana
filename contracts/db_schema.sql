@@ -94,7 +94,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     posted_at TEXT,
     scraped_at TEXT NOT NULL DEFAULT (datetime('now')),
     classified_at TEXT,
-    fit_score INTEGER -- v6 ats: quick 0-100 keyword Job Fit (no LLM), NULL until computed
+    fit_score INTEGER, -- v6 ats: quick 0-100 keyword Job Fit (no LLM), NULL until computed
+    score_source TEXT NOT NULL DEFAULT '' -- v6.1.0: 'llm' | 'heuristic' ('' = scored before v6.1.0)
 );
 
 CREATE TABLE IF NOT EXISTS ask_me_items (

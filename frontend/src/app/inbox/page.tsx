@@ -273,10 +273,10 @@ export default function InboxPage() {
                         <button
                           type="button"
                           disabled={disabled}
-                          onClick={() => handleAction(item, "approve")}
+                          onClick={() => handleAction(item, "approve")} title="Save the job and have PA Sir prepare the application kit"
                           className="rounded-[8px] bg-[#E6A82E] px-3 py-1.5 text-[12px] font-semibold text-[#1C1917] hover:bg-[#D4961F] disabled:opacity-50"
                         >
-                          Approve
+                          Prepare application
                         </button>
                         <button
                           type="button"

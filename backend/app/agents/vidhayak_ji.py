@@ -16,6 +16,13 @@ from app.harness.manager import harness_manager
 
 _SCHEMA_PATH = SCHEMAS_DIR / "vidhayak_classification.schema.json"
 BATCH_SIZE = 6
+PROMPT_DESCRIPTION_CHARS = 1200  # v6.1.0: was 600, too little to judge fit
+MIN_DESCRIPTION_CHARS = 200  # below this a job "has no description": never escalated to Ask Me
+STRONG_MATCH_SCORE = 78
+
+
+def has_description(job: dict[str, Any]) -> bool:
+    return len(str(job.get("description_clean") or "").strip()) >= MIN_DESCRIPTION_CHARS
 
 VALID_WORK_MODES = {"Remote", "Hybrid", "Onsite", "Unknown"}
 VALID_SENIORITIES = {"Intern", "Junior", "Mid", "Senior", "Lead", "Staff", "Unknown"}
@@ -154,7 +161,8 @@ def _sanitize_classification(item: dict[str, Any], fallback: dict[str, Any]) -> 
         "match_score": score,
         "match_summary": str(item.get("match_summary") or fallback["match_summary"]).strip()[:500],
         "triage_bucket": triage_bucket,
-        "ask_user_question": str(item.get("ask_user_question") or fallback["ask_user_question"]).strip()[:400],
+        "ask_user_question": str(item.get("ask_user_question") or "").strip()[:400],
+        "score_source": "llm",
     }
 
 
@@ -244,12 +252,12 @@ def _heuristic_classify(job: dict[str, Any], profile: dict[str, Any]) -> dict[st
 
     score = max(0, min(100, score))
 
-    if score >= 78 and not red_flags:
+    if score >= STRONG_MATCH_SCORE and not red_flags:
         bucket = "priority"
-        ask_q = f"Strong {score}% match at {company} ({title}). Should PA Sir prepare an application kit?"
+        ask_q = ""
     elif score >= 68 and red_flags:
         bucket = "ask_user"
-        ask_q = f"{title} @ {company} scored {score}% but has note: {red_flags[0]}. Save or dismiss?"
+        ask_q = f"{title} at {company} fits well, but: {red_flags[0]}. Still worth applying?"
     elif score >= 50:
         bucket = "normal"
         ask_q = ""
@@ -279,6 +287,7 @@ def _heuristic_classify(job: dict[str, Any], profile: dict[str, Any]) -> dict[st
         "match_summary": summary[:450],
         "triage_bucket": bucket,
         "ask_user_question": ask_q,
+        "score_source": "heuristic",
     }
 
 
@@ -311,7 +320,8 @@ def _build_vidhayak_prompt(batch: list[dict[str, Any]], profile: dict[str, Any])
             "experience_max": j.get("experience_max"),
             "salary_display": j.get("salary_display", ""),
             "source": j.get("source", ""),
-            "description": str(j.get("description_clean") or "")[:600],
+            "description": str(j.get("description_clean") or "")[:PROMPT_DESCRIPTION_CHARS],
+            "has_description": has_description(j),
         }
         for j in batch
     ]
@@ -330,8 +340,12 @@ def _build_vidhayak_prompt(batch: list[dict[str, Any]], profile: dict[str, Any])
         "- Role fit: titles in the profile's related_titles are the same work under another name (e.g. 'Roto/Paint Artist' or "
         "'2D VFX Artist' for a 'Paint Artist'); score them like the target roles. Use the profile's industry to judge relevance.\n"
         "- For opportunity_type='internship', score fairly on role/skill alignment and do NOT penalize for 0-1 yr experience or monthly stipends.\n"
-        "- triage_bucket: 'priority' (>=78 strong fit), 'ask_user' (promising but needs candidate decision on stretch/location/comp), 'normal' (45-77), 'low' (<45 or excluded).\n"
-        "- ask_user_question: concise 1-sentence question when triage_bucket is 'priority' or 'ask_user', else empty string ''.\n"
+        "- triage_bucket: 'priority' (>=78 strong fit), 'ask_user' (promising but needs ONE real candidate decision: a stretch on experience, "
+        "a location/relocation question, or pay below the expectation), 'normal' (45-77), 'low' (<45 or excluded).\n"
+        "- Never use 'ask_user' just because the description is missing or short (has_description=false). Score such jobs on title, "
+        "company and location, use 'normal' or 'low', and say in match_summary that the posting needs a look.\n"
+        "- ask_user_question: only when triage_bucket is 'ask_user'. One sentence naming the specific open point "
+        "(e.g. 'Needs 3+ yrs and you have 1; still apply?'). Otherwise empty string ''. Never ask a generic 'should we check this?'.\n"
         "- Do not omit any job_id. Output JSON only."
     )
 
@@ -425,7 +439,7 @@ def apply_classifications_to_db(
 ) -> int:
     """
     Persist Vidhayak Ji classifications to `jobs` and create `ask_me_items` for
-    priority/ask_user/high-score (>=78) roles.
+    'ask_user' roles that have a specific question and a real description (v6.1.0).
 
     Returns the number of newly created ask_me_items.
     """
@@ -451,6 +465,7 @@ def apply_classifications_to_db(
                     match_score = ?,
                     match_summary = ?,
                     triage_bucket = ?,
+                    score_source = ?,
                     classified_at = datetime('now')
                 WHERE id = ?
                 """,
@@ -466,12 +481,18 @@ def apply_classifications_to_db(
                     cls["match_score"],
                     cls["match_summary"],
                     cls["triage_bucket"],
+                    cls.get("score_source") or "heuristic",
                     jid,
                 ),
             )
 
-            should_escalate = review_mode and (
-                cls["triage_bucket"] in ("priority", "ask_user") or cls["match_score"] >= 78
+            # v6.1.0: Ask Me holds real decisions only. Strong matches surface in Home Office instead,
+            # and jobs without a description are never escalated (there is nothing to decide on yet).
+            should_escalate = (
+                review_mode
+                and cls["triage_bucket"] == "ask_user"
+                and bool(cls.get("ask_user_question"))
+                and has_description(jobs_by_id.get(jid) or {})
             )
             if should_escalate:
                 existing = conn.execute(
@@ -482,10 +503,7 @@ def apply_classifications_to_db(
                     job_meta = jobs_by_id.get(jid) or {}
                     job_title = job_meta.get("title") or cls["normalized_role"] or "Role"
                     company = job_meta.get("company") or "Company"
-                    question = (
-                        cls["ask_user_question"]
-                        or f"Scored {cls['match_score']}/100 ({cls['triage_bucket']}). Save this role and draft an application?"
-                    )
+                    question = cls["ask_user_question"]
                     conn.execute(
                         """
                         INSERT INTO ask_me_items (id, job_id, agent_id, title, question, recommendation, status)

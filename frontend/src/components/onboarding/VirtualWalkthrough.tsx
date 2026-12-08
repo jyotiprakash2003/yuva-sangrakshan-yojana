@@ -28,10 +28,10 @@ const TOUR_STEPS: TourStep[] = [
     id: "tokens-telemetry",
     route: "/",
     target: "home-tokens",
-    title: "Live Telemetry & Office Overview",
+    title: "Today's Hunt at a Glance",
     badge: "2 · Home Office",
     description:
-      "Monitor today's token usage, active agents, and live hunt counts from one calm control room. Everything runs 100% locally on your Windows PC.",
+      "See what today's hunt found: new jobs, strong matches, what's waiting for your decision, and the best matches to open first. Token usage sits in the slim strip below. Everything runs locally on your computer.",
   },
   {
     id: "morning-hunt",
@@ -49,7 +49,7 @@ const TOUR_STEPS: TourStep[] = [
     title: "Ask Me Triage & Inbox",
     badge: "4 · Human-in-the-Loop",
     description:
-      "When Vidhayak Ji finds borderline roles or wants your quick call before shortlisting, they show up here (and in Inbox / Ask Me) for 1-click Approve, Save, or Dismiss.",
+      "When Vidhayak Ji finds borderline roles or wants your quick call before shortlisting, they show up here (and in Inbox / Ask Me) for 1-click Prepare application (PA Sir drafts the kit), Save, or Dismiss.",
   },
   {
     id: "jobs-filters",
