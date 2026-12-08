@@ -130,6 +130,15 @@ def _run_headless_morning_hunt(args: argparse.Namespace) -> int:
         with open(hunt_log, "a", encoding="utf-8", errors="replace") as fh:
             fh.write(f"[desktop-hunt] {datetime.now().isoformat(timespec='seconds')} {line}\n")
 
+    try:
+        from app.updates.service import pending_update_recent
+
+        if pending_update_recent():  # v6.1.0: an update installer is replacing the app right now
+            _log("skipped: an app update is being installed")
+            return 0
+    except Exception:
+        pass
+
     if not args.force:
         if not auto_hunt_enabled():
             _log("skipped: daily auto-hunt is turned off in Settings")
@@ -515,6 +524,11 @@ def main() -> int:
         except Exception:
             pass
 
+    # v6.1.0 in-app updates: after starting the installer, the backend asks us to quit completely
+    from app.updates.service import set_quit_handler
+
+    set_quit_handler(_quit_completely)
+
     if _IS_MAC:
         # pystray and pywebview share the main-thread Cocoa run loop (see desktop/macos_shell.py)
         import macos_shell
@@ -551,6 +565,7 @@ def main() -> int:
         )
     finally:
         state["stopping"] = True
+        set_quit_handler(None)
         stop_wakeup_listener()
         try:
             from app.platform.notify import set_desktop_notifier

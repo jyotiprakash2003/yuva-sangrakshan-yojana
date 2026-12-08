@@ -112,6 +112,25 @@ async def _startup_scam_backfill() -> None:
         logger.exception("Scam shield backfill failed")
 
 
+def _start_update_checks() -> "asyncio.Task[None] | None":
+    """v6.1.0: tidy up after an update, then check for new versions in the background."""
+    import os
+
+    from app.updates import service as update_service
+
+    try:
+        outcome = update_service.cleanup_after_update()
+        if outcome.get("result") != "none":
+            logger.info("Update cleanup: %s", outcome)
+    except Exception:
+        logger.exception("Update cleanup failed")
+    if os.environ.get("YSY_SMOKE_TEST") == "1":
+        return None
+    from app.api.update_routes import background_update_checks
+
+    return asyncio.create_task(background_update_checks(), name="ysy_update_checks")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_db()
@@ -121,11 +140,14 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     start_background_scheduler()
     model_sync_task = asyncio.create_task(_startup_model_sync(), name="ysy_model_sync")
     scam_backfill_task = asyncio.create_task(_startup_scam_backfill(), name="ysy_scam_backfill")  # v6 Scam shield
+    update_task = _start_update_checks()  # v6.1.0 in-app updates
     try:
         yield
     finally:
         model_sync_task.cancel()
         scam_backfill_task.cancel()
+        if update_task is not None:
+            update_task.cancel()
         await stop_background_scheduler()
         event_bus.shutdown()
 
@@ -159,6 +181,9 @@ app.include_router(ats_router)  # v6 ats: readiness, job fit, paste any job
 from app.api.platform_routes import router as platform_router  # noqa: E402  v6 mac/platform: OS info, digest toggle, unregister task
 
 app.include_router(platform_router)  # v6 mac/platform
+from app.api.update_routes import router as update_router  # noqa: E402  v6.1.0 in-app updates
+
+app.include_router(update_router)
 
 
 @app.get("/", include_in_schema=False)

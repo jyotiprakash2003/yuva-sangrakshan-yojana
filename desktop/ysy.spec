@@ -56,6 +56,10 @@ hiddenimports = [
     "app.platform.notify",
     "app.platform.digest",
     "app.api.platform_routes",
+    # v6.1.0 in-app updates
+    "app.updates",
+    "app.updates.service",
+    "app.api.update_routes",
     "app.harness.model_selection",
     "app.harness.hunt_control",
     "clr",

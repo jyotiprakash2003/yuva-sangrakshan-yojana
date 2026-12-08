@@ -9,6 +9,7 @@ import { usePlatformInfo } from "@/lib/platform";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { CliInstallGuideModal } from "@/components/settings/CliInstallGuideModal";
 import { McpConnectCard } from "@/components/settings/McpConnectCard"; // v6 MCP
+import { UpdatesCard } from "@/components/settings/UpdatesCard"; // v6.1.0 in-app updates
 import type {
   AgentId,
   AgentOut,
@@ -1274,6 +1275,9 @@ export default function SettingsPage() {
           </div>
         </div>
       </form>
+
+      {/* v6.1.0 in-app updates */}
+      <UpdatesCard />
 
       {/* v6 MCP: Use YSY inside Claude */}
       <McpConnectCard />

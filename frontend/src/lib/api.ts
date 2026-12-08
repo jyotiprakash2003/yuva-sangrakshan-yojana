@@ -516,3 +516,61 @@ export const mcpApi = {
     return request<McpConnectResponse>(`/api/mcp/disconnect/${client}`, { method: "POST" });
   },
 };
+
+// v6.1.0 in-app updates
+export interface UpdateStatus {
+  current: string;
+  latest: string;
+  available: boolean;
+  mandatory: boolean;
+  platform: "windows" | "mac" | "other";
+  install_mode: "in_app" | "link";
+  highlights: string[];
+  notes_url: string;
+  released_at: string;
+  download_url: string;
+  download_page: string;
+  size: number;
+  state: "up_to_date" | "available" | "downloading" | "ready" | "installing" | "error";
+  downloaded: number;
+  total: number;
+  error: string;
+  check_error: string;
+  skipped: boolean;
+  check_enabled: boolean;
+  last_checked_at: number;
+  hunt_running: boolean;
+  just_installed: string;
+  failed_version: string;
+  install_log: string;
+}
+
+export const updateApi = {
+  status(): Promise<UpdateStatus> {
+    return request<UpdateStatus>("/api/update/status");
+  },
+  check(): Promise<UpdateStatus> {
+    return request<UpdateStatus>("/api/update/check", { method: "POST" });
+  },
+  download(): Promise<UpdateStatus> {
+    return request<UpdateStatus>("/api/update/download", { method: "POST" });
+  },
+  install(): Promise<{ ok: boolean; version: string }> {
+    return request<{ ok: boolean; version: string }>("/api/update/install", { method: "POST" });
+  },
+  skip(version: string): Promise<{ ok: boolean }> {
+    return request<{ ok: boolean }>("/api/update/skip", {
+      method: "POST",
+      body: JSON.stringify({ version }),
+    });
+  },
+  setCheckEnabled(checkEnabled: boolean): Promise<UpdateStatus> {
+    return request<UpdateStatus>("/api/update/settings", {
+      method: "PUT",
+      body: JSON.stringify({ check_enabled: checkEnabled }),
+    });
+  },
+  whatsNewSeen(): Promise<{ ok: boolean }> {
+    return request<{ ok: boolean }>("/api/update/whats-new/seen", { method: "POST" });
+  },
+};

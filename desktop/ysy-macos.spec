@@ -31,6 +31,10 @@ hiddenimports = [
     "app.config",
     "app.api.routes",
     "app.api.platform_routes",
+    # v6.1.0 in-app updates
+    "app.updates",
+    "app.updates.service",
+    "app.api.update_routes",
     "app.db.database",
     "app.events.bus",
     "app.harness.manager",

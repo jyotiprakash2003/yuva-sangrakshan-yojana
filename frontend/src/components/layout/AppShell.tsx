@@ -8,6 +8,7 @@ import { TopBar } from "./TopBar";
 import { BottomCommandBar } from "./BottomCommandBar";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { VirtualWalkthrough } from "@/components/onboarding/VirtualWalkthrough";
+import { UpdateBanner } from "./UpdateBanner"; // v6.1.0 in-app updates
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -94,6 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Zone 2 & 3: Top Bar + Scrollable Workspace + Pinned Command Bar */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <TopBar />
+        <UpdateBanner />
         <main className="flex-1 overflow-y-auto bg-[#F5F3EE]">
           <div className="mx-auto w-full max-w-[1440px] px-5 py-5">
             {children}

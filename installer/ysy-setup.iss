@@ -2,7 +2,7 @@
 ; Compile with: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ysy-setup.iss
 
 #define MyAppName "Yuva Sangrakshan Yojana"
-#define MyAppVersion "6.0.1"
+#define MyAppVersion "6.1.0"
 #define MyAppPublisher "Yuva Sangrakshan Yojana"
 #define MyAppExeName "YuvaSangrakshanYojana.exe"
 
@@ -16,11 +16,14 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=yes
+; force: also closes `--mcp` copies of the exe started by Claude Code, which hold files but no mutex
+CloseApplications=force
+; v6.1.0: never replace files while the app or the scheduled headless hunt is running
+AppMutex=Local\YuvaSangrakshanYojana_Desktop_Mutex,Local\YuvaSangrakshanYojana_HeadlessHunt
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist
-OutputBaseFilename=YuvaSangrakshanYojana-Setup-v6.0.1
+OutputBaseFilename=YuvaSangrakshanYojana-Setup-v6.1.0
 SetupIconFile=..\desktop\ysy-logo.ico
 Compression=lzma2/normal
 SolidCompression=yes
@@ -32,6 +35,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
+[InstallDelete]
+; v6.1.0: start each upgrade from a clean runtime folder (user data lives in %LOCALAPPDATA%\YuvaSangrakshanYojana, not here)
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "..\dist\YuvaSangrakshanYojana\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -41,12 +48,22 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; v6.1.0 in-app update: the app runs Setup with /VERYSILENT /RESTARTAFTERUPDATE=1, then quits; reopen it afterwards
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: ShouldRestartAfterUpdate
 
 [UninstallRun]
 ; Remove the daily hunt task so it never launches a deleted exe (task name kept for compatibility with older installs)
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""YuvaSangrakshanYojana_8AM_Hunt"" /F"; Flags: runhidden; RunOnceId: "RemoveDailyHuntTask"
 
 [Code]
+const
+  YsyMutexes = 'Local\YuvaSangrakshanYojana_Desktop_Mutex,Local\YuvaSangrakshanYojana_HeadlessHunt';
+
+function ShouldRestartAfterUpdate(): Boolean;
+begin
+  Result := WizardSilent() and (ExpandConstant('{param:RESTARTAFTERUPDATE|0}') = '1');
+end;
+
 function HasWebView2(): Boolean;
 var
   Ver: string;
@@ -63,8 +80,25 @@ end;
 function InitializeSetup(): Boolean;
 var
   ErrCode: Integer;
+  Waited: Integer;
 begin
   Result := True;
+  if ShouldRestartAfterUpdate() then
+  begin
+    // The app starts this installer and then quits; give it up to 60 s to release its mutex.
+    Waited := 0;
+    while CheckForMutexes(YsyMutexes) and (Waited < 60000) do
+    begin
+      Sleep(500);
+      Waited := Waited + 500;
+    end;
+    if CheckForMutexes(YsyMutexes) then
+    begin
+      Log('YSY update: the app (or the scheduled hunt) is still running after 60 s; not installing.');
+      Result := False;
+      exit;
+    end;
+  end;
   if (not WizardSilent()) and (not HasWebView2()) then
   begin
     if MsgBox(
