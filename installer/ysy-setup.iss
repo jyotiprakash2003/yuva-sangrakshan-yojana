@@ -2,7 +2,7 @@
 ; Compile with: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ysy-setup.iss
 
 #define MyAppName "Yuva Sangrakshan Yojana"
-#define MyAppVersion "6.1.0"
+#define MyAppVersion "7.0.0"
 #define MyAppPublisher "Yuva Sangrakshan Yojana"
 #define MyAppExeName "YuvaSangrakshanYojana.exe"
 
@@ -23,7 +23,7 @@ AppMutex=Local\YuvaSangrakshanYojana_Desktop_Mutex,Local\YuvaSangrakshanYojana_H
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist
-OutputBaseFilename=YuvaSangrakshanYojana-Setup-v6.1.0
+OutputBaseFilename=YuvaSangrakshanYojana-Setup-v7.0.0
 SetupIconFile=..\desktop\ysy-logo.ico
 Compression=lzma2/normal
 SolidCompression=yes
@@ -31,6 +31,10 @@ WizardStyle=modern
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+; v7: say plainly that this is not a government scheme (the name sounds like one)
+[Messages]
+WelcomeLabel2=This will install [name/ver] on your computer.%n%nYuva Sangrakshan Yojana is a free, independent open-source project. It is not a government scheme and is not affiliated with any government body. It never asks you for money.%n%nIt is recommended that you close all other applications before continuing.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

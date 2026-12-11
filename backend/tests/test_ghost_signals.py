@@ -7,8 +7,31 @@ from datetime import datetime, timedelta, timezone
 
 import india_testenv  # noqa: F401
 
-from app.scrapers import ghost_signals as gs
-from app.db.database import get_connection, init_db
+
+
+class _Lazy:
+    """Import app modules on first use, not at collection (test_mcp must import app.config first)."""
+
+    def __init__(self, module: str, attr: str | None = None) -> None:
+        self._module, self._attr = module, attr
+
+    def _target(self):
+        import importlib
+
+        mod = importlib.import_module(self._module)
+        return getattr(mod, self._attr) if self._attr else mod
+
+    def __getattr__(self, name: str):
+        if name.startswith("_") or name == "pytestmark":  # pytest probes such names while collecting
+            raise AttributeError(name)
+        return getattr(self._target(), name)
+
+    def __call__(self, *a, **k):
+        return self._target()(*a, **k)
+
+gs = _Lazy("app.scrapers.ghost_signals")
+get_connection = _Lazy("app.db.database", "get_connection")
+init_db = _Lazy("app.db.database", "init_db")
 
 FMT = "%Y-%m-%d %H:%M:%S"
 

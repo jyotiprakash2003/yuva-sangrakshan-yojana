@@ -35,8 +35,37 @@ Applying as a fresher in India means refreshing ten job boards every day, guessi
 - **Helps you apply.** Tailored resumes (DOCX/PDF), cover letters, cold emails and LinkedIn DMs, drafted by three AI helpers: Collector Sahab, Vidhayak Ji and PA Sir.
 - **Checks your resume.** **ATS Readiness** shows what a hiring system reads from your resume and what to fix.
 - **Runs quietly.** Pick your hunt time, keep it running in the background, and get a morning digest of the best new matches.
+- **Follows up after you apply.** File Movement tracks replies, tests, interviews and offers, checks in after 7, 14 and 30 days, and drafts polite follow-ups.
 
-## What's new in v6
+## What's new in v7
+
+<p align="center">
+  <img src="docs/images/v7-gazette.png" alt="The Morning Gazette on Home: Collector Sahab brings 7 files from 7 sources, a top story with a PRIORITY stamp, files pending and Lokpal's notice" width="760">
+</p>
+
+| Feature | What it does |
+|---|---|
+| **Morning Gazette** | Home opens as a one-page paper: what Collector Sahab found, today's top story, files waiting for replies, and Lokpal's notice. Headlines are filled from real counts, never written by AI. |
+| **File Movement** | Every application is a file moving across desks: Applied → Replied → Test / Interview → Offer. YSY asks "did they reply?" after 7, 14 and 30 days, shows your reply rate and which channel gets replies, and PA Sir drafts follow-ups and interview prep from the resume you actually sent. |
+| **Triage mode** | Clear today's new jobs one at a time with the keyboard (A prepare, S save, D dismiss, Z undo). Every decision lands as a rubber stamp. |
+| **Lokpal** | A fourth officer who checks every job for scams and **ghost jobs** (reposted again and again, stale, "fresher" roles that ask for years of experience). Rule-based: no AI, no tokens. |
+| **Share cards** | Save your ATS score, a Job Fit jump, a scam warning or an offer as an image to post. Only scores and counts, never resume text, email or phone numbers. |
+| **Free web scam check** | Anyone can paste a job message at [yuva-sangrakshan-yojana.vercel.app/check](https://yuva-sangrakshan-yojana.vercel.app/check), no install needed. Same rules as the app, now with Hinglish and Hindi fee demands. Nothing pasted is stored. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/v7-triage.png" alt="Triage mode: a job file with a FILED stamp"></td>
+    <td width="50%"><img src="docs/images/v7-file-panel.png" alt="File Movement panel in the job drawer: channel, resume sent, what happened, timeline and follow-up"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Triage mode</b>: one file at a time, every decision stamped</sub></td>
+    <td align="center"><sub><b>File Movement</b> inside each job: what happened after you applied</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/images/v7-file-movement.png" alt="File Movement board with reply stats, a check-in and four desks" width="900"></p>
+
+## v6 highlights
 
 | Feature | What it does |
 |---|---|
@@ -87,13 +116,14 @@ The scores are **deterministic**: the same resume and the same job always give t
 
 ## How it works
 
-### Three agents, one office
+### Four officers, one office
 
 | Agent | Role | What it does for you |
 |---|---|---|
 | <img src="landing/assets/avatars/collector-sahab.png" width="40" alt=""><br>**Collector Sahab** | Job gatherer | Expands your roles into smart search queries and pulls jobs from three layers: job boards (LinkedIn, Indeed, Naukri, Glassdoor, Google Jobs via JobSpy), company career pages (Greenhouse, Lever, Ashby) and remote feeds (Remotive, Arbeitnow, RSS). Deduplicates everything. |
 | <img src="landing/assets/avatars/vidhayak-ji.png" width="40" alt=""><br>**Vidhayak Ji** | Ranker | Scores each role 0–100 against your real resume, sorts them into Priority / Review / Skip, and sends borderline ones to your **Ask Me** inbox instead of guessing. |
 | <img src="landing/assets/avatars/pa-sir.png" width="40" alt=""><br>**PA Sir** | Personal assistant | Chats with you, drafts cover letters, cold emails and LinkedIn DMs, tailors your resume to a job (DOCX / PDF / Markdown), and answers "what's my ATS score?". Uses only facts from your resume. |
+| <img src="landing/assets/avatars/lokpal.png" width="40" alt=""><br>**Lokpal** | Inspector | Checks every job for scams and ghost jobs and explains why. Rule-based, so it costs no AI tokens and gives the same answer every time. |
 
 ### Morning Hunt
 
@@ -159,15 +189,15 @@ CLI calls run hidden, with no terminal pop-ups. If a quota runs out, YSY tells y
 
 ### Windows 10 / 11 (64-bit)
 
-1. Download **`YuvaSangrakshanYojana-Setup-v6.0.1.exe`** from the [website](https://yuva-sangrakshan-yojana.vercel.app) or [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest). A portable ZIP is also available.
+1. Download **`YuvaSangrakshanYojana-Setup-v7.0.0.exe`** from the [website](https://yuva-sangrakshan-yojana.vercel.app) or [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest). A portable ZIP is also available.
 2. Run it. It installs for your user only, with no admin password. If SmartScreen says *"Windows protected your PC"*, click **More info → Run anyway** (the installer isn't code-signed yet; compare the SHA-256 on the release page with `Get-FileHash`).
 3. Follow the 3-step setup: your resume, your roles and cities, and an AI provider. Your ATS Readiness score appears right away.
 
 ### macOS 11+ (Beta)
 
 1. Download the DMG for your Mac from [GitHub Releases](https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/latest):
-   - **Apple silicon** (M1 and newer): `YuvaSangrakshanYojana-macOS-arm64-v6.0.dmg`
-   - **Intel**: `YuvaSangrakshanYojana-macOS-x64-v6.0.dmg`<br>
+   - **Apple silicon** (M1 and newer): `YuvaSangrakshanYojana-macOS-arm64-v7.0.0.dmg`
+   - **Intel**: `YuvaSangrakshanYojana-macOS-x64-v7.0.0.dmg`<br>
    Not sure? Apple menu → **About This Mac**.
 2. Open the DMG and drag **Yuva Sangrakshan Yojana** into **Applications**.
 3. Open it once. macOS says it can't verify the developer: click **Done**.
@@ -214,7 +244,7 @@ Add this to your client's MCP config (adjust the path to your user folder):
 On macOS the command is the binary inside the app bundle; the Settings card shows the exact path for your install.
 
 **Read tools:** `search_jobs`, `get_job`, `list_applications`, `get_profile`, `get_hunt_status`, `get_ats_readiness`, `get_job_fit`<br>
-**Action tools** (off until you turn on **Allow changes** in the same Settings card): `update_application_status`, `tailor_resume`, `deep_job_fit`, `paste_job`, `start_hunt`, `stop_hunt`<br>
+**Action tools** (off until you turn on **Allow changes** in the same Settings card): `update_application_status`, `record_outcome`, `tailor_resume`, `deep_job_fit`, `paste_job`, `start_hunt`, `stop_hunt`<br>
 **Resources:** `ysy://profile`, `ysy://resume`, `ysy://jobs/top` &nbsp;·&nbsp; **Prompts:** interview prep for a company, weekly application summary
 
 - **Read-only by default.** Action tools stay disabled until you turn on **Allow changes**.
@@ -320,5 +350,6 @@ Bug reports, ideas and pull requests are welcome.
 [MIT](LICENSE). Free to use, change and share.
 
 <div align="center">
-<sub>Made in Odisha for every <i>yuva</i> looking for their first break.</sub>
+<sub>Made in Odisha for every <i>yuva</i> looking for their first break.</sub><br>
+<sub>An independent open-source project. Not a government scheme and not affiliated with any government body.</sub>
 </div>

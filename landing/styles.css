@@ -2720,3 +2720,15 @@ html.dark .scam-foot {
   max-width: 560px;
   margin: 0 auto 28px;
 }
+
+/* v7 What's new: real screenshots + Lokpal strip */
+.v7-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.v7-shot { margin: 0; padding: 12px; }
+.v7-shot img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+.v7-shot figcaption { margin-top: 10px; font-size: 14px; color: var(--text-secondary); }
+.v7-shot figcaption strong { color: var(--text-primary); }
+.v7-wide { grid-column: 1 / -1; }
+.v7-strip { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--badge-amber-bg); border: 1px solid var(--badge-amber-border); }
+.v7-strip img { border-radius: 8px; flex-shrink: 0; }
+.v7-strip p { margin: 0; color: var(--text-primary); font-size: 15px; }
+@media (max-width: 760px) { .v7-grid { grid-template-columns: 1fr; } }

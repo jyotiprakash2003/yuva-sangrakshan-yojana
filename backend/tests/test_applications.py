@@ -9,10 +9,41 @@ import pytest
 
 import india_testenv  # noqa: F401  (isolated YSY_DATA_DIR, must come before app imports)
 
-from app.applications import service
-from app.db.database import get_connection, init_db
+
+
+class _Lazy:
+    """Import app modules on first use, not at collection (test_mcp must import app.config first)."""
+
+    def __init__(self, module: str, attr: str | None = None) -> None:
+        self._module, self._attr = module, attr
+
+    def _target(self):
+        import importlib
+
+        mod = importlib.import_module(self._module)
+        return getattr(mod, self._attr) if self._attr else mod
+
+    def __getattr__(self, name: str):
+        if name.startswith("_") or name == "pytestmark":  # pytest probes such names while collecting
+            raise AttributeError(name)
+        return getattr(self._target(), name)
+
+    def __call__(self, *a, **k):
+        return self._target()(*a, **k)
+
+service = _Lazy("app.applications.service")
+get_connection = _Lazy("app.db.database", "get_connection")
+init_db = _Lazy("app.db.database", "init_db")
 
 FMT = "%Y-%m-%d %H:%M:%S"
+
+
+def _err():
+    return service.ApplicationError
+
+
+def _notfound():
+    return service.NotFound
 
 
 def _ts(days_ago: float) -> str:
@@ -41,7 +72,9 @@ def _set_event_time(job_id: str, stage: str, days_ago: float) -> None:
         conn.execute(
             "UPDATE application_events SET occurred_at = ? WHERE job_id = ? AND stage = ?", (_ts(days_ago), job_id, stage)
         )
-        service._reschedule(conn, job_id)
+        from app.applications.service import _reschedule
+
+        _reschedule(conn, job_id)
         conn.commit()
     finally:
         conn.close()
@@ -80,11 +113,11 @@ def test_reapplying_only_moves_the_date() -> None:
 
 def test_future_date_and_unknown_stage_rejected() -> None:
     jid = _job()
-    with pytest.raises(service.ApplicationError):
+    with pytest.raises(_err()):
         service.record_stage(jid, "applied", occurred_at=(datetime.now() + timedelta(days=4)).strftime("%Y-%m-%d"))
-    with pytest.raises(service.ApplicationError):
+    with pytest.raises(_err()):
         service.record_stage(jid, "hired")
-    with pytest.raises(service.NotFound):
+    with pytest.raises(_notfound()):
         service.record_stage("job-missing", "applied")
 
 
@@ -190,12 +223,12 @@ def test_stats_and_channels() -> None:
 
 def test_update_meta_validates() -> None:
     jid = _job()
-    with pytest.raises(service.NotFound):
+    with pytest.raises(_notfound()):
         service.update_meta(jid, applied_via="naukri")
     service.record_stage(jid, "applied")
-    with pytest.raises(service.ApplicationError):
+    with pytest.raises(_err()):
         service.update_meta(jid, applied_via="pigeon")
-    with pytest.raises(service.ApplicationError):
+    with pytest.raises(_err()):
         service.update_meta(jid, resume_version_id="tr-not-mine")
     assert service.update_meta(jid, applied_via="naukri")["applied_via"] == "naukri"
 

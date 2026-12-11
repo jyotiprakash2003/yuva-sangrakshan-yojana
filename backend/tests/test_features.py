@@ -6,14 +6,44 @@ import json
 
 import india_testenv  # noqa: F401
 
-from app.db.database import init_db, set_setting
-from app.features import DEFAULTS, all_features, feature_enabled
+
+
+class _Lazy:
+    """Import app modules on first use, not at collection (test_mcp must import app.config first)."""
+
+    def __init__(self, module: str, attr: str | None = None) -> None:
+        self._module, self._attr = module, attr
+
+    def _target(self):
+        import importlib
+
+        mod = importlib.import_module(self._module)
+        return getattr(mod, self._attr) if self._attr else mod
+
+    def __getattr__(self, name: str):
+        if name.startswith("_") or name == "pytestmark":  # pytest probes such names while collecting
+            raise AttributeError(name)
+        return getattr(self._target(), name)
+
+    def __call__(self, *a, **k):
+        return self._target()(*a, **k)
+
+init_db = _Lazy("app.db.database", "init_db")
+set_setting = _Lazy("app.db.database", "set_setting")
+all_features = _Lazy("app.features", "all_features")
+feature_enabled = _Lazy("app.features", "feature_enabled")
+
+
+def _defaults():
+    from app.features import DEFAULTS
+
+    return DEFAULTS
 
 
 def test_defaults_without_manifest() -> None:
     init_db()
     set_setting("update_latest_json", "")
-    assert all_features() == DEFAULTS
+    assert all_features() == _defaults()
 
 
 def test_remote_switch_off_and_bad_values_ignored() -> None:
@@ -29,7 +59,7 @@ def test_remote_switch_off_and_bad_values_ignored() -> None:
 def test_features_endpoint() -> None:
     client, headers = india_testenv.client_and_token()
     r = client.get("/api/update/features", headers=headers)
-    assert r.status_code == 200 and set(r.json()) == set(DEFAULTS)
+    assert r.status_code == 200 and set(r.json()) == set(_defaults())
 
 
 def test_share_stage_and_download() -> None:
