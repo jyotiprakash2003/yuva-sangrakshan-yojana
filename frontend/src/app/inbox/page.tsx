@@ -6,6 +6,7 @@ import { isSafeHttpUrl, parseUtcDate } from "@/lib/format";
 import { useOffice } from "@/lib/office-context";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import { JobDrawer } from "@/components/drawers/JobDrawer";
+import { CheckinList } from "@/components/applications/CheckinList"; // v7 File Movement check-ins
 import type { AskMeItem, AskMeResponse } from "@/lib/types";
 
 const STATUS_TABS: { key: "pending" | "resolved" | "all"; label: string }[] = [
@@ -125,6 +126,9 @@ export default function InboxPage() {
           Refresh
         </button>
       </div>
+
+      {/* v7 File Movement: "did they reply?" check-ins live here too */}
+      <CheckinList onOpenJob={setDrawerJobId} onChanged={refreshSummary} title="Check-ins from PA Sir" />
 
       {/* Controls bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E3DFD6] bg-[#FFFFFF] px-4 py-3">

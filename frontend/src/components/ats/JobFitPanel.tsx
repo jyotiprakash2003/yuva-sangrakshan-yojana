@@ -5,9 +5,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { JobFit } from "@/lib/types-ats";
 import { fitPillClass, ScoreBar, ScoreRing } from "./atsUi";
+import { ShareCardButton } from "@/components/share/ShareCardButton"; // v7 Share cards
 
 interface JobFitPanelProps {
   jobId: string;
+  jobTitle?: string; // v7: for the "Fit before -> after" share card
   tailoring: boolean;
   tailorError?: string | null;
   /** Runs the existing PA Sir "tailor resume" flow. */
@@ -16,7 +18,7 @@ interface JobFitPanelProps {
   onFitScore?: (jobId: string, score: number) => void;
 }
 
-export function JobFitPanel({ jobId, tailoring, tailorError, onTailor, onOpenTailored, onFitScore }: JobFitPanelProps) {
+export function JobFitPanel({ jobId, jobTitle, tailoring, tailorError, onTailor, onOpenTailored, onFitScore }: JobFitPanelProps) {
   const [fit, setFit] = useState<JobFit | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -172,13 +174,27 @@ export function JobFitPanel({ jobId, tailoring, tailorError, onTailor, onOpenTai
                   );
                 })()}
               </div>
-              <button
-                type="button"
-                onClick={onOpenTailored}
-                className="text-[11.5px] font-medium text-[#1E7A44] underline hover:opacity-80"
-              >
-                Review &amp; export
-              </button>
+              <div className="flex items-center gap-2">
+                {(() => {
+                  const before = beforeAfter?.before ?? fit.score;
+                  const after = beforeAfter?.after ?? fit.tailored_score;
+                  return typeof after === "number" && after > before ? (
+                    <ShareCardButton
+                      compact
+                      label="Share"
+                      filename="ysy-job-fit.png"
+                      spec={{ kind: "fit", role: jobTitle ?? "", before, after }}
+                    />
+                  ) : null;
+                })()}
+                <button
+                  type="button"
+                  onClick={onOpenTailored}
+                  className="text-[11.5px] font-medium text-[#1E7A44] underline hover:opacity-80"
+                >
+                  Review &amp; export
+                </button>
+              </div>
             </div>
           )}
 

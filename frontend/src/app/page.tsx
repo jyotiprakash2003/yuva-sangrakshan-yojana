@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useOffice } from "@/lib/office-context";
 import { TokensCard } from "@/components/dashboard/TokensCard";
-import { TodayHuntCard } from "@/components/dashboard/TodayHuntCard";
+import { MorningGazette } from "@/components/dashboard/MorningGazette"; // v7 Daftar UI
 import { ActiveAgentsCard } from "@/components/dashboard/ActiveAgentsCard";
 import { HuntPipelineCard } from "@/components/dashboard/HuntPipelineCard";
 import { AskMePanel } from "@/components/dashboard/AskMePanel";
@@ -56,7 +56,7 @@ export default function HomeOfficePage() {
             Home Office
           </h1>
           <p className="text-[12.5px] text-[#6B655D]">
-            Yuva Sangrakshan Yojana · Daily job-hunt command center
+            Yuva Sangrakshan Yojana · Your job-hunt daftar
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
@@ -96,8 +96,13 @@ export default function HomeOfficePage() {
         <div className="space-y-5">
           {/* v6.1.0: the hunt's results lead; token usage is a secondary strip */}
           <div data-tour="home-tokens" className="space-y-3">
-            <TodayHuntCard
+            <MorningGazette
               summary={summary}
+              activeHunt={activeHunt}
+              huntTriggering={huntTriggering}
+              onRunHunt={() => {
+                void triggerMorningHunt().catch(() => undefined);
+              }}
               onOpenJob={(jobId) => {
                 setDrawerTab("overview");
                 setDrawerJobId(jobId);

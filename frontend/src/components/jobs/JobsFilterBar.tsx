@@ -14,6 +14,7 @@ export interface JobFilters {
   opportunity_type: string;
   low_competition: boolean;
   hide_scams?: boolean; // v6 Scam shield: hide high-risk postings
+  hide_ghosts?: boolean; // v7 Ghost-job signals: hide likely ghost postings
   sort_by: "score" | "newest" | "applicants_asc" | "fit"; // v6 ats: "fit"
 }
 
@@ -267,6 +268,20 @@ export function JobsFilterBar({ filters, onChange, onReset, total }: JobsFilterB
             title="Hide postings the Scam shield marks as high risk (pay-to-join, task schemes, Telegram-only…)"
           >
             Hide likely scams
+          </button>
+
+          {/* v7 Ghost-job signals */}
+          <button
+            type="button"
+            onClick={() => patch({ hide_ghosts: !filters.hide_ghosts })}
+            className={`rounded-[7px] border px-2.5 py-1 text-[12px] font-medium cursor-pointer ${
+              filters.hide_ghosts
+                ? "border-[#EED9A4] bg-[#FDF6E3] text-[#9A6300]"
+                : "border-[#E3DFD6] bg-[#FAF9F5] text-[#6B655D] hover:bg-[#EFECE5]"
+            }`}
+            title="Hide postings Lokpal marks as likely ghost jobs (reposted again and again, or stale)"
+          >
+            Hide likely ghost jobs
           </button>
 
           <select

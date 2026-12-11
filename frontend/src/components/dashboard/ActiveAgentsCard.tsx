@@ -130,6 +130,18 @@ export function ActiveAgentsCard({ agents, sseConnected }: ActiveAgentsCardProps
         )}
       </div>
 
+      {/* v7 Lokpal: always on duty, rule-based, uses no AI tokens */}
+      <div className="mt-3 flex items-center gap-2.5 rounded-[8px] border border-[#ECE8E0] bg-[#FAF9F5] px-3 py-2">
+        <AgentAvatar agentId="lokpal" size="sm" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[12.5px] font-semibold text-[#1C1917]">Lokpal</div>
+          <div className="truncate text-[11.5px] text-[#6B655D]">Checks every job for scams and ghost postings · rule-based, no AI</div>
+        </div>
+        <span className="rounded-full border border-[#C9E8D4] bg-[#EAF6EE] px-2 py-0.5 text-[10.5px] font-medium text-[#1E7A44]">
+          On duty
+        </span>
+      </div>
+
       {/* Footer: Not working list */}
       <div className="mt-4 border-t border-[#ECE8E0] pt-3 text-[12px] text-[#6B655D]">
         {idleAgents.length > 0 ? (

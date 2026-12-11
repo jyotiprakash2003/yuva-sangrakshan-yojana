@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
@@ -25,6 +26,7 @@ const DEFAULT_FILTERS: JobFilters = {
   low_competition: false,
   sort_by: "score",
   hide_scams: false, // v6 Scam shield
+  hide_ghosts: false, // v7 Ghost-job signals
 };
 
 function JobsLedgerContent() {
@@ -115,6 +117,7 @@ function JobsLedgerContent() {
         opportunity_type: f.opportunity_type !== "all" ? f.opportunity_type : undefined,
         max_applicants: f.low_competition ? 50 : undefined,
         scam: f.hide_scams ? "hide_high" : undefined, // v6 Scam shield
+        ghost: f.hide_ghosts ? "hide_likely" : undefined, // v7 Ghost-job signals
         sort_by: f.sort_by !== "score" ? f.sort_by : undefined,
         limit: PAGE_SIZE,
         offset: pageIndex * PAGE_SIZE,
@@ -203,6 +206,14 @@ function JobsLedgerContent() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {/* v7 Daftar UI: one file at a time, keyboard first */}
+          <Link
+            href="/triage"
+            className="rounded-[8px] bg-[#1C1917] px-3 py-1.5 text-[12.5px] font-semibold text-[#FFFFFF] hover:opacity-90"
+            title="Review new jobs one at a time: A prepare, S save, D dismiss"
+          >
+            Triage new jobs
+          </Link>
           {/* v6 ats: Paste any job */}
           <button
             type="button"

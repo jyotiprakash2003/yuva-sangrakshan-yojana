@@ -4,6 +4,7 @@ import React from "react";
 import { isSafeHttpUrl, parseUtcDate } from "@/lib/format";
 import type { JobOut } from "@/lib/types";
 import { ScamBadge } from "@/components/jobs/ScamShield"; // v6 Scam shield
+import { GhostBadge } from "@/components/jobs/GhostSignal"; // v7 Ghost-job signals
 import { fitPillClass } from "@/components/ats/atsUi"; // v6 ats
 
 interface JobsTableProps {
@@ -171,6 +172,7 @@ export function JobsTable({
                       </span>
                     )}
                     <ScamBadge risk={job.scam_risk} flags={job.scam_flags} />
+                    <GhostBadge risk={job.ghost_risk} flags={job.ghost_flags} />
                   </div>
                   {job.normalized_role && job.normalized_role !== job.title && (
                     <div className="truncate text-[11.5px] text-[#6B655D]">

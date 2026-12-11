@@ -9,6 +9,7 @@ import {
   Clock,
   Home,
   Inbox,
+  FolderKanban,
   Loader2,
   Play,
   Square,
@@ -380,6 +381,13 @@ export function Sidebar() {
       label: "Jobs Ledger",
       icon: Briefcase,
       badge: summary?.counts.jobs_today,
+    },
+    {
+      href: "/applications", // v7 File Movement
+      label: "File Movement",
+      icon: FolderKanban,
+      badge: summary?.counts.checkins_due || undefined,
+      highlightBadge: (summary?.counts.checkins_due ?? 0) > 0,
     },
     {
       href: "/inbox",

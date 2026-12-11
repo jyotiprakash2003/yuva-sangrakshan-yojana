@@ -6,6 +6,9 @@ import { isSafeHttpUrl } from "@/lib/format";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
 import type { JobDetail, JobDraft, TailoredResume } from "@/lib/types";
 import { ScamWarningPanel } from "@/components/jobs/ScamShield"; // v6 Scam shield
+import { GhostNotice } from "@/components/jobs/GhostSignal"; // v7 Ghost-job signals
+import { ApplicationPanel } from "@/components/applications/ApplicationPanel"; // v7 File Movement
+import { ShareCardButton } from "@/components/share/ShareCardButton"; // v7 Share cards
 import { useOffice } from "@/lib/office-context";
 import { JobFitPanel } from "@/components/ats/JobFitPanel"; // v6 ats
 
@@ -519,9 +522,32 @@ export function JobDrawer({
             <div className="space-y-5">
               {/* v6 Scam shield */}
               <ScamWarningPanel risk={job.scam_risk} flags={job.scam_flags} />
+              {job.scam_risk === "high" && (job.scam_flags?.length ?? 0) > 0 && (
+                <div className="-mt-3 flex justify-end">
+                  <ShareCardButton
+                    compact
+                    label="Share this warning"
+                    filename="ysy-scam-warning.png"
+                    spec={{ kind: "scam", reasons: job.scam_flags ?? [] }}
+                  />
+                </div>
+              )}
+              {/* v7 Ghost-job signals (Lokpal) */}
+              <GhostNotice risk={job.ghost_risk} flags={job.ghost_flags} />
+              {/* v7 File Movement: what happened after Apply */}
+              <ApplicationPanel
+                jobId={job.id}
+                jobStatus={job.status}
+                hasTailoredResume={!!(job.has_tailored_resume || job.tailored_resume)}
+                onJobStatusChanged={(st) => {
+                  setJob((prev) => (prev ? { ...prev, status: st } : prev));
+                  onStatusChanged?.(job.id, st);
+                }}
+              />
               {/* v6 ats: Job Fit + tailor -> re-score */}
               <JobFitPanel
                 jobId={job.id}
+                jobTitle={job.title}
                 tailoring={tailoring}
                 tailorError={tailorError}
                 onTailor={handleTailorResume}

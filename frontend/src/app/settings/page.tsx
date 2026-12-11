@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { formatScheduleTime } from "@/lib/format";
 import { useAppVersion } from "@/lib/app-version";
+import { AboutCard } from "@/components/settings/AboutCard"; // v7
 import { useOffice } from "@/lib/office-context";
 import { usePlatformInfo } from "@/lib/platform";
 import { AgentAvatar } from "@/components/agents/AgentAvatar";
@@ -1475,6 +1476,8 @@ export default function SettingsPage() {
           </div>
         )}
       </form>
+
+      <AboutCard />
 
       <CliInstallGuideModal
         open={cliGuideOpen}

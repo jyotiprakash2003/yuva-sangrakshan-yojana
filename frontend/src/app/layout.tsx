@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Noto_Serif } from "next/font/google";
 import "./globals.css";
 import { OfficeProvider } from "@/lib/office-context";
 import { AppShell } from "@/components/layout/AppShell";
@@ -13,6 +13,14 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+// v7 Daftar UI: serif for the Morning Gazette masthead, headlines and stamps only
+const notoSerif = Noto_Serif({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-noto-serif",
   display: "swap",
 });
 
@@ -32,7 +40,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${notoSerif.variable}`}
       suppressHydrationWarning
     >
       <head>

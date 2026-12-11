@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 
 export interface AgentAvatarProps {
-  agentId: "vidhayak_ji" | "collector_sahab" | "pa_sir" | "ysy_logo";
+  agentId: "vidhayak_ji" | "collector_sahab" | "pa_sir" | "ysy_logo" | "lokpal"; // v7: Lokpal
   status?: "sleeping" | "working" | "attention" | "error";
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
@@ -14,6 +14,7 @@ const AVATAR_SRC_MAP: Record<AgentAvatarProps["agentId"], string> = {
   vidhayak_ji: "/avatars/vidhayak-ji.png",
   collector_sahab: "/avatars/collector-sahab.png",
   pa_sir: "/avatars/pa-sir.png",
+  lokpal: "/avatars/lokpal.png", // v7
 };
 
 const AVATAR_ALT_MAP: Record<AgentAvatarProps["agentId"], string> = {
@@ -21,6 +22,7 @@ const AVATAR_ALT_MAP: Record<AgentAvatarProps["agentId"], string> = {
   vidhayak_ji: "Vidhayak Ji",
   collector_sahab: "Collector Sahab",
   pa_sir: "PA Sir",
+  lokpal: "Lokpal", // v7
 };
 
 const SIZE_CONFIG: Record<
@@ -71,6 +73,13 @@ function PixelFallbackSvg({
       face: "#E8C39E",
       coat: "#3B5978",
       accent: "#FFFFFF",
+    },
+    lokpal: {
+      bg: "#7E688E",
+      hat: "#F2EEE4",
+      face: "#C98A5E",
+      coat: "#4B4650",
+      accent: "#F2EEE4",
     },
   };
 

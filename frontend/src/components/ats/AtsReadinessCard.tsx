@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { AtsCheck, AtsReadiness } from "@/lib/types-ats";
 import { ScoreBar, ScoreRing } from "./atsUi";
+import { ShareCardButton } from "@/components/share/ShareCardButton"; // v7 Share cards
 
 function CheckIcon({ check }: { check: AtsCheck }) {
   const map: Record<AtsCheck["status"], { sym: string; cls: string; title: string }> = {
@@ -116,6 +117,16 @@ export function AtsReadinessCard({ refreshKey }: { refreshKey: string }) {
               <span className="text-[11px] text-[#9A9389]">
                 {data.source_file ? `Checked: ${data.source_file}` : "Checked: resume text"}
               </span>
+              <ShareCardButton
+                compact
+                label="Share score"
+                filename="ysy-ats-readiness.png"
+                spec={{
+                  kind: "ats",
+                  score: data.score,
+                  categories: data.breakdown.map((c) => ({ label: c.label, score: c.score, max: c.max })),
+                }}
+              />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               {data.breakdown.map((cat) => (

@@ -92,6 +92,8 @@ export interface DashboardCounts {
   /** v6.1.0: jobs scraped today with match_score >= strong_match_score (not dismissed) */
   strong_today?: number;
   jobs_applied?: number;
+  applications_open?: number; // v7 File Movement: open applications (not closed)
+  checkins_due?: number; // v7: "Did they reply?" check-ins waiting
 }
 
 /** v6.1.0: one of today's best matches, for the Home Office "Today's hunt" card */
@@ -119,6 +121,7 @@ export interface DashboardSummary {
     anthropic_api_ready?: boolean;
   };
   profile_configured: boolean;
+  gazette?: import("./types-v7").GazetteData; // v7 Morning Gazette
 }
 
 export interface UserProfile {
@@ -162,6 +165,7 @@ export interface HuntRun {
   jobs_new: number;
   duplicates_skipped: number;
   ask_me_created: number;
+  source_counts?: Record<string, number>; // v7 Gazette: jobs per source in this hunt
   warnings?: string[];
   error?: string;
   started_at?: string;
@@ -205,6 +209,8 @@ export interface JobOut {
   fit_score?: number | null; // v6 ats: quick Job Fit 0-100 (null until computed)
   /** v6.1.0: where match_score came from; 'heuristic' = keyword estimate (AI scoring failed or was skipped) */
   score_source?: "llm" | "heuristic" | "";
+  ghost_risk?: "none" | "maybe" | "likely"; // v7 Ghost-job signals
+  ghost_flags?: string[];
 }
 
 // v6 India

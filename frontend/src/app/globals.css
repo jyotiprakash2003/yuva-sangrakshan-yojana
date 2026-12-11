@@ -33,6 +33,7 @@
 
   --font-sans: var(--font-inter), "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-noto-serif), "Noto Serif", Georgia, "Times New Roman", serif;
 
   --radius-card: 10px;
   --radius-control: 8px;
@@ -294,4 +295,79 @@ html.dark *::-webkit-scrollbar-thumb {
 
 html.dark *::-webkit-scrollbar-thumb:hover {
   background-color: #554F46;
+}
+
+/* ── v7 Daftar UI: stamps, files, gazette (stepped motion, matches the pixel avatars) ── */
+@keyframes ysy-stamp-press {
+  0% {
+    transform: scale(1.45) rotate(var(--ysy-stamp-rot, -4deg));
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.94) rotate(var(--ysy-stamp-rot, -4deg));
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(var(--ysy-stamp-rot, -4deg));
+    opacity: 1;
+  }
+}
+
+.ysy-stamp {
+  transform: rotate(var(--ysy-stamp-rot, -4deg));
+}
+
+.ysy-stamp-press {
+  animation: ysy-stamp-press 0.24s steps(3, end) both;
+}
+
+@keyframes ysy-file-in {
+  0% {
+    transform: translateX(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.ysy-file-in {
+  animation: ysy-file-in 0.2s steps(3, end) both;
+}
+
+@keyframes ysy-confetti-fall {
+  0% {
+    transform: translateY(-12px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(70px);
+    opacity: 0;
+  }
+}
+
+.ysy-confetti {
+  animation: ysy-confetti-fall 0.9s steps(6, end) forwards;
+}
+
+.ysy-gazette-rule {
+  border-top: 3px double #1C1917;
+}
+
+html.dark .ysy-gazette-rule {
+  border-top-color: #F3EFE8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ysy-stamp-press,
+  .ysy-file-in,
+  .ysy-confetti,
+  .ysy-pixel-working,
+  .ysy-pixel-zzz {
+    animation: none !important;
+  }
+  .ysy-confetti {
+    display: none;
+  }
 }

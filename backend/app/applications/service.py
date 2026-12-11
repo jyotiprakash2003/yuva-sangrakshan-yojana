@@ -420,6 +420,11 @@ def update_meta(job_id: str, *, applied_via: str | None = None, resume_version_i
         if resume_version_id is not None:
             if resume_version_id == "base":
                 conn.execute("UPDATE application_meta SET resume_version_id = NULL WHERE job_id = ?", (job_id,))
+            elif resume_version_id == "tailored":
+                row = conn.execute("SELECT id FROM tailored_resumes WHERE job_id = ?", (job_id,)).fetchone()
+                if row is None:
+                    raise ApplicationError("There's no tailored resume for this job yet.")
+                conn.execute("UPDATE application_meta SET resume_version_id = ? WHERE job_id = ?", (row["id"], job_id))
             else:
                 ok = conn.execute(
                     "SELECT 1 FROM tailored_resumes WHERE id = ? AND job_id = ?", (resume_version_id, job_id)
