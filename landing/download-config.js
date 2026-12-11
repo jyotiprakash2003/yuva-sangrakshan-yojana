@@ -5,7 +5,7 @@
  * Every download button, filename, version badge, file size, OS badge,
  * and SHA-256 checksum on index.html reads from `window.YSY_DOWNLOAD`.
  *
- * RELEASE PLACEHOLDERS (fill before deploying v7.0.0):
+ * RELEASE PLACEHOLDERS (fill before deploying a release):
  *   __WIN_SETUP_SIZE__    e.g. "46.10 MB"   (Setup.exe size)
  *   __WIN_ZIP_SIZE__      e.g. "58.02 MB"   (portable ZIP size)
  *   __WIN_SETUP_SHA256__  64-char SHA-256 of the Setup.exe
@@ -21,9 +21,9 @@ window.YSY_DOWNLOAD = {
   installerUrl: "./downloads/YuvaSangrakshanYojana-Setup-v7.0.0.exe",
   portableZipFilename: "YuvaSangrakshanYojana-Windows-v7.0.0.zip",
   portableZipUrl: "./downloads/YuvaSangrakshanYojana-Windows-v7.0.0.zip",
-  installerSizeLabel: "__WIN_SETUP_SIZE__",
-  portableZipSizeLabel: "__WIN_ZIP_SIZE__",
-  sha256: "__WIN_SETUP_SHA256__",
+  installerSizeLabel: "59.34 MB",
+  portableZipSizeLabel: "74.24 MB",
+  sha256: "7A89668134DA5414094F034A063950378D5DE996191CC6EFC6AD026A137F0E27",
   osRequirement: "Windows 10 / 11 (64-bit)",
 
   // macOS Beta (unsigned DMGs built by CI, hosted on GitHub Releases)
