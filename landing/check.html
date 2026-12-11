@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Is this job offer fake? Free job scam checker for India · YSY</title>
+  <meta name="description" content="Paste a job message from WhatsApp, Telegram, SMS or email and see in seconds whether it shows the signs of a job scam: registration fees, WhatsApp-only contact, fake big-brand recruiters. Free, nothing is stored.">
+  <link rel="icon" type="image/png" href="./assets/avatars/ysy-logo.png">
+  <meta property="og:title" content="Is this job offer fake? Check it free">
+  <meta property="og:description" content="Before you pay any job 'registration fee', paste the message here. Free, private, no sign-up.">
+  <meta property="og:image" content="./assets/avatars/lokpal.png">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ysy_landing_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Noto+Serif:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .ck-wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+    .ck-kicker { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-secondary); }
+    .ck-kicker img { width: 40px; height: 40px; border-radius: 8px; image-rendering: pixelated; }
+    .ck-title { font-family: "Noto Serif", Georgia, serif; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 14px 0 8px; color: var(--text-primary); }
+    .ck-lead { color: var(--text-secondary); font-size: 16px; margin: 0 0 22px; }
+    .ck-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; }
+    .ck-card label { display: block; font-weight: 600; font-size: 14px; color: var(--text-primary); margin-bottom: 8px; }
+    .ck-card textarea { width: 100%; min-height: 190px; resize: vertical; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-recessed); color: var(--text-primary); font: 15px/1.5 var(--font-sans); padding: 12px; }
+    .ck-card textarea:focus { outline: none; border-color: var(--accent); }
+    .ck-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+    .ck-note { font-size: 12.5px; color: var(--text-muted); }
+    .ck-result { margin-top: 18px; position: relative; overflow: hidden; }
+    .ck-stamp { display: inline-block; font-family: "Noto Serif", Georgia, serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; font-size: 26px; padding: 6px 14px; border: 3px solid currentColor; border-radius: 5px; transform: rotate(-4deg); opacity: 0.9; }
+    .ck-stamp span { display: inline-block; border: 1px solid currentColor; border-radius: 3px; padding: 2px 8px; }
+    .ck-press { animation: ck-press 0.24s steps(3, end) both; }
+    @keyframes ck-press { 0% { transform: scale(1.45) rotate(-4deg); opacity: 0; } 60% { transform: scale(0.94) rotate(-4deg); opacity: 1; } 100% { transform: scale(1) rotate(-4deg); opacity: 0.9; } }
+    @media (prefers-reduced-motion: reduce) { .ck-press { animation: none; } }
+    .ck-high { color: #B42318; } html.dark .ck-high { color: #F98078; }
+    .ck-caution { color: #9A6300; } html.dark .ck-caution { color: #F2C14E; }
+    .ck-none { color: #1E7A44; } html.dark .ck-none { color: #5BD38A; }
+    .ck-reasons { margin: 14px 0 0; padding-left: 20px; color: var(--text-primary); font-size: 15px; }
+    .ck-reasons li { margin: 4px 0; }
+    .ck-advice { margin-top: 14px; border-radius: var(--radius-md); padding: 12px 14px; font-size: 14px; }
+    .ck-advice.high { background: #FDECEC; color: #B42318; border: 1px solid #F6C8C5; }
+    .ck-advice.caution { background: var(--badge-amber-bg); color: var(--badge-amber-text); border: 1px solid var(--badge-amber-border); }
+    .ck-advice.none { background: var(--badge-success-bg); color: var(--badge-success-text); border: 1px solid var(--badge-success-border); }
+    html.dark .ck-advice.high { background: #2A1614; color: #F98078; border-color: #5A2A26; }
+    .ck-error { margin-top: 12px; color: #B42318; font-size: 14px; }
+    .ck-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .ck-cta { margin-top: 28px; display: flex; gap: 14px; align-items: center; }
+    .ck-cta img { width: 56px; height: 56px; border-radius: 10px; image-rendering: pixelated; flex-shrink: 0; }
+    .ck-faq { margin-top: 40px; }
+    .ck-faq h2 { font-family: "Noto Serif", Georgia, serif; font-size: 24px; color: var(--text-primary); }
+    .ck-faq details { border-top: 1px solid var(--border); padding: 12px 0; }
+    .ck-faq summary { cursor: pointer; font-weight: 600; color: var(--text-primary); }
+    .ck-faq p { color: var(--text-secondary); margin: 8px 0 0; }
+    .ck-disclaimer { margin-top: 32px; font-size: 12.5px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 14px; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Is it normal to pay a registration fee for a job?",
+       "acceptedAnswer": {"@type": "Answer", "text": "No. Real employers do not charge candidates registration, training, security, laptop or ID-card fees. A request to pay before joining is the most common sign of a job scam in India."}},
+      {"@type": "Question", "name": "Are jobs offered only on Telegram or WhatsApp safe?",
+       "acceptedAnswer": {"@type": "Answer", "text": "Be careful. Real companies use their own careers page or official email. 'Apply only on Telegram' and task-based 'like and earn' jobs are common scams."}},
+      {"@type": "Question", "name": "What should I do if I was cheated by a fake job offer?",
+       "acceptedAnswer": {"@type": "Answer", "text": "Report it at cybercrime.gov.in or call 1930, the national cyber-crime helpline. Do not pay more money to 'get your deposit back'."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Yuva Sangrakshan Yojana home">
+        <img class="brand-logo pixel-art" src="./assets/avatars/ysy-logo.png" alt="" width="32" height="32">
+        <span>Yuva Sangrakshan Yojana</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./">Home</a>
+        <a href="./#whats-new">What&apos;s New</a>
+        <a href="./#install-guide">Download</a>
+        <a href="https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="ck-wrap">
+    <div class="ck-kicker">
+      <img src="./assets/avatars/lokpal.png" alt="Lokpal, YSY's scam inspector" width="40" height="40">
+      <span>Lokpal&apos;s free job scam check</span>
+    </div>
+    <h1 class="ck-title">Is this job offer a scam?</h1>
+    <p class="ck-lead">Paste the job message, WhatsApp forward, SMS or email. You&apos;ll see the warning signs in a second. Nothing you paste is stored.</p>
+
+    <form class="ck-card" id="ck-form" novalidate>
+      <label for="ck-text">Job message</label>
+      <textarea id="ck-text" maxlength="8000" placeholder="Example: Urgent hiring! Work from home data entry. Earn ₹35,000/month. Pay ₹1,499 registration fee to get your ID card. Contact on WhatsApp only." required></textarea>
+      <div class="ck-row">
+        <span class="ck-note">Works with English, Hinglish and Hindi. Up to 8,000 characters.</span>
+        <button class="btn btn--primary" type="submit" id="ck-submit">Check this job</button>
+      </div>
+      <div class="ck-error" id="ck-error" role="alert" hidden></div>
+    </form>
+
+    <section class="ck-card ck-result" id="ck-result" hidden aria-live="polite">
+      <div id="ck-stamp"></div>
+      <ul class="ck-reasons" id="ck-reasons"></ul>
+      <div class="ck-advice" id="ck-advice"></div>
+      <div class="ck-actions">
+        <a class="btn btn--primary" id="ck-wa" target="_blank" rel="noopener noreferrer" href="#">Share this checker on WhatsApp</a>
+        <button class="btn btn--secondary" type="button" id="ck-copy">Copy link</button>
+        <button class="btn btn--secondary" type="button" id="ck-again">Check another</button>
+      </div>
+      <p class="ck-note" style="margin-top:10px">Sharing sends only the link to this page, never the message you pasted.</p>
+    </section>
+
+    <div class="ck-cta">
+      <img src="./assets/avatars/ysy-logo.png" alt="" width="56" height="56">
+      <div>
+        <strong style="color: var(--text-primary)">YSY checks every job like this, every morning.</strong>
+        <div class="ck-note" style="font-size:14px">A free desktop app for Indian freshers: finds jobs, ranks them against your resume and flags scams before you see them.
+          <a href="./#install-guide">Download free for Windows or Mac →</a></div>
+      </div>
+    </div>
+
+    <section class="ck-faq" aria-label="Questions about job scams">
+      <h2>Common questions</h2>
+      <details>
+        <summary>Is it normal to pay a registration fee for a job?</summary>
+        <p>No. Real employers don&apos;t charge registration, training, security, laptop or ID-card fees. Being asked to pay before joining is the most common sign of a job scam in India.</p>
+      </details>
+      <details>
+        <summary>Are jobs offered only on Telegram or WhatsApp safe?</summary>
+        <p>Be careful. Real companies use their own careers page or official email. &ldquo;Apply only on Telegram&rdquo; and &ldquo;like videos and earn&rdquo; tasks are common scams.</p>
+      </details>
+      <details>
+        <summary>The message uses a big company name. Is that proof it&apos;s real?</summary>
+        <p>No. Scammers often use names like TCS, Infosys or Amazon with a Gmail or Yahoo address. Check the job on the company&apos;s own careers website.</p>
+      </details>
+      <details>
+        <summary>No warning signs were found. Is the job definitely real?</summary>
+        <p>Not necessarily. This check looks for common scam patterns. Still verify the company, apply only through official links, and never share OTPs or bank details.</p>
+      </details>
+      <details>
+        <summary>I already paid. What now?</summary>
+        <p>Report it at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a> or call 1930 as soon as possible. Don&apos;t pay more to &ldquo;get your deposit back&rdquo;.</p>
+      </details>
+    </section>
+
+    <p class="ck-disclaimer">
+      YSY is an independent open-source project. It is not a government scheme and is not affiliated with any government body.
+      This check uses the same rules as the YSY app and gives an indication, not a guarantee.
+    </p>
+  </main>
+
+  <script src="./check.js" defer></script>
+</body>
+</html>

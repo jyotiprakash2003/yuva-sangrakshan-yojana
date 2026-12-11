@@ -45,6 +45,19 @@ _FEE_PATTERNS = [
     re.compile(r"\b(?:upfront|advance)\s+(?:payment|fee|amount)\b", re.IGNORECASE),
     re.compile(r"\b(?:buy|purchase)\s+(?:a\s+|our\s+|the\s+)?(?:starter\s+)?(?:kit|product|course|package)\b", re.IGNORECASE),
     re.compile(r"\binvestment\s+(?:required|needed|of)\b", re.IGNORECASE),
+    # v7: Hinglish and Hindi (WhatsApp job forwards are often written this way)
+    re.compile(
+        r"\b(?:registration|joining|training|security|kit)\s+(?:shulk|fees?|charge|paise)\s+"
+        r"(?:jama|dena|dene|bhejo|bhejna|bhejein|pay)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(?:\b(?:fees?|shulk|paise|rupaye|rupees|rs\.?)|₹\s*\d[\d,]*)\s+jama\s+(?:karein|karen|karo|karna|kare|krna)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\b(?:pehle|advance\s+mein)\s+(?:paise|payment|fees?)\s+(?:dena|bhejo|bhejna|jama)\b", re.IGNORECASE),
+    re.compile(r"(?:पंजीकरण|रजिस्ट्रेशन|ज्वाइनिंग|प्रशिक्षण|सिक्योरिटी)\s*(?:शुल्क|फीस|चार्ज)"),
+    re.compile(r"(?:फीस|शुल्क|पैसे|रुपये)\s*जमा\s*(?:करें|करना|करो|करे)"),
 ]
 # Disclaimers like "no registration fee" / "we never charge any fee" must not trigger.
 _NEGATION_BEFORE_RE = re.compile(
@@ -53,6 +66,8 @@ _NEGATION_BEFORE_RE = re.compile(
     re.IGNORECASE,
 )
 _NEGATION_AFTER_RE = re.compile(r"^[^.!?\n]{0,40}\b(?:not\s+(?:required|needed|applicable|charged)|is\s+free|waived|reimbursed|will\s+be\s+reimbursed|paid\s+by\s+(?:the\s+)?company)\b", re.IGNORECASE)
+# v7: Hinglish / Hindi "no fee" right after the fee phrase ("registration fees nahi", "फीस नहीं")
+_NEGATION_AFTER_HI_RE = re.compile(r"^\s{0,3}(?:(?:nahi|nahin|nhi|nai)\b|bilkul\s+(?:free|nahi)\b|नहीं|नही)", re.IGNORECASE)
 # Government recruitment notices legitimately list an application/exam fee: caution, not high.
 _APPLICATION_FEE_RE = re.compile(r"\b(?:application|exam|examination)\s+(?:fee|fees|charges?)\b", re.IGNORECASE)
 
@@ -141,7 +156,7 @@ def _fee_hits(text: str) -> list[str]:
         for m in pat.finditer(text):
             before = text[max(0, m.start() - 60) : m.start()]
             after = text[m.end() : m.end() + 60]
-            if _NEGATION_BEFORE_RE.search(before) or _NEGATION_AFTER_RE.search(after):
+            if _NEGATION_BEFORE_RE.search(before) or _NEGATION_AFTER_RE.search(after) or _NEGATION_AFTER_HI_RE.search(after):
                 continue
             hits.append(m.group(0).strip())
     return hits

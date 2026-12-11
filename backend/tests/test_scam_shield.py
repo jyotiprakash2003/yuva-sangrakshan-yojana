@@ -147,3 +147,23 @@ def test_assess_is_deterministic_and_tolerates_html_and_missing_fields():
     b = assess(dict(job))
     assert a == b and a[0] == "high"
     assert assess({}) == ("caution", ["No company name given"])
+
+
+# v7: Hinglish / Hindi fee demands (WhatsApp forwards) and their disclaimers
+@pytest.mark.parametrize(
+    "desc",
+    [
+        "Work from home job. Registration fees jama karein Rs 999 aur ID card milega.",
+        "Joining ke liye pehle paise bhejo 1500 GPay par.",
+        "₹1200 jama karo aur kal se kaam shuru.",
+        "घर बैठे नौकरी। रजिस्ट्रेशन फीस ₹999 जमा करें।",
+    ],
+)
+def test_hinglish_and_hindi_fee_demands_are_high(desc: str) -> None:
+    risk, reasons = assess(_job("Part Time Job", "Easy Earn", desc))
+    assert risk == "high", reasons
+
+
+def test_hinglish_no_fee_disclaimer_is_not_flagged() -> None:
+    risk, _ = assess(_job("Software Trainee", "Odisha Tech", "Koi registration fees nahi. We never charge any fee."))
+    assert risk == "none"

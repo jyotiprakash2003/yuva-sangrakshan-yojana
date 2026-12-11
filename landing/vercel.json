@@ -48,5 +48,11 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/check.py": {
+      "includeFiles": "api/_scam_shield.py",
+      "maxDuration": 10
+    }
+  }
 }
