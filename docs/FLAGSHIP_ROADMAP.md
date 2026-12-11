@@ -7,6 +7,21 @@ Do them in order. Later features depend on earlier ones: Jawab needs the Applica
 
 ---
 
+## Status (2026-12-11): v7.0.0 shipped
+
+**In v7.0.0:** A2 notice (app About, installer, website), B1 web scam checker (`/check`, stores nothing, no counters), B2 share cards, C1 Applications register ("File Movement"), C2 ghost-job signals, C3 Daftar UI (Morning Gazette, Triage mode, stamps, File Movement board), D1b Lokpal, `features` kill switches in `latest.json`, MCP `record_outcome`, Hinglish/Hindi fee patterns in the scam shield.
+
+**Changed from the plan while building:**
+- Check-ins are **not** stored as Ask Me items. Resolving an Ask Me item changes the job's status to saved/dismissed, which is wrong for a check-in. They live in `application_meta.next_checkin_at` and appear as their own section in the Inbox and on File Movement.
+- Share-card PNGs are saved through `POST /api/share/stage` + `GET /api/share/{id}` (attachment), the same download path resume export uses, instead of relying on blob-URL downloads in pywebview.
+- The web checker has no Redis counters or firewall rate limit (both need Vercel set-up by the founder).
+- The 30-day auto-ghost only files an application after its check-in was ignored for 5 days, so applications migrated from v6 are asked about once before being filed.
+
+**Moved to v7.1 (needs the founder):** Vercel storage (Neon/Upstash/Blob) for Jawab Index, community scam registry and install counts; Vercel Web Analytics; lawyer review before company-level Jawab results; a firewall rate limit on `/api/check`.
+**Later / skipped for now:** code signing, YSY Plus and payments, Campus edition, Fit calibration, Jawab Verified, data reports.
+
+---
+
 ## Contents
 
 0. [Where we are and the rules for a live app](#0-where-we-are-and-the-rules-for-a-live-app)

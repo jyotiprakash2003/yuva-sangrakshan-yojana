@@ -1,23 +1,29 @@
 {
-  "version": "6.1.0",
-  "released_at": "2026-12-08",
-  "notes_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/tag/v6.1.0",
+  "version": "7.0.0",
+  "released_at": "2026-12-12",
+  "notes_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/tag/v7.0.0",
   "highlights": [
-    "Update YSY from inside the app (Windows: one click; Mac: download link)",
-    "Home Office leads with today's jobs and best matches",
-    "Ask Me only holds real decisions; Prepare application drafts your kit",
-    "Resume tips quote your own resume"
+    "Morning Gazette: Home opens with what happened while you slept",
+    "File Movement: track replies, interviews and offers after you apply, with check-ins and follow-up drafts",
+    "Triage mode: clear today's jobs one at a time (A prepare, S save, D dismiss)",
+    "Meet Lokpal: scam and ghost-job checks on every job, no AI needed",
+    "Share cards for your ATS score, Job Fit jump, scam warnings and offers"
   ],
   "min_supported_version": "6.0.0",
   "windows": {
-    "setup_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.1.0/YuvaSangrakshanYojana-Setup-v6.1.0.exe",
-    "setup_sha256": "3b2e52bfc81b93d30e562f19675de6552b3d4dab62e3a21791e7f93958dbf793",
-    "setup_size": 61712285
+    "setup_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v7.0.0/YuvaSangrakshanYojana-Setup-v7.0.0.exe",
+    "setup_sha256": "7a89668134da5414094f034a063950378d5de996191cc6efc6ad026a137f0e27",
+    "setup_size": 62224159
   },
   "mac": {
-    "version": "6.1.0",
-    "arm64_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.1.0/YuvaSangrakshanYojana-macOS-arm64-v6.1.0.dmg",
-    "x64_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v6.1.0/YuvaSangrakshanYojana-macOS-x64-v6.1.0.dmg",
+    "version": "7.0.0",
+    "arm64_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v7.0.0/YuvaSangrakshanYojana-macOS-arm64-v7.0.0.dmg",
+    "x64_url": "https://github.com/jyotiprakash2003/yuva-sangrakshan-yojana/releases/download/v7.0.0/YuvaSangrakshanYojana-macOS-x64-v7.0.0.dmg",
     "download_page": "https://yuva-sangrakshan-yojana.vercel.app/#download"
+  },
+  "features": {
+    "share_cards": true,
+    "ghost_signals": true,
+    "checkin_notifications": true
   }
 }
