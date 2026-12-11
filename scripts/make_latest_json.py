@@ -55,6 +55,9 @@ def release_assets(tag: str) -> set[str]:
         return set()
 
 
+DEFAULT_FEATURES = {"share_cards": True, "ghost_signals": True, "checkin_notifications": True}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--highlight", action="append", default=[], help="One line for the update banner (repeatable).")
@@ -106,6 +109,9 @@ def main() -> int:
             "setup_size": setup.stat().st_size,
         },
         "mac": mac,
+        # v7 kill switches: kept from the previous manifest so a switch turned off stays off.
+        # Edit landing/latest.json and redeploy the website to change one without a release.
+        "features": dict(previous.get("features") or DEFAULT_FEATURES),
     }
     text = json.dumps(manifest, indent=2) + "\n"
     for out in (ROOT / "dist" / "latest.json", landing_json):

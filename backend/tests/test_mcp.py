@@ -185,7 +185,8 @@ def test_stdio_lists_tools_resources_prompts() -> None:
     tools, resources, prompts = _call(go)
     expected_read = {"search_jobs", "get_job", "list_applications", "get_profile", "get_hunt_status",
                      "get_ats_readiness", "get_job_fit"}
-    expected_write = {"update_application_status", "tailor_resume", "deep_job_fit", "paste_job", "start_hunt", "stop_hunt"}
+    expected_write = {"update_application_status", "tailor_resume", "deep_job_fit", "paste_job", "start_hunt", "stop_hunt",
+                      "record_outcome"}
     assert expected_read | expected_write <= set(tools)
     for name in expected_read:
         assert tools[name].annotations.read_only_hint is True, name

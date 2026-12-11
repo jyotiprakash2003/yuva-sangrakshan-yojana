@@ -463,8 +463,51 @@ async def get_dashboard_summary() -> dict[str, Any]:
             "ORDER BY match_score DESC, scraped_at DESC LIMIT 3",
             (today_start,),
         ).fetchall()
+        # v7 Morning Gazette + Lokpal: what was stopped at the gate today
+        scams_today = int(
+            conn.execute(
+                "SELECT COUNT(*) AS c FROM jobs WHERE scraped_at >= ? AND COALESCE(scam_risk, 'none') = 'high'",
+                (today_start,),
+            ).fetchone()["c"]
+        )
+        ghosts_today = int(
+            conn.execute(
+                "SELECT COUNT(*) AS c FROM jobs WHERE scraped_at >= ? AND COALESCE(ghost_risk, 'none') = 'likely'",
+                (today_start,),
+            ).fetchone()["c"]
+        )
+        lokpal_row = conn.execute(
+            "SELECT id, title, company, scam_risk, scam_flags_json, ghost_risk, ghost_flags_json FROM jobs "
+            "WHERE scraped_at >= ? AND (COALESCE(scam_risk, 'none') = 'high' OR COALESCE(ghost_risk, 'none') = 'likely') "
+            "ORDER BY CASE WHEN scam_risk = 'high' THEN 0 ELSE 1 END, scraped_at DESC LIMIT 1",
+            (today_start,),
+        ).fetchone()
+        new_today_untriaged = int(
+            conn.execute(
+                "SELECT COUNT(*) AS c FROM jobs WHERE scraped_at >= ? AND status = 'new' "
+                "AND COALESCE(scam_risk, 'none') != 'high' AND COALESCE(ghost_risk, 'none') != 'likely'",
+                (today_start,),
+            ).fetchone()["c"]
+        )
     finally:
         conn.close()
+
+    from app.applications import service as applications  # v7
+
+    open_apps = await asyncio.to_thread(applications.list_applications)
+    open_apps = [a for a in open_apps if a["desk"] != "closed"]
+    checkins_due = sum(1 for a in open_apps if a["checkin_due"])
+    lokpal_notice = None
+    if lokpal_row is not None:
+        is_scam = (lokpal_row["scam_risk"] or "none") == "high"
+        flags = json.loads((lokpal_row["scam_flags_json"] if is_scam else lokpal_row["ghost_flags_json"]) or "[]")
+        lokpal_notice = {
+            "job_id": lokpal_row["id"],
+            "title": lokpal_row["title"],
+            "company": lokpal_row["company"],
+            "kind": "scam" if is_scam else "ghost",
+            "reason": (flags[0] if flags else ""),
+        }
 
     profile_configured = bool(
         (profile.get("resume_text") or "").strip()
@@ -484,6 +527,26 @@ async def get_dashboard_summary() -> dict[str, Any]:
             "ask_me_pending": ask_me_pending,
             "strong_today": strong_today,
             "jobs_applied": jobs_applied,
+            "applications_open": len(open_apps),  # v7
+            "checkins_due": checkins_due,  # v7
+        },
+        # v7 Morning Gazette
+        "gazette": {
+            "scams_today": scams_today,
+            "ghosts_today": ghosts_today,
+            "untriaged_today": new_today_untriaged,
+            "pending_files": [
+                {
+                    "job_id": a["job_id"],
+                    "title": a["title"],
+                    "company": a["company"],
+                    "stage": a["stage"],
+                    "days_in_stage": a["days_in_stage"],
+                    "checkin_due": a["checkin_due"],
+                }
+                for a in open_apps[:4]
+            ],
+            "lokpal_notice": lokpal_notice,
         },
         "strong_match_score": STRONG_MATCH_SCORE,
         "top_today": [
@@ -1278,6 +1341,7 @@ async def list_jobs(
     opportunity_type: str = Query("all"),
     max_applicants: int | None = Query(None, ge=1, le=10000),
     scam: str = Query("all"),  # v6 Scam shield: all | hide_high | risky
+    ghost: str = Query("all"),  # v7 Ghost-job signals: all | hide_likely | flagged
     sort_by: str = Query("score"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -1349,6 +1413,13 @@ async def list_jobs(
         clauses.append("COALESCE(j.scam_risk, 'none') != 'high'")
     elif scam_mode == "risky":
         clauses.append("COALESCE(j.scam_risk, 'none') IN ('caution', 'high')")
+
+    # v7 Ghost-job signals filter
+    ghost_mode = (ghost or "all").strip().lower()
+    if ghost_mode == "hide_likely":
+        clauses.append("COALESCE(j.ghost_risk, 'none') != 'likely'")
+    elif ghost_mode == "flagged":
+        clauses.append("COALESCE(j.ghost_risk, 'none') IN ('maybe', 'likely')")
 
     sb = (sort_by or "score").strip().lower()
     if sb == "newest":
@@ -1494,10 +1565,15 @@ async def submit_feedback(body: FeedbackSubmitRequest) -> dict[str, Any]:
 async def patch_job_status(job_id: str, body: JobPatchRequest) -> dict[str, Any]:
     conn = get_connection()
     try:
+        prev = conn.execute("SELECT status FROM jobs WHERE id = ?", (job_id,)).fetchone()
         cur = conn.execute("UPDATE jobs SET status = ? WHERE id = ?", (body.status, job_id))
         conn.commit()
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
+        # v7 Applications register: 'applied' opens a file; moving back before any reply closes it again
+        from app.applications import service as applications
+
+        applications.on_job_status_change(conn, job_id, prev["status"] if prev else None, body.status)
         row = conn.execute(
             """
             SELECT j.*,

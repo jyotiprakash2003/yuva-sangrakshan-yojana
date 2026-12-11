@@ -112,6 +112,19 @@ async def _startup_scam_backfill() -> None:
         logger.exception("Scam shield backfill failed")
 
 
+async def _startup_ghost_backfill() -> None:
+    """v7 Ghost-job signals: assess jobs saved before v7 once, off the startup path."""
+    from app.scrapers.ghost_signals import backfill
+
+    await asyncio.sleep(4)
+    try:
+        n = await asyncio.to_thread(backfill)
+        if n:
+            logger.info("Ghost-job backfill assessed %d job(s)", n)
+    except Exception:
+        logger.exception("Ghost-job backfill failed")
+
+
 def _start_update_checks() -> "asyncio.Task[None] | None":
     """v6.1.0: tidy up after an update, then check for new versions in the background."""
     import os
@@ -140,12 +153,14 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     start_background_scheduler()
     model_sync_task = asyncio.create_task(_startup_model_sync(), name="ysy_model_sync")
     scam_backfill_task = asyncio.create_task(_startup_scam_backfill(), name="ysy_scam_backfill")  # v6 Scam shield
+    ghost_backfill_task = asyncio.create_task(_startup_ghost_backfill(), name="ysy_ghost_backfill")  # v7
     update_task = _start_update_checks()  # v6.1.0 in-app updates
     try:
         yield
     finally:
         model_sync_task.cancel()
         scam_backfill_task.cancel()
+        ghost_backfill_task.cancel()
         if update_task is not None:
             update_task.cancel()
         await stop_background_scheduler()
@@ -184,6 +199,12 @@ app.include_router(platform_router)  # v6 mac/platform
 from app.api.update_routes import router as update_router  # noqa: E402  v6.1.0 in-app updates
 
 app.include_router(update_router)
+from app.api.application_routes import router as application_router  # noqa: E402  v7 Applications register
+
+app.include_router(application_router)
+from app.api.share_routes import router as share_router  # noqa: E402  v7 Share cards
+
+app.include_router(share_router)
 
 
 @app.get("/", include_in_schema=False)

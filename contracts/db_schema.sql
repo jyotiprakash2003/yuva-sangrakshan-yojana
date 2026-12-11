@@ -253,3 +253,35 @@ INSERT OR IGNORE INTO app_settings (key, value) VALUES
 ('auto_hunt_enabled', 'true'),
 ('last_auto_hunt_date', ''),
 ('walkthrough_completed', 'false');
+
+-- v7 Applications register ("File Movement"): what happened after Apply.
+-- jobs.status stays 'applied' for every stage from 'applied' on; the current stage is the latest event.
+CREATE TABLE IF NOT EXISTS application_events (
+    id TEXT PRIMARY KEY,
+    job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    stage TEXT NOT NULL CHECK (stage IN (
+        'applied', 'replied', 'assessment', 'interview', 'offer', 'accepted',
+        'rejected', 'ghosted', 'withdrawn', 'scam')),
+    occurred_at TEXT NOT NULL DEFAULT (datetime('now')),
+    source TEXT NOT NULL DEFAULT 'user' CHECK (source IN ('user', 'auto', 'mcp')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_app_events_job ON application_events(job_id, occurred_at);
+
+CREATE TABLE IF NOT EXISTS application_meta (
+    job_id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+    applied_via TEXT NOT NULL DEFAULT '',   -- company_site | linkedin_easy | naukri | referral | email | campus | other
+    resume_version_id TEXT,                 -- tailored_resumes.id that was sent; NULL = base resume
+    fit_score_at_apply INTEGER,
+    next_checkin_at TEXT,                   -- UTC 'YYYY-MM-DD HH:MM:SS'; NULL = no check-in due
+    checkin_step INTEGER NOT NULL DEFAULT 0,
+    follow_up_subject TEXT NOT NULL DEFAULT '',
+    follow_up_body TEXT NOT NULL DEFAULT '',
+    follow_up_created_at TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- v7 Ghost-job signals: columns added by init_db() migrations:
+--   jobs.posting_key TEXT        -- sha256(company|title|city), no URL, so reposts share a key
+--   jobs.ghost_risk TEXT NOT NULL DEFAULT 'none'   -- 'none' | 'maybe' | 'likely'
+--   jobs.ghost_flags_json TEXT NOT NULL DEFAULT '[]'

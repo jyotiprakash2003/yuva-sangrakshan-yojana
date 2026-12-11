@@ -65,6 +65,10 @@ _READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint
 _WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 
 JobStatus = Literal["new", "saved", "applied", "dismissed"]
+# v7 Applications register: what happened after Apply
+OutcomeStage = Literal[
+    "applied", "replied", "assessment", "interview", "offer", "accepted", "rejected", "ghosted", "withdrawn", "scam"
+]
 
 
 def _dump(data: Any) -> str:
@@ -155,6 +159,33 @@ def build_server(backend: YSYBackend | None = None) -> MCPServer:
         active = [j for j in jobs if (j.get("status") or "new") in ("new", "saved")]
         active.sort(key=_score, reverse=True)
         return active[:limit]
+
+    async def _application_stages() -> dict[str, dict[str, Any]]:
+        """v7: {job_id: {stage, days_in_stage}} from the live app, or read-only from the database."""
+        try:
+            if await be.is_running():
+                data = await be.request("GET", "/api/applications")
+                return {
+                    str(a["job_id"]): {"stage": a.get("stage"), "days_in_stage": a.get("days_in_stage")}
+                    for a in data.get("items", [])
+                }
+        except Exception:
+            pass
+        try:
+            conn = ro_connect()
+        except Exception:
+            return {}
+        try:
+            rows = conn.execute(
+                "SELECT e.job_id, e.stage FROM application_events e WHERE e.rowid = ("
+                "SELECT e2.rowid FROM application_events e2 WHERE e2.job_id = e.job_id "
+                "ORDER BY e2.occurred_at DESC, e2.created_at DESC, e2.rowid DESC LIMIT 1)"
+            ).fetchall()
+            return {str(r["job_id"]): {"stage": r["stage"]} for r in rows}
+        except Exception:  # database from before v7
+            return {}
+        finally:
+            conn.close()
 
     def _require_write() -> None:
         if not write_tools_enabled():
@@ -262,10 +293,17 @@ def build_server(backend: YSYBackend | None = None) -> MCPServer:
             buckets = [status] if status else ["applied", "saved"]
             result: dict[str, Any] = {}
             live_all = True
+            stages = await _application_stages() if "applied" in buckets else {}
             for b in buckets:
                 jobs, total, live = await _list_jobs(q=None, status=b, limit=200)
                 live_all = live_all and live
-                result[b] = {"count": total, "jobs": [compact_job(j) for j in jobs]}
+                compact = [compact_job(j) for j in jobs]
+                for c in compact:  # v7: the stage after Apply (replied, interview, offer, ghosted, ...)
+                    st = stages.get(str(c.get("id")))
+                    if st:
+                        c["application_stage"] = st["stage"]
+                        c["days_in_stage"] = st.get("days_in_stage")
+                result[b] = {"count": total, "jobs": compact}
             result["source"] = _source_note(live_all)
             return _dump(result)
         except Exception as exc:
@@ -381,6 +419,33 @@ def build_server(backend: YSYBackend | None = None) -> MCPServer:
             _require_write()
             job = await be.request("PATCH", f"/api/jobs/{job_id}", json_body={"status": status})
             return _dump({"ok": True, "job": compact_job(job)})
+        except Exception as exc:
+            raise _tool_error(exc) from exc
+
+    @server.tool(
+        title="Record what happened with an application",
+        description=(
+            "Record an outcome for a job the user applied to: replied, assessment, interview, offer, "
+            "accepted, rejected, ghosted, withdrawn or scam (or applied, to open the file). occurred_at is "
+            "optional (YYYY-MM-DD, default today). Only works when 'Allow changes' is on in YSY Settings."
+        ),
+        annotations=_WRITE,
+    )
+    async def record_outcome(
+        job_id: Annotated[str, Field(description="Job id")],
+        stage: Annotated[OutcomeStage, Field(description="What happened")],
+        occurred_at: Annotated[str | None, Field(description="Date, YYYY-MM-DD; default today")] = None,
+        note: Annotated[str, Field(description="Optional short note", max_length=500)] = "",
+    ) -> str:
+        try:
+            _require_write()
+            body: dict[str, Any] = {"stage": stage, "note": note}
+            if occurred_at:
+                body["occurred_at"] = occurred_at
+            out = await be.request("POST", f"/api/applications/{job_id}/events", json_body=body)
+            app_out = out.get("application") or {}
+            keep = ("job_id", "title", "company", "stage", "applied_at", "days_since_applied", "events")
+            return _dump({"ok": True, "application": {k: app_out.get(k) for k in keep}})
         except Exception as exc:
             raise _tool_error(exc) from exc
 

@@ -113,6 +113,17 @@ async def _scheduler_loop() -> None:
         except Exception:
             logger.exception("Background scheduler tick error")
 
+        # v7 Applications register: once a day, file ignored 30-day applications as ghosted and nudge check-ins
+        try:
+            if _is_onboarding_completed() and not _is_hunt_currently_running():
+                from app.applications.service import daily_tick
+
+                await asyncio.to_thread(daily_tick)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Applications daily tick error")
+
         await asyncio.sleep(30)
 
 

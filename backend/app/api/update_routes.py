@@ -84,3 +84,11 @@ async def background_update_checks(first_delay: float = 60.0) -> None:
         except Exception:
             logger.exception("Background update check failed")
         await asyncio.sleep(3600)
+
+
+@router.get("/features")
+async def get_features() -> dict[str, bool]:
+    """v7 kill switches from the cached latest.json (defaults when absent)."""
+    from app.features import all_features
+
+    return all_features()

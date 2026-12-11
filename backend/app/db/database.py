@@ -138,6 +138,18 @@ def init_db() -> None:
         # v6.1.0: where match_score came from ('llm' | 'heuristic'; '' = scored before v6.1.0)
         if "score_source" not in job_cols:
             conn.execute("ALTER TABLE jobs ADD COLUMN score_source TEXT NOT NULL DEFAULT ''")
+        # v7 Ghost-job signals: repost key + risk columns (index after the column exists)
+        if "posting_key" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN posting_key TEXT")
+        if "ghost_risk" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN ghost_risk TEXT NOT NULL DEFAULT 'none'")
+        if "ghost_flags_json" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN ghost_flags_json TEXT NOT NULL DEFAULT '[]'")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_posting_key ON jobs(posting_key)")
+        # v7 Applications register: open a file for every job marked Applied before v7 (once)
+        from app.applications.service import migrate_existing_applied
+
+        migrate_existing_applied(conn)
         # Idempotent v4 defaults for background mode, startup, and walkthrough
         for k, v in (
             ("run_in_background", "true"),
@@ -331,6 +343,9 @@ def serialize_job_row(row: sqlite3.Row | dict[str, Any], *, include_raw: bool = 
         "scam_flags": _safe_json_loads(r.get("scam_flags_json"), []),
         "fit_score": r.get("fit_score"),  # v6 ats: quick Job Fit (None until computed)
         "score_source": r.get("score_source") or "",  # v6.1.0: 'llm' | 'heuristic' | '' (older rows)
+        # v7 Ghost-job signals
+        "ghost_risk": r.get("ghost_risk") or "none",
+        "ghost_flags": _safe_json_loads(r.get("ghost_flags_json"), []),
     }
     if include_raw:
         out["description_raw"] = r.get("description_raw") or ""

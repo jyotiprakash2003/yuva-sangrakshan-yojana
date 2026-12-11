@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -19,6 +20,8 @@ from app.scrapers.jobspy_scraper import enrich_linkedin_applicants, scrape_jobsp
 from app.scrapers import india_prefilter  # v6 India: pre-filter, ATS filter, scam shield storage
 from app.scrapers.jobspy_scraper import default_country_for_profile, enrich_linkedin_jobs  # v6 India
 from app.scrapers.normalizer import is_safe_http_url, soft_dedupe_key
+
+logger = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -534,6 +537,20 @@ async def _run_morning_hunt_impl(
             from app.ats.service import ensure_fit_scores
 
             await asyncio.to_thread(ensure_fit_scores, [j["id"] for j in new_jobs])
+
+        # v7 Ghost-job signals: repost key + risk for the new jobs (and older copies of the same role)
+        from app.features import feature_enabled
+
+        if new_jobs and feature_enabled("ghost_signals"):
+            try:
+                from app.scrapers import ghost_signals
+
+                with _db_session() as conn:
+                    ghost_counts = ghost_signals.refresh_for_jobs(conn, [j["id"] for j in new_jobs])
+                if ghost_counts.get("likely"):
+                    india_notes.append(f"Lokpal: {ghost_counts['likely']} job(s) look like ghost postings (reposted or stale).")
+            except Exception:
+                logger.exception("Ghost-job signals failed (hunt continues)")
 
         # ── Step 4: Ready ───────────────────────────────────────────────────
         if warnings and jobs_found > 0:
