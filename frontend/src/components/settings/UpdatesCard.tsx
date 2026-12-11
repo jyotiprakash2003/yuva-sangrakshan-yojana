@@ -10,7 +10,12 @@ function when(ts: number): string {
 }
 
 export function UpdatesCard() {
-  const [status, setStatus] = useState<UpdateStatus | null>(null);
+  const [status, setStatusRaw] = useState<UpdateStatus | null>(null);
+  // v7.0.1: the card points to the banner, so make sure the banner has the same news.
+  const setStatus = (st: UpdateStatus | null) => {
+    setStatusRaw(st);
+    if (st?.available && typeof window !== "undefined") window.dispatchEvent(new Event("ysy-update-refresh"));
+  };
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
 

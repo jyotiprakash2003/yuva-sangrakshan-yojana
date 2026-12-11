@@ -75,8 +75,10 @@ export function UpdateBanner() {
       if (document.visibilityState === "visible") void load();
     };
     window.addEventListener("focus", onFocus);
+    window.addEventListener("ysy-update-refresh", onFocus); // the Settings card found an update
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      window.removeEventListener("ysy-update-refresh", onFocus);
       clearTimeout(afterFirstCheck);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisible);
