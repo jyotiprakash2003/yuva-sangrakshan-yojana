@@ -67,6 +67,20 @@ export function UpdateBanner() {
 
   useEffect(() => {
     void load();
+    // v7.0.1: the backend's first update check runs 60 s after launch, so ask again just after it,
+    // and whenever the window comes back to the front (the idle poll is 30 min).
+    const afterFirstCheck = setTimeout(() => void load(), 75_000);
+    const onFocus = () => void load();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(afterFirstCheck);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [load]);
 
   // Poll fast while something is moving, slowly otherwise (the backend caches the manifest for 12 h)
