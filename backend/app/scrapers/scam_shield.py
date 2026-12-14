@@ -7,6 +7,9 @@ Design rules:
 - No network, no LLM, no randomness: the same posting always gets the same verdict.
 - Conservative on legit jobs: mentioning a salary in ₹/Rs/LPA, a stipend, or a disclaimer such as
   "we never charge any fee" is *not* a signal. Only asking the candidate to pay is.
+- v8: payment verbs beyond "pay", Hinglish/Hindi amounts, OTP/ID-document requests, money-forwarding jobs,
+  invest-and-get-back schemes, and "earn X daily" (the word "daily" was never treated as per-day before).
+  Measure every change with ``python -I scripts/eval_scam_shield.py`` (labelled set in tests/data/scam_eval.jsonl).
 - "high" needs a strong signal (pay-to-join, task/like-and-earn scheme, Telegram/WhatsApp-only apply link,
   personal e-mail for a big brand, earn-₹X-daily-from-home) or three weaker ones together.
 """
@@ -31,8 +34,11 @@ _WS_RE = re.compile(r"\s+")
 _FEE_NOUN = (
     r"(?:registration|training|security|joining|processing|onboarding|interview|verification|"
     r"documentation|document|kit|laptop|uniform|id\s*card|certificate|certification|enrol?ment|admission|"
-    r"placement|refundable|caution|consultancy|service)\s*(?:fee|fees|charge|charges|deposit|amount|money)"
+    r"placement|refundable|caution|consultancy|service|gst|clearance|insurance|courier|stamp\s*duty)\s*(?:fee|fees|charge|charges|deposit|amount|money)"
 )
+_AMT_EN = r"(?:(?:₹|rs\.?|inr)\s*\d[\d,]*|\d[\d,]*\s*(?:/-|rs\b|rupees|rupaye|rupiya))"
+_AMT_HI = r"(?:₹\s*\d[\d,]*|\d[\d,]*\s*(?:/-|rs\.?|rupaye|rupees|rupiya))"
+_AMT_DEVANAGARI = r"(?:₹\s*\d[\d,]*|\d[\d,]*\s*(?:रुपये|रुपए|रूपये|रुपया))"
 _FEE_PATTERNS = [
     re.compile(r"\b" + _FEE_NOUN + r"\b", re.IGNORECASE),
     re.compile(r"\brefundable\s+(?:security\s+)?(?:deposit|amount|fee)\b", re.IGNORECASE),
@@ -58,11 +64,50 @@ _FEE_PATTERNS = [
     re.compile(r"\b(?:pehle|advance\s+mein)\s+(?:paise|payment|fees?)\s+(?:dena|bhejo|bhejna|jama)\b", re.IGNORECASE),
     re.compile(r"(?:पंजीकरण|रजिस्ट्रेशन|ज्वाइनिंग|प्रशिक्षण|सिक्योरिटी)\s*(?:शुल्क|फीस|चार्ज)"),
     re.compile(r"(?:फीस|शुल्क|पैसे|रुपये)\s*जमा\s*(?:करें|करना|करो|करे)"),
+    # v8: other payment verbs, only with a payment context (so "send ₹..." alone is not enough)
+    re.compile(
+        r"\b(?:send|give|arrange|remit|put|credit|pay|transfer|deposit|submit)\s+(?:(?:us|me|them|only|just|a|an|the|approx\w*)\s+)*"
+        + _AMT_EN
+        + r"(?![\d,])[^.!?\n]{0,50}?\b(?:upi|google\s*pay|gpay|phone\s*pe|phonepe|paytm|bhim|bank\s+account|account\s+(?:number|no)|"
+        r"to\s+(?:confirm|book|reserve|activate|unlock|release)|to\s+(?:the\s+|our\s+)?(?:hr|company|agency)\s+(?:account|number)|"
+        r"for\s+(?:verification|background|registration|joining|kit|id\s*card|uniform|laptop|training|offer|security|slot|seat|documentation|processing))\b",
+        re.IGNORECASE,
+    ),
+    # v8 Hinglish: "1000 rupaye bhejo", "999 rs dena honge", "2000 UPI karna hoga"
+    re.compile(
+        _AMT_HI
+        + r"(?:(?!\b(?:nahi|nahin|nhi|mat|free|bina)\b)[^.!?\n]){0,25}?\b(?:bhejo|bhejna|bhejein|bhej\s+do|bhejiye|dena\s+hoga|dene\s+honge|"
+        r"dena\s+honge|dena\s+padega|dene\s+padenge|jama\s+kar\w*|upi\s+kar\w*|transfer\s+kar\w*|pay\s+kar\w*|lagenge|lagega)\b",
+        re.IGNORECASE,
+    ),
+    # v8 Hindi: "300 रुपये भेजें"
+    re.compile(
+        _AMT_DEVANAGARI
+        + r"(?:(?!नहीं|नही|मुफ्त|निःशुल्क)[^.!?\n।]){0,15}?(?:भेजें|भेजो|भेजना|भेजिए|भेज\s+दें|जमा|देना|देने)"
+    ),
 ]
+# An amount followed by a pay period is a salary ("Pay ₹1,500 per day"), not a fee asked from the candidate.
+_SALARY_PERIOD_RE = re.compile(
+    r"\d[\d,]*\s*(?:/-)?\s*(?:rs\.?|rupees)?\s*(?:per|/|a|each|every)\s*(?:day|hour|hr|month|week|year|annum|shift|class|session)\b"
+    r"|\d[\d,]*\s*(?:/-)?\s*(?:daily|monthly|weekly|hourly|pm\b|p\.m\.|lpa\b|ctc\b)",
+    re.IGNORECASE,
+)
+_PERIOD_AFTER_RE = re.compile(
+    r"^\s*(?:/-)?\s*(?:(?:per|/|a|each|every)\s*(?:day|hour|hr|month|week|year|annum|shift|class|session)\b"
+    r"|(?:daily|monthly|weekly|hourly|pm|lpa|ctc)\b)",
+    re.IGNORECASE,
+)
+_TRAINING_RECOVERY_RE = re.compile(
+    r"\b(?:training|joining|kit|certification)\s+(?:cost|costs|expense|expenses)\b[^.!?\n]{0,60}"
+    r"\b(?:deduct\w*|recover\w*|(?:paid|borne)\s+by\s+(?:the\s+)?(?:candidate|employee))\b",
+    re.IGNORECASE,
+)
 # Disclaimers like "no registration fee" / "we never charge any fee" must not trigger.
 _NEGATION_BEFORE_RE = re.compile(
     r"(?:\bno\b|\bnot\b|\bnever\b|\bwithout\b|\bzero\b|\bnil\b|\bfree\b|\bdon'?t\b|\bdo\s+not\b|\bwon'?t\b|"
-    r"\bdoes\s+not\b|\bdoesn'?t\b|\bnor\b|\bwill\s+not\b|\bnever\s+ask|\breimburs\w*)[^.!?\n]{0,40}$",
+    r"\bdoes\s+not\b|\bdoesn'?t\b|\bnor\b|\bwill\s+not\b|\bnever\s+ask|\breimburs\w*)"
+    # v8: a negation does not reach past "but"/"lekin": "No joining fee but pay Rs 500 for the kit" is a scam.
+    r"(?:(?!\b(?:but|however|lekin|magar|par|except)\b)[^.!?\n]){0,40}$",
     re.IGNORECASE,
 )
 _NEGATION_AFTER_RE = re.compile(r"^[^.!?\n]{0,40}\b(?:not\s+(?:required|needed|applicable|charged)|is\s+free|waived|reimbursed|will\s+be\s+reimbursed|paid\s+by\s+(?:the\s+)?company)\b", re.IGNORECASE)
@@ -75,7 +120,10 @@ _APPLICATION_FEE_RE = re.compile(r"\b(?:application|exam|examination)\s+(?:fee|f
 _MESSENGER_LINK_RE = re.compile(r"(?:\bt\.me/|\btelegram\.me/|\bwa\.me/|\bchat\.whatsapp\.com/|api\.whatsapp\.com/send)", re.IGNORECASE)
 _MESSENGER_ONLY_RE = re.compile(
     r"\b(?:only\s+(?:on|via|through)\s+(?:whats\s*app|telegram)|(?:whats\s*app|telegram)\s+only|"
-    r"join\s+(?:our\s+)?telegram|telegram\s+(?:channel|group)|contact\s+(?:hr\s+|us\s+)?(?:on|via)\s+telegram)\b",
+    r"join\s+(?:our\s+)?telegram|telegram\s+(?:channel|group)|contact\s+(?:hr\s+|us\s+)?(?:on|via)\s+telegram|"
+    r"interview\s+(?:will\s+be\s+)?(?:conducted\s+|taken\s+|held\s+)?(?:on|via|through)\s+(?:whats\s*app|telegram)|"
+    r"download\s+telegram|message\s+(?:our\s+)?(?:hr|recruiter|team)\s+on\s+(?:whats\s*app|telegram)|"
+    r"(?:chat|talk|connect|message|text)\s+(?:with\s+us\s+)?(?:on|via|through)\s+(?:whats\s*app|telegram)|telegram\s+@\w+)\b",
     re.IGNORECASE,
 )
 _WHATSAPP_CONTACT_RE = re.compile(
@@ -108,6 +156,16 @@ _EARN_PERIOD_RE = re.compile(
 )
 _FROM_HOME_RE = re.compile(r"\b(?:from\s+home|work\s+from\s+home|wfh|part[\s-]?time|home\s+based|mobile\s+se|ghar\s+baithe|using\s+(?:your\s+)?(?:mobile|phone))\b", re.IGNORECASE)
 
+_FROM_HOME_HI_RE = re.compile(r"घर\s*बैठे|मोबाइल\s+से")
+_NO_INTERVIEW_HI_RE = re.compile(r"\bbina\s+interview\b|बिना\s+इंटरव्यू|(?:कोई\s+)?इंटरव्यू\s+नहीं", re.IGNORECASE)
+_EARN_HI_RE = re.compile(
+    r"\b(?:kamao|kamaye|kamayein|kamai|kamana)\b[^.!?\n]{0,40}?(?:" + _AMT_HI + r")[^.!?\n]{0,25}?(?:\b(?:daily|roz|rozana|per\s+day|prati\s+din)\b|रोज|रोजाना|प्रतिदिन)"
+    r"|(?:रोज|रोजाना|प्रतिदिन|हर\s+दिन)[^.!?\n।]{0,20}?(?:" + _AMT_DEVANAGARI + r")[^.!?\n।]{0,20}?(?:कमाएं|कमाएँ|कमाओ|कमाए|कमाई|कमायें)"
+    r"|(?:कमाएं|कमाएँ|कमाओ|कमाए|कमाई|कमायें)[^.!?\n।]{0,30}?(?:" + _AMT_DEVANAGARI + r")[^.!?\n।]{0,20}?(?:रोज|रोजाना|प्रतिदिन|हर\s+दिन)",
+    re.IGNORECASE,
+)
+_MONTHLY_BARE_RE = re.compile(r"\b(?:earn\w*|salary|income|make|get)\s+(?:up\s*to\s+|upto\s+)?(\d[\d,]{4,})\s*(?:per\s+month|/\s*month|a\s+month|monthly|pm\b)", re.IGNORECASE)
+
 # ── 5. Task / typing / like-and-earn schemes ──────────────────────────────
 _TASK_SCHEME_RE = re.compile(
     r"\b(?:like\s+(?:and|&)\s+(?:earn|subscribe)|(?:like|subscribe\s+to|follow)\s+(?:youtube|instagram|facebook)\s+(?:videos?|channels?|pages?|posts?)"
@@ -125,6 +183,32 @@ _DATA_ENTRY_HOME_RE = re.compile(
 # ── 6. Unrealistic pay for freshers ───────────────────────────────────────
 _FRESHER_RE = re.compile(r"\b(?:fresher|freshers|no\s+experience|0\s*(?:-\s*\d\s*)?(?:years?|yrs?)|students?|housewives|house\s*wives|10th|12th|any\s+graduate)\b", re.IGNORECASE)
 _MONTHLY_RE = re.compile(r"(" + _AMOUNT + r")\s*(?:per\s+month|/\s*month|a\s+month|monthly|pm\b|p\.m\.)", re.IGNORECASE)
+
+# ── 8. v8: asks for secrets, money-forwarding jobs, invest-and-get-back ─────
+_SECRET_RE = re.compile(
+    r"\b(?:share|send|give|tell|provide|forward|read\s+out)\b[^.!?\n]{0,40}\b(?:otp|cvv|atm\s*pin|upi\s*pin|card\s+(?:number|details)|net\s*banking\s+(?:password|id))\b",
+    re.IGNORECASE,
+)
+_SENSITIVE_DOC = r"(?:aadhaar|aadhar|pan\s*card|\bpan\b|bank\s+passbook|passbook|bank\s+(?:statement|details|account\s+details))"
+_ID_VIA_MESSENGER_RE = re.compile(
+    r"\b(?:send|share|submit|upload|provide)\b[^.!?\n]{0,80}?" + _SENSITIVE_DOC + r"[^.!?\n]{0,80}?\b(?:on|via|through|to)\s+(?:whats\s*app|telegram)\b"
+    r"|\b(?:on|via|through)\s+(?:whats\s*app|telegram)\b[^.!?\n]{0,60}?\b(?:send|share|submit)\b[^.!?\n]{0,60}?" + _SENSITIVE_DOC,
+    re.IGNORECASE,
+)
+_ID_EARLY_RE = re.compile(
+    r"\b(?:send|share|submit|upload|provide)\b[^.!?\n]{0,80}?" + _SENSITIVE_DOC + r"[^.!?\n]{0,60}?\b(?:to\s+activate|activate\s+your|before\s+(?:selection|the\s+interview|offer)|payroll|to\s+(?:verify|register))\b",
+    re.IGNORECASE,
+)
+_MULE_RE = re.compile(
+    r"\b(?:receive|accept|collect)\b[^.!?\n]{0,40}\byour\s+(?:own\s+|personal\s+)?(?:bank\s+)?account\b[^.!?\n]{0,60}\b(?:forward|transfer|send|remit)\b"
+    r"|\bkeep\s+\d+\s*%\s*(?:of\s+\w+\s+)?(?:as\s+)?commission\b",
+    re.IGNORECASE,
+)
+_INVEST_RETURN_RE = re.compile(
+    r"\binvest\w*\s+(?:(?:₹|rs\.?|inr)\s*)?\d[\d,]*[^.!?\n]{0,50}?\b(?:get|receive|earn|returns?|back)\b[^.!?\n]{0,25}?(?:(?:₹|rs\.?|inr)\s*)?\d"
+    r"|\d+\s*%\s*(?:daily|weekly|monthly)\s+(?:returns?|profit|income)",
+    re.IGNORECASE,
+)
 
 # ── 7. Missing company ────────────────────────────────────────────────────
 _PLACEHOLDER_COMPANIES = {
@@ -158,8 +242,14 @@ def _fee_hits(text: str) -> list[str]:
             after = text[m.end() : m.end() + 60]
             if _NEGATION_BEFORE_RE.search(before) or _NEGATION_AFTER_RE.search(after) or _NEGATION_AFTER_HI_RE.search(after):
                 continue
+            if _SALARY_PERIOD_RE.search(m.group(0)) or _PERIOD_AFTER_RE.search(after):
+                continue
             hits.append(m.group(0).strip())
     return hits
+
+
+def _brand(low_company: str, title: str) -> str | None:
+    return next((b for b in _BIG_BRANDS if re.search(r"\b" + re.escape(b) + r"\b", f"{low_company} {title.lower()}")), None)
 
 
 def assess(job: dict[str, Any]) -> tuple[str, list[str]]:
@@ -191,14 +281,16 @@ def assess(job: dict[str, Any]) -> tuple[str, list[str]]:
         caution.append("Asks you to join or apply on Telegram/WhatsApp")
     elif _WHATSAPP_CONTACT_RE.search(text):
         caution.append("Recruiter contact is a WhatsApp number")
+    brand_msg = _brand(low_company, title)
+    if brand_msg and (
+        _MESSENGER_LINK_RE.search(text) or _MESSENGER_ONLY_RE.search(text) or _WHATSAPP_CONTACT_RE.search(text)
+    ):
+        high.append(f"Claims to be {company or brand_msg.upper()} but recruits through WhatsApp/Telegram")
 
     # 3. Personal e-mail
     mail = _FREEMAIL_RE.search(text)
     if mail:
-        brand_hit = next(
-            (b for b in _BIG_BRANDS if re.search(r"\b" + re.escape(b) + r"\b", f"{low_company} {title.lower()}")),
-            None,
-        )
+        brand_hit = _brand(low_company, title)
         domain = mail.group(0).split("@", 1)[1].lower()
         if brand_hit:
             high.append(f"Claims to be {company or brand_hit.upper()} but uses a personal {domain} address")
@@ -206,7 +298,7 @@ def assess(job: dict[str, Any]) -> tuple[str, list[str]]:
             caution.append(f"Recruiter uses a personal {domain} address")
 
     # 4. No interview / guaranteed job / earn-from-home pay
-    if _NO_INTERVIEW_RE.search(text):
+    if _NO_INTERVIEW_RE.search(text) or _NO_INTERVIEW_HI_RE.search(text):
         caution.append("Promises a job with no interview")
     if _DIRECT_JOIN_RE.search(text):
         caution.append("Promises direct joining or a guaranteed job")
@@ -214,11 +306,17 @@ def assess(job: dict[str, Any]) -> tuple[str, list[str]]:
     if earn:
         amount = _amount_value(earn.group(1)) or 0
         period = earn.group(2).lower()
-        big = (amount >= 1000 and ("day" in period or "hour" in period)) or (amount >= 7000 and "week" in period)
-        if big and _FROM_HOME_RE.search(text):
+        per_day = "day" in period or "daily" in period or "hour" in period
+        big = (amount >= 1000 and per_day) or (amount >= 7000 and "week" in period)
+        if big and (_FROM_HOME_RE.search(text) or _FROM_HOME_HI_RE.search(text)):
             high.append(f"Promises big easy earnings from home ({earn.group(1).strip()} {period})")
         elif big:
             caution.append(f"Pays per day/week in an unusual way ({earn.group(1).strip()} {period})")
+    elif (earn_hi := _EARN_HI_RE.search(text)) and (_amount_value(earn_hi.group(0)) or 0) >= 1000:
+        if _FROM_HOME_RE.search(text) or _FROM_HOME_HI_RE.search(text):
+            high.append("Promises big easy earnings from home (daily pay)")
+        else:
+            caution.append("Promises a high daily income")
 
     # 5. Task / typing schemes
     if _TASK_SCHEME_RE.search(text):
@@ -227,12 +325,26 @@ def assess(job: dict[str, Any]) -> tuple[str, list[str]]:
         caution.append("Home-based data-entry/typing work is a common scam pattern")
 
     # 6. Unrealistic monthly pay for freshers/no experience
-    if _FRESHER_RE.search(text) and _FROM_HOME_RE.search(text):
-        for m in _MONTHLY_RE.finditer(text):
+    if _FRESHER_RE.search(text) and (_FROM_HOME_RE.search(text) or _FROM_HOME_HI_RE.search(text)):
+        for m in list(_MONTHLY_RE.finditer(text)) + list(_MONTHLY_BARE_RE.finditer(text)):
             val = _amount_value(m.group(1)) or 0
             if val >= 60000:
                 caution.append(f"Unrealistic pay for a fresher/home job ({m.group(1).strip()} a month)")
                 break
+
+    # 8. Secrets, ID documents, money forwarding, invest-and-get-back
+    if _SECRET_RE.search(text):
+        high.append("Asks you to share an OTP, PIN or card details")
+    if _ID_VIA_MESSENGER_RE.search(text):
+        high.append("Asks for Aadhaar/PAN/bank details over WhatsApp or Telegram")
+    elif _ID_EARLY_RE.search(text):
+        caution.append("Asks for Aadhaar/PAN/bank documents before any real hiring step")
+    if _MULE_RE.search(text):
+        high.append("Looks like a money-forwarding job (you receive money and pass it on)")
+    if _INVEST_RETURN_RE.search(text):
+        high.append("Promises returns on money you invest")
+    if _TRAINING_RECOVERY_RE.search(text):
+        caution.append("Training cost is recovered from you")
 
     # 7. Missing company
     if low_company in _PLACEHOLDER_COMPANIES:

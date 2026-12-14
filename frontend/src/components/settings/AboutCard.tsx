@@ -25,6 +25,9 @@ export function AboutCard() {
         get a job.
       </div>
       <p className="mt-2.5 text-[12px] text-[#6B655D]">
+        {"Skill vocabulary uses information from the O*NET 31.0 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license (O*NET is a trademark of USDOL/ETA). This service uses the ESCO classification of the European Commission."}
+      </p>
+      <p className="mt-2.5 text-[12px] text-[#6B655D]">
         Collector Sahab, Vidhayak Ji, PA Sir and Lokpal are fictional characters. Your resume, jobs and applications stay on
         this computer.{" "}
         <a

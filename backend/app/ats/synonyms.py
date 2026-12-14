@@ -184,6 +184,137 @@ IoT | internet of things
 Teaching | teacher, tutoring, tutor
 Nursing | gnm, anm, b.sc nursing
 Pharmacy | pharmacist, b.pharm, d.pharm
+ABAP |
+AJAX |
+Apache Maven | maven
+Apache Tomcat | tomcat
+Apache Ant |
+Apache Solr | solr
+Apache Struts | struts
+Apache Subversion | svn, subversion
+Apache HTTP Server | apache httpd
+Groovy | apache groovy
+COBOL |
+CoffeeScript | coffee script
+Erlang |
+Haskell |
+Prolog |
+Fortran |
+Objective-C | objective c, objc
+VBScript | vb script
+Visual Basic | vb.net, vb6
+LINQ |
+XQuery |
+SPARQL |
+MDX |
+JSP | javaserver pages, java server pages
+Enterprise JavaBeans | ejb
+JDBC |
+Jupyter Notebook | jupyter, jupyter notebooks
+Eclipse IDE | eclipse
+Visual Studio | microsoft visual studio, ms visual studio
+Xcode |
+Unreal Engine | unreal engine 4, unreal engine 5, ue5
+Unified Modeling Language | uml, unified modelling language
+XML | extensible markup language
+NoSQL | no sql
+IBM DB2 | db2
+Teradata |
+Informatica PowerCenter | informatica
+Oracle Data Integrator |
+Pentaho |
+IBM DataStage | datastage, infosphere datastage
+QlikView | qlik view, qlik
+MicroStrategy |
+Amazon Redshift | redshift
+Apache Pig |
+SAS |
+Minitab |
+Stata |
+Mathematica | wolfram mathematica
+Simulink |
+Microsoft Access | ms access
+Business Intelligence | business analytics
+Data Mining |
+Data Warehousing | data warehouse
+OLAP | online analytical processing
+Web Analytics |
+Marketing Analytics |
+Monte Carlo Simulation | monte carlo
+Nagios |
+VMware | vmware vsphere, vsphere
+Wireshark |
+Metasploit |
+Nessus |
+OWASP ZAP | zap proxy
+Splunk |
+Octopus Deploy |
+ServiceNow | service now
+Atlassian Confluence | confluence
+Atlassian Bamboo |
+Active Directory | microsoft active directory
+LDAP |
+BGP | border gateway protocol
+DNS | domain name service, domain name system
+Windows Server | microsoft windows server
+Solaris | oracle solaris
+LAMP Stack |
+Penetration Testing | pentesting, pen testing
+Computer Forensics | digital forensics
+GDPR |
+Smart Contracts | smart contract
+Cryptocurrency |
+Microsoft Outlook | ms outlook
+Microsoft Project | ms project
+Microsoft Visio | visio
+Microsoft SharePoint | sharepoint
+Microsoft OneNote | onenote
+Microsoft Teams | ms teams
+Microsoft Dynamics | dynamics 365, dynamics crm
+Google Docs |
+Google Slides |
+Google Drive |
+Airtable |
+QuickBooks | intuit quickbooks
+Oracle PeopleSoft | peoplesoft
+Marketo |
+Zoho | zoho books
+Adobe InDesign | indesign
+Adobe Dreamweaver | dreamweaver
+Adobe Audition |
+Adobe Creative Suite | adobe creative cloud
+Adobe Acrobat | acrobat
+Autodesk Maya |
+Autodesk 3ds Max | 3ds max
+Autodesk Inventor |
+Siemens NX | unigraphics
+PTC Creo | creo, creo parametric, pro/e, pro-e
+SketchUp | trimble sketchup
+Rhino 3D | rhinoceros 3d, rhinoceros, rhino3d
+MicroStation | bentley microstation
+Mastercam | cnc mastercam
+LabVIEW | national instruments labview
+ArcGIS | esri arcgis, arcmap, arcinfo
+GIS | geographic information systems, geographic information system
+HEC-RAS | hec ras
+CAD | cad software, computer aided design, computer-aided design
+Computer-Aided Manufacturing | cam software, computer aided manufacturing, computer-aided manufacturing
+Computer-Aided Engineering | cae software, computer aided engineering
+Computational Fluid Dynamics | cfd
+Signal Processing | dsp
+PCB Design | printed circuit boards, pcb
+Control Systems | control engineering
+Robotics |
+3D Modeling | 3d modelling
+3D Printing |
+Motion Graphics |
+Graphic Design |
+Moodle |
+Google Classroom |
+Padlet |
+Mentimeter |
+Quizlet |
+Learning Management Systems | lms
 """
 
 # Short, ambiguous names that need context (case-sensitive, inside a list or with a qualifier).
